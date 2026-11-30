@@ -6,6 +6,19 @@ Westering is a command line tool that reads recorded traces of agent work and re
 
 [![CI](https://github.com/david-engelmann/westering/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/westering/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
+## Try it
+
+Build from a fresh clone and run the looping detector over the committed example trace.
+
+```sh
+git clone https://github.com/david-engelmann/westering.git
+cd westering
+cargo build
+./target/debug/westering detect --trace examples/looping_trace.json
+```
+
+The last command prints one looping detection with the repeated call and the steps it spans.
+
 ```console
 $ ./target/debug/westering detect --trace examples/looping_trace.json
 {
@@ -26,6 +39,30 @@ $ ./target/debug/westering detect --trace examples/looping_trace.json
   "trace_id": "trace-loop-001"
 }
 ```
+
+## Scope
+
+| Area | Westering does | Westering does not |
+| --- | --- | --- |
+| Input | Reads recorded synthetic traces and runs six scripted sandbox scenarios | Watch or touch a live agent or fleet |
+| Detection | Catches looping and tool fixation, each with an evidence span | Decide with a model whether a stall happened |
+| Rescue | Escalates through nudge, sharper prompt, smaller subtask, and fork in that order | Build or call the kill rung |
+| Judgment | Plays back recorded severity and recovery answers from fixture files | Call a model or the network |
+| Record | Prints every session as one JSON timeline | Record rescues only a human could make |
+
+## Related tools
+
+- [arvin](https://github.com/david-engelmann/arvin) is the staged cutoff for agent runs and owns the last rung of the ladder.
+- [cavalry](https://github.com/david-engelmann/cavalry) records the rescues only a human could make. Westering never writes that record.
+
+## Documentation
+
+- [Documentation index](docs/README.md)
+- [Trace format](docs/trace-format.md), the JSON shape detect reads and its refusals
+- [Detectors](docs/detectors.md), the looping and tool fixation rules
+- [Ladder and scenarios](docs/ladder.md), the four rungs and the six scripted scenarios
+- [Judgment fixtures](docs/judgment-fixtures.md), how recorded answers enter a session
+- [Examples](examples/README.md), the committed traces and the script that checks them
 
 ## Install
 
