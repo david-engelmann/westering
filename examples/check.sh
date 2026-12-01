@@ -3,9 +3,10 @@
 # the output with the committed detection document beside it.
 set -eu
 cd "$(dirname "$0")/.."
-cargo build --quiet
+out=$(mktemp)
+trap 'rm -f "$out"' EXIT
 for shape in looping fixation; do
-  ./target/debug/westering detect --trace "examples/${shape}_trace.json" > "target/${shape}_detections.json"
-  diff -u "examples/${shape}_detections.json" "target/${shape}_detections.json"
+  cargo run --quiet -- detect --trace "examples/${shape}_trace.json" > "$out"
+  diff -u "examples/${shape}_detections.json" "$out"
   echo "examples/${shape}_trace.json matches examples/${shape}_detections.json"
 done

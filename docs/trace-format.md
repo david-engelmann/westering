@@ -10,7 +10,7 @@
 | `goal` | string | The task the agent was given |
 | `tools_available` | list of strings | The tools the agent could call |
 | `events` | list of objects | One object per call, in step order |
-| `synthetic` | boolean | Marks the trace as written for this repository |
+| `synthetic` | boolean | Not read by the loader; by repository convention every committed trace sets it to `true` |
 
 Each event carries four fields.
 
