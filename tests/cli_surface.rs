@@ -49,9 +49,9 @@ use std::path::{Path, PathBuf};
 use common::{run_cli, temp_dir};
 use westering::pyjson::{self, Value};
 
-const EXPECTED_CASES: usize = 1236;
+const EXPECTED_CASES: usize = 1252;
 const EXPECTED_ORACLE_CASES: usize = 449;
-const EXPECTED_CLAP_CASES: usize = 787;
+const EXPECTED_CLAP_CASES: usize = 803;
 
 fn string(value: &Value) -> &str {
     value.as_str().expect("corpus text is a string")
