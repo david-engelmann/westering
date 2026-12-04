@@ -190,3 +190,17 @@ pub fn write_json(path: &std::path::Path, data: &Value) {
     let text = pyjson::dumps_compact(data);
     std::fs::write(path, text).expect("file written");
 }
+
+/// The lines of a job of a workflow, from its name line to the line
+/// before the next job.
+pub fn job_lines<'a>(workflow: &'a str, job: &str) -> Vec<&'a str> {
+    let opening = format!("  {job}:");
+    let is_job_line = |line: &str| line.starts_with("  ") && !line.starts_with("   ");
+    let mut lines = workflow.lines().skip_while(|line| *line != opening);
+    let first = lines
+        .next()
+        .unwrap_or_else(|| panic!("the workflow has no job {job:?}"));
+    std::iter::once(first)
+        .chain(lines.take_while(|line| !is_job_line(line)))
+        .collect()
+}

@@ -1,10 +1,11 @@
-//! REL-1, REL-2 and REL-3. The workflows pin every action to a commit
-//! with its version beside it, the release dry run repeats the publish
-//! job's download and checksum steps, and Dependabot groups its updates.
+//! REL-1 to REL-3 and REL-6 to REL-9. The workflows pin every action to
+//! a commit with its version beside it, the release dry run repeats the
+//! publish job's download and checksum steps in the same setting, and
+//! Dependabot groups its version and security updates.
 
 mod common;
 
-use common::root;
+use common::{job_lines, root};
 
 /// The eight actions REL-1 names, at the commit each version tag names.
 const PINNED: [(&str, &str, &str); 8] = [
@@ -50,20 +51,46 @@ const PINNED: [(&str, &str, &str); 8] = [
     ),
 ];
 
+/// Whether the word uses stands on the line as a key, bare or quoted,
+/// before a colon.
+fn names_uses_key(line: &str) -> bool {
+    let mut from = 0;
+    while let Some(at) = line.get(from..).and_then(|rest| rest.find("uses")) {
+        let start = from + at;
+        let end = start + "uses".len();
+        let before = line.get(..start).and_then(|head| head.chars().last());
+        let opens_key = before.is_none_or(|c| matches!(c, ' ' | '\t' | '{' | ',' | '"' | '\''));
+        let after = line
+            .get(end..)
+            .unwrap_or("")
+            .trim_start_matches(['"', '\''])
+            .trim_start();
+        if opens_key && after.starts_with(':') {
+            return true;
+        }
+        from = end;
+    }
+    false
+}
+
 /// One uses line read as its action, its commit and its version
 /// comment, or the reason it is refused.
 fn read_uses(line: &str) -> Result<(String, String, String), String> {
-    let rest = line
-        .trim()
-        .trim_start_matches("- ")
+    let trimmed = line.trim();
+    let rest = trimmed
+        .strip_prefix("- ")
+        .unwrap_or(trimmed)
         .strip_prefix("uses: ")
-        .ok_or_else(|| format!("not a uses line: {line}"))?;
+        .ok_or_else(|| format!("not a uses line in the canonical form: {line}"))?;
     let (reference, comment) = rest
         .split_once(" # ")
         .ok_or_else(|| format!("no version comment: {line}"))?;
     let (action, sha) = reference
         .split_once('@')
         .ok_or_else(|| format!("no ref: {line}"))?;
+    if action.is_empty() || action.contains(char::is_whitespace) {
+        return Err(format!("no action name: {line}"));
+    }
     if sha.len() != 40
         || !sha
             .chars()
@@ -78,39 +105,41 @@ fn read_uses(line: &str) -> Result<(String, String, String), String> {
     Ok((action.to_string(), sha.to_string(), version.to_string()))
 }
 
-/// Every uses line of every workflow, with the file it stands in.
-fn uses_lines() -> Vec<(String, String)> {
+/// The name of every file under .github/workflows, and every line of
+/// those files on which uses stands as a key, with the file it is in.
+fn workflow_files_and_uses_lines() -> (Vec<String>, Vec<(String, String)>) {
     let dir = root().join(".github/workflows");
-    let mut files: Vec<_> = std::fs::read_dir(&dir)
+    let mut paths: Vec<_> = std::fs::read_dir(&dir)
         .unwrap()
         .map(|entry| entry.unwrap().path())
-        .filter(|path| path.extension().is_some_and(|ext| ext == "yml"))
         .collect();
-    files.sort();
+    paths.sort();
+    let mut names = Vec::new();
     let mut lines = Vec::new();
-    for path in &files {
+    for path in &paths {
         let name = path.file_name().unwrap().to_string_lossy().into_owned();
         for line in std::fs::read_to_string(path).unwrap().lines() {
-            let trimmed = line.trim().trim_start_matches("- ");
-            if trimmed.starts_with("uses:") {
+            if names_uses_key(line) {
                 lines.push((name.clone(), line.to_string()));
             }
         }
+        names.push(name);
     }
-    lines
+    (names, lines)
 }
 
 #[test]
 fn every_action_is_pinned_to_a_commit_with_its_version() {
-    // REL-1.
-    let lines = uses_lines();
-    let files: std::collections::BTreeSet<&str> =
-        lines.iter().map(|(file, _)| file.as_str()).collect();
+    // REL-1 and REL-9.
+    let (files, lines) = workflow_files_and_uses_lines();
     assert_eq!(
-        files.into_iter().collect::<Vec<_>>(),
+        files,
         ["ci.yml", "docs.yml", "release.yml"],
-        "every workflow has a uses line"
+        "a workflow file this pin does not read"
     );
+    let with_uses: std::collections::BTreeSet<&str> =
+        lines.iter().map(|(file, _)| file.as_str()).collect();
+    assert_eq!(with_uses.len(), 3, "every workflow has a uses line");
     let mut seen = std::collections::BTreeMap::new();
     for (file, line) in &lines {
         let (action, sha, version) = read_uses(line).unwrap_or_else(|why| panic!("{file}: {why}"));
@@ -128,33 +157,48 @@ fn every_action_is_pinned_to_a_commit_with_its_version() {
             "{action} is pinned elsewhere"
         );
     }
-    // Control. The reader refuses each way a line can fall short.
-    let good = "      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1";
-    assert!(read_uses(good).is_ok());
-    for bad in [
-        "      - uses: actions/checkout@v7",
-        "      - uses: actions/checkout@v7 # v7.0.1",
-        "      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
-        "      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b # v7.0.1",
-        "      - uses: actions/checkout@3D3C42E5AAC5BA805825DA76410C181273BA90B1 # v7.0.1",
-        "      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # latest",
+    // Control. The key finder sees every spelling of the key and no
+    // other word.
+    for spelling in [
+        "      - uses: a/b@c",
+        "        uses: a/b@c",
+        "      -   uses: a/b@c",
+        "      - \"uses\": a/b@c",
+        "      - 'uses' : a/b@c",
+        "      - {uses: a/b@c}",
+        "      - {name: x, uses: a/b@c}",
+        "uses: a/b@c",
     ] {
-        assert!(read_uses(bad).is_err(), "{bad}");
+        assert!(names_uses_key(spelling), "{spelling}");
     }
-}
-
-/// The lines of a job of a workflow, from its name line to the line
-/// before the next job.
-fn job_lines<'a>(workflow: &'a str, job: &str) -> Vec<&'a str> {
-    let opening = format!("  {job}:");
-    let is_job_line = |line: &str| line.starts_with("  ") && !line.starts_with("   ");
-    let mut lines = workflow.lines().skip_while(|line| *line != opening);
-    let first = lines
-        .next()
-        .unwrap_or_else(|| panic!("the workflow has no job {job:?}"));
-    std::iter::once(first)
-        .chain(lines.take_while(|line| !is_job_line(line)))
-        .collect()
+    for other in [
+        "      # this step uses the cache",
+        "      - name: reuses: x",
+        "        run: echo uses",
+        "        causes: x",
+    ] {
+        assert!(!names_uses_key(other), "{other}");
+    }
+    // Control. The reader refuses each way a line can fall short.
+    let sha = "3d3c42e5aac5ba805825da76410c181273ba90b1";
+    assert!(read_uses(&format!("      - uses: actions/checkout@{sha} # v7.0.1")).is_ok());
+    assert!(read_uses(&format!("        uses: actions/checkout@{sha} # v7.0.1")).is_ok());
+    for bad in [
+        "      - uses: actions/checkout@v7".to_string(),
+        "      - uses: actions/checkout@v7 # v7.0.1".to_string(),
+        format!("      - uses: actions/checkout@{sha}"),
+        format!("      - uses: actions/checkout@{} # v7.0.1", &sha[1..]),
+        format!(
+            "      - uses: actions/checkout@{} # v7.0.1",
+            sha.to_uppercase()
+        ),
+        format!("      - uses: actions/checkout@{sha} # latest"),
+        format!("      -   uses: actions/checkout@{sha} # v7.0.1"),
+        format!("      - \"uses\": actions/checkout@{sha} # v7.0.1"),
+        format!("      - {{uses: actions/checkout@{sha} # v7.0.1}}"),
+    ] {
+        assert!(read_uses(&bad).is_err(), "{bad}");
+    }
 }
 
 /// The steps of a job, each as its lines from its opening dash to the
@@ -195,9 +239,31 @@ fn line_of(job: &[&str], key: &str) -> String {
     lines[0].to_string()
 }
 
+/// The check step of the dry run, line for line.
+const CHECK_STEP: &str = r#"      - name: Check the archive list
+        shell: bash
+        env:
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          set -euo pipefail
+          EXPECTED="$(printf '%s\n' \
+            "westering-${TAG}-aarch64-apple-darwin.tar.gz" \
+            "westering-${TAG}-aarch64-unknown-linux-musl.tar.gz" \
+            "westering-${TAG}-x86_64-apple-darwin.tar.gz" \
+            "westering-${TAG}-x86_64-pc-windows-msvc.zip" \
+            "westering-${TAG}-x86_64-unknown-linux-musl.tar.gz")"
+          LISTED="$(awk '{print $2}' artifacts/SHA256SUMS | LC_ALL=C sort)"
+          if [[ "$LISTED" != "$EXPECTED" ]]; then
+            echo "error: SHA256SUMS lists" >&2
+            echo "$LISTED" >&2
+            exit 1
+          fi
+          (cd artifacts && sha256sum -c SHA256SUMS)
+"#;
+
 #[test]
 fn the_dry_run_repeats_the_publish_downloads_and_sums_on_a_dispatch() {
-    // REL-2.
+    // REL-2, REL-6 and REL-7.
     let workflow = std::fs::read_to_string(root().join(".github/workflows/release.yml")).unwrap();
     let dry = job_lines(&workflow, "dry-run");
     let publish = job_lines(&workflow, "publish");
@@ -206,6 +272,17 @@ fn the_dry_run_repeats_the_publish_downloads_and_sums_on_a_dispatch() {
             step_with(&dry, text),
             step_with(&publish, text),
             "the dry run's step {text:?} differs from the publish job's"
+        );
+    }
+    let download = step_with(&dry, "actions/download-artifact@");
+    for line in [
+        "path: artifacts",
+        "merge-multiple: true",
+        "digest-mismatch: error",
+    ] {
+        assert!(
+            download.iter().any(|held| held.trim() == line),
+            "the download step lost {line}"
         );
     }
     assert_eq!(
@@ -217,11 +294,36 @@ fn the_dry_run_repeats_the_publish_downloads_and_sums_on_a_dispatch() {
         line_of(&publish, "if:"),
         "if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')"
     );
+    for job in [&dry, &publish] {
+        assert_eq!(line_of(job, "runs-on:"), "runs-on: ubuntu-latest");
+    }
     // The dry run never gains the publish job's write permissions.
     assert!(!dry.iter().any(|line| line.contains("write")), "{dry:?}");
+    // Nothing lets a failed step pass or moves where a step runs.
+    assert!(!workflow.contains("continue-on-error"));
+    assert!(
+        !workflow
+            .lines()
+            .any(|line| line.trim_start().starts_with("defaults:")),
+        "release.yml sets defaults"
+    );
+
+    // The dry run holds the download, the sums and the check, in that
+    // order and nothing else, and the check stands line for line.
+    let dry_steps = steps(&dry);
+    assert_eq!(dry_steps.len(), 3, "{dry_steps:?}");
+    assert!(dry_steps[0][0].contains("actions/download-artifact@"));
+    assert_eq!(dry_steps[1][0], "      - name: Generate SHA256SUMS");
+    let check: String = dry_steps[2]
+        .iter()
+        .map(|line| format!("{line}\n"))
+        .collect::<String>()
+        .trim_end()
+        .to_string();
+    assert_eq!(check, CHECK_STEP.trim_end());
 
     // The archive list names one archive for each build target, a zip
-    // for Windows and a tarball otherwise.
+    // for Windows and a tarball otherwise, in C order.
     let build = job_lines(&workflow, "build");
     let mut expected: Vec<String> = build
         .iter()
@@ -237,24 +339,13 @@ fn the_dry_run_repeats_the_publish_downloads_and_sums_on_a_dispatch() {
         .collect();
     assert_eq!(expected.len(), 5, "{expected:?}");
     expected.sort();
-    let check = step_with(&dry, "name: Check the archive list");
-    let listed: Vec<String> = check
-        .iter()
+    let listed: Vec<String> = CHECK_STEP
+        .lines()
         .map(|line| line.trim().trim_end_matches(" \\").trim_end_matches(")\""))
         .filter(|line| line.starts_with("\"westering-"))
         .map(str::to_string)
         .collect();
     assert_eq!(listed, expected, "the list is in C order and names each");
-    let trimmed: Vec<&str> = check.iter().map(|line| line.trim()).collect();
-    for line in [
-        "set -euo pipefail",
-        "LISTED=\"$(awk '{print $2}' artifacts/SHA256SUMS | LC_ALL=C sort)\"",
-        "if [[ \"$LISTED\" != \"$EXPECTED\" ]]; then",
-        "exit 1",
-        "(cd artifacts && sha256sum -c SHA256SUMS)",
-    ] {
-        assert!(trimmed.contains(&line), "the check step lost {line}");
-    }
 
     // Control. The step reader splits at each opening dash.
     let job = [
@@ -274,8 +365,8 @@ fn the_dry_run_repeats_the_publish_downloads_and_sums_on_a_dispatch() {
 }
 
 #[test]
-fn dependabot_sends_each_ecosystem_as_one_group() {
-    // REL-3.
+fn dependabot_sends_each_ecosystem_as_one_group_of_each_kind() {
+    // REL-3 and REL-8.
     let text = std::fs::read_to_string(root().join(".github/dependabot.yml")).unwrap();
     let mut blocks: Vec<Vec<&str>> = Vec::new();
     for line in text.lines() {
@@ -298,10 +389,21 @@ fn dependabot_sends_each_ecosystem_as_one_group() {
             .iter()
             .position(|line| *line == "groups:")
             .unwrap_or_else(|| panic!("{ecosystem} has no groups"));
+        let versions = format!("{group}:");
+        let security = format!("{group}-security:");
         assert_eq!(
             block[at + 1..],
-            [format!("{group}:").as_str(), "patterns:", "- \"*\""],
-            "{ecosystem} sends every update in one group"
+            [
+                versions.as_str(),
+                "applies-to: version-updates",
+                "patterns:",
+                "- \"*\"",
+                security.as_str(),
+                "applies-to: security-updates",
+                "patterns:",
+                "- \"*\"",
+            ],
+            "{ecosystem} sends every update of each kind in one group"
         );
     }
 }
