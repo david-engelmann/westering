@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Write the social preview card for westering as SVG, light and dark.
+"""Write the social preview card for westering as SVG, light and dark,
+and the square icon of the Claude Code plugin.
 
 The card shows the description, the ladder, and the real output of
 one detect run, read from the committed detections document, so the
@@ -119,12 +120,37 @@ def card(theme):
     return "\n".join(parts) + "\n"
 
 
+def icon():
+    """The plugin icon, the ladder alone on the dark card. Four rungs
+    stand under the dotted rung of the kill, which belongs to arvin."""
+    t = THEMES["dark"]
+    size, left, right = 512, 156, 356
+    bottom, step = 404, 64
+    top = bottom - step * len(RUNGS) - 36
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 {size} {size}">',
+        "<title>westering</title>",
+        f'<rect width="{size}" height="{size}" fill="{t["bg"]}"/>',
+    ]
+    for x in (left, right):
+        parts.append(f'<line x1="{x}" y1="{top}" x2="{x}" y2="{bottom + 36}" stroke="{t["accent"]}" stroke-width="22" stroke-linecap="round"/>')
+    for index in range(len(RUNGS)):
+        y = bottom - index * step
+        parts.append(f'<line x1="{left}" y1="{y}" x2="{right}" y2="{y}" stroke="{t["rung"]}" stroke-width="22" stroke-linecap="round"/>')
+    y = bottom - len(RUNGS) * step
+    parts.append(f'<line x1="{left + 36}" y1="{y}" x2="{right - 36}" y2="{y}" stroke="{t["off"]}" stroke-width="22" stroke-dasharray="1 40" stroke-linecap="round"/>')
+    parts.append("</svg>")
+    return "\n".join(parts) + "\n"
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "docs", "media")
     os.makedirs(out, exist_ok=True)
     for theme in THEMES:
         with open(os.path.join(out, f"social-card-{theme}.svg"), "w", encoding="utf-8") as handle:
             handle.write(card(theme))
+    with open(os.path.join(out, "icon.svg"), "w", encoding="utf-8") as handle:
+        handle.write(icon())
     return 0
 
 

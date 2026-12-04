@@ -1,0 +1,17 @@
+{
+  "name": "westering",
+  "owner": {
+    "name": "david-engelmann",
+    "url": "https://github.com/david-engelmann"
+  },
+  "metadata": {
+    "description": "The westering plugin, listed from the repository that builds it."
+  },
+  "plugins": [
+    {
+      "name": "westering",
+      "source": "./",
+      "description": "An offline policy lab for a graded stall rescue ladder. It reads recorded traces of agent work, detects looping and fixation stalls, and replays scripted scenarios against the ladder, recording which rung clears the stall."
+    }
+  ]
+}

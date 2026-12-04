@@ -1,0 +1,20 @@
+{
+  "name": "westering",
+  "version": "0.1.0",
+  "description": "An offline policy lab for a graded stall rescue ladder. It reads recorded traces of agent work, detects looping and fixation stalls, and replays scripted scenarios against the ladder, recording which rung clears the stall.",
+  "author": {
+    "name": "david-engelmann",
+    "url": "https://github.com/david-engelmann"
+  },
+  "homepage": "https://david-engelmann.github.io/westering/",
+  "repository": "https://github.com/david-engelmann/westering",
+  "license": "MIT",
+  "keywords": ["agents", "cli", "stall-detection", "llm", "testing"],
+  "icon": "./docs/media/icon.png",
+  "mcpServers": {
+    "westering": {
+      "command": "westering",
+      "args": ["mcp"]
+    }
+  }
+}
