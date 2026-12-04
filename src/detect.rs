@@ -479,3 +479,7 @@ fn work() {
     #[cfg(test)]
     WORK.with(|count| count.set(count.get() + 1));
 }
+
+#[cfg(test)]
+#[path = "detect_work_tests.rs"]
+mod work_tests;
