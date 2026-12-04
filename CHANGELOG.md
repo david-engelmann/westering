@@ -16,6 +16,7 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 
 ### Added
 
+- Windows support. The crate builds and its suite passes on Windows, CI runs the suite there, and the release carries a Windows zip. A path that is not valid Unicode shows with one escape per stray byte on Unix, as before, and one escape per unpaired surrogate on Windows.
 - An Agent Skill at skills/westering/SKILL.md and a README section on using westering from an AI agent.
 - Documentation pages under docs/, install, command line reference with exit codes, bring your own trace, terminal demo, and FAQ, plus an mdBook handbook under book/ built from the same pages.
 - Session records for all six scripted scenarios under examples/scenarios/, checked by examples/check.sh.
