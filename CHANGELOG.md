@@ -25,5 +25,5 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 - Release plumbing drafts, install.sh, a release workflow for macOS and Linux archives with SHA256SUMS and build provenance, a handbook workflow, dependabot, and cargo-deny configuration.
 - CI runs with --locked and adds a docs build, the examples check, a package check, a minimum Rust version job, a macOS test job, and cargo-deny.
 - scripts/check_console_blocks.py reruns every console block in the README, the docs, and the examples page, and CI runs it on every pull request.
-- Tests for install.sh that run it against stand ins for curl and uname, covering archive selection, checksum refusal, the runtime probe and the install directory.
+- Tests for install.sh that run it against stand ins for curl and uname, covering archive selection, the version sources, the curl flags, checksum refusal, the runtime probe and the install directory. install.sh now works without HOME when --to is given, and refuses with one line when neither is set.
 - Release archives for Linux are static musl builds that run on any distribution. A release tag must match the Cargo.toml version, and a tag with a prerelease suffix publishes a prerelease.
