@@ -161,7 +161,11 @@ fn job_lines<'a>(workflow: &'a str, job: &str) -> Vec<&'a str> {
 /// line before the next step.
 fn steps<'a>(job: &[&'a str]) -> Vec<Vec<&'a str>> {
     let mut steps: Vec<Vec<&'a str>> = Vec::new();
-    for line in job.iter().skip_while(|line| line.trim() != "steps:").skip(1) {
+    for line in job
+        .iter()
+        .skip_while(|line| line.trim() != "steps:")
+        .skip(1)
+    {
         if line.starts_with("      - ") {
             steps.push(vec![line]);
         } else if let Some(step) = steps.last_mut() {
@@ -262,7 +266,10 @@ fn the_dry_run_repeats_the_publish_downloads_and_sums_on_a_dispatch() {
     ];
     assert_eq!(
         steps(&job),
-        vec![vec!["      - uses: x@y", "        with:"], vec!["      - name: b"]]
+        vec![
+            vec!["      - uses: x@y", "        with:"],
+            vec!["      - name: b"]
+        ]
     );
 }
 
@@ -274,10 +281,11 @@ fn dependabot_sends_each_ecosystem_as_one_group() {
     for line in text.lines() {
         if line.trim_start().starts_with("- package-ecosystem:") {
             blocks.push(vec![line.trim()]);
-        } else if let Some(block) = blocks.last_mut() {
-            if !line.trim().starts_with('#') && !line.trim().is_empty() {
-                block.push(line.trim());
-            }
+        } else if let Some(block) = blocks.last_mut()
+            && !line.trim().starts_with('#')
+            && !line.trim().is_empty()
+        {
+            block.push(line.trim());
         }
     }
     assert_eq!(blocks.len(), 2, "{blocks:?}");
