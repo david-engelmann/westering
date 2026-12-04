@@ -19,11 +19,13 @@
 use std::io::{BufRead, Write};
 use std::path::Path;
 
-use westering::import::{self, Format, ProgressRule, Sniffed};
 use westering::json::{self, Value};
-use westering::{Trace, scenario_names};
+use westering::scenario_names;
 
-use super::{Uncaught, detect_document, document_text, intervene_document, read_trace_file};
+use super::{
+    Input, Uncaught, detect_document, document_text, format_names, intervene_document,
+    progress_named, progress_names, read_as_named, read_trace_input, spoken_list,
+};
 
 /// The one modern revision the server serves, named on each request
 /// under the version member of `_meta`.
@@ -57,10 +59,6 @@ const DETECT_ARGUMENTS: [&str; 4] = ["trace", "path", "format", "progress"];
 
 /// The argument names the intervene tool takes.
 const INTERVENE_ARGUMENTS: [&str; 2] = ["scenario", "fixtures"];
-
-const PROGRESS_ON_TRACE: &str =
-    "progress applies only to an imported format, not to the trace format";
-const AUTO_INLINE: &str = "format auto reads a file, so it takes path and not trace";
 
 /// Serve until standard input ends, and answer the exit status.
 ///
@@ -336,16 +334,13 @@ fn tool_list() -> Value {
         "string",
         "How to read the input. trace is the native trace format, openai and anthropic read a tool call log, and auto decides from the file and takes only path.",
     );
-    format.push(entry(
-        "enum",
-        string_list(&["trace", "openai", "anthropic", "auto"]),
-    ));
+    format.push(entry("enum", string_list(&format_names())));
     format.push(entry("default", text("trace")));
     let mut progress = property(
         "string",
         "For a tool call log, the rule that derives progress. tool-result counts a call as progress when its result differs from every earlier result of the same tool, and call-result counts it unless an earlier identical call returned the same result. The default is tool-result.",
     );
-    progress.push(entry("enum", string_list(&["tool-result", "call-result"])));
+    progress.push(entry("enum", string_list(&progress_names())));
     let detect = Value::object(vec![
         entry("name", text("detect")),
         entry(
@@ -481,22 +476,10 @@ fn present<'a>(arguments: &'a Value, name: &str) -> Option<&'a Value> {
         .filter(|value| !matches!(value, Value::Null))
 }
 
-/// Where the detect input comes from.
-enum Source<'a> {
-    Inline(&'a Value),
-    File(&'a str),
-}
-
-/// How the detect input is read.
-#[derive(Clone, Copy, PartialEq)]
-enum ReadAs {
-    Native,
-    Log(Format),
-    Auto,
-}
-
-/// Run the detect tool. A refusal answers the text of the one
-/// error line the command line prints for it.
+/// Run the detect tool. The arguments are checked here as MCP-11
+/// states, and the input is read by the reader the detect command
+/// reads with, so a refusal answers the text of the one error line
+/// the command line prints for the same input.
 fn run_detect(arguments: &Value) -> Result<Value, String> {
     if let Some(name) = unknown_argument(arguments, &DETECT_ARGUMENTS) {
         return Err(format!(
@@ -504,84 +487,32 @@ fn run_detect(arguments: &Value) -> Result<Value, String> {
             name
         ));
     }
-    let source = match (present(arguments, "trace"), present(arguments, "path")) {
+    let input = match (present(arguments, "trace"), present(arguments, "path")) {
         (Some(document), None) => {
             if !document.is_object() {
                 return Err("trace must be a JSON object".to_string());
             }
-            Source::Inline(document)
+            Input::Inline(document)
         }
         (None, Some(path)) => match path {
-            Value::Str(path) if !path.is_empty() => Source::File(path),
+            Value::Str(path) if !path.is_empty() => Input::File(Path::new(path.as_str())),
             _ => return Err("path must be a non-empty string".to_string()),
         },
         _ => return Err("detect takes exactly one of trace and path".to_string()),
     };
     let read_as = match present(arguments, "format") {
-        None => ReadAs::Native,
-        Some(format) => match format.as_str() {
-            Some("trace") => ReadAs::Native,
-            Some("openai") => ReadAs::Log(Format::Openai),
-            Some("anthropic") => ReadAs::Log(Format::Anthropic),
-            Some("auto") => ReadAs::Auto,
-            _ => {
-                return Err("format must be one of trace, openai, anthropic and auto".to_string());
-            }
-        },
-    };
+        None => read_as_named("trace"),
+        Some(format) => format.as_str().and_then(read_as_named),
+    }
+    .ok_or_else(|| format!("format must be one of {}", spoken_list(&format_names())))?;
     let progress = match present(arguments, "progress") {
         None => None,
-        Some(Value::Str(rule)) if rule == "tool-result" => Some(ProgressRule::ToolResult),
-        Some(Value::Str(rule)) if rule == "call-result" => Some(ProgressRule::CallResult),
-        Some(_) => return Err("progress must be one of tool-result and call-result".to_string()),
+        Some(rule) => Some(rule.as_str().and_then(progress_named).ok_or_else(|| {
+            format!("progress must be one of {}", spoken_list(&progress_names()))
+        })?),
     };
-    if read_as == ReadAs::Auto && matches!(source, Source::Inline(_)) {
-        return Err(AUTO_INLINE.to_string());
-    }
-    if read_as == ReadAs::Native && progress.is_some() {
-        return Err(PROGRESS_ON_TRACE.to_string());
-    }
-    let rule = progress.unwrap_or(ProgressRule::ToolResult);
-    let refusal = |error: &dyn std::fmt::Display| error.to_string();
-    let trace: Trace = match (read_as, source) {
-        (ReadAs::Native, Source::Inline(document)) => {
-            Trace::from_dict(document).map_err(|error| refusal(&error))?
-        }
-        (ReadAs::Native, Source::File(path)) => {
-            read_trace_file(Path::new(path)).map_err(|error| refusal(&error))?
-        }
-        (ReadAs::Log(format), Source::Inline(document)) => {
-            import::import_log(&json::to_compact_string(document), format, rule, "inline")
-                .map_err(|error| refusal(&error))?
-        }
-        (ReadAs::Log(format), Source::File(path)) => {
-            import::load_log(Path::new(path), format, rule).map_err(|error| refusal(&error))?
-        }
-        (ReadAs::Auto, Source::File(path)) => {
-            match import::sniff_file(Path::new(path)).map_err(|error| refusal(&error))? {
-                Some(Sniffed::Trace) => {
-                    if progress.is_some() {
-                        return Err(PROGRESS_ON_TRACE.to_string());
-                    }
-                    read_trace_file(Path::new(path)).map_err(|error| refusal(&error))?
-                }
-                Some(Sniffed::Log(format)) => import::load_log(Path::new(path), format, rule)
-                    .map_err(|error| refusal(&error))?,
-                None => return Err(format!("log file is in no format auto reads, {}", path)),
-            }
-        }
-        (ReadAs::Auto, Source::Inline(_)) => return Err(AUTO_INLINE.to_string()),
-    };
+    let trace = read_trace_input(input, read_as, progress).map_err(|error| error.to_string())?;
     Ok(detect_document(&trace))
-}
-
-/// The items joined with commas and a final and.
-fn spoken_list(items: &[&str]) -> String {
-    match items.split_last() {
-        None => String::new(),
-        Some((last, [])) => (*last).to_string(),
-        Some((last, rest)) => format!("{} and {}", rest.join(", "), last),
-    }
 }
 
 /// Run the intervene tool. A refusal answers the text of the one

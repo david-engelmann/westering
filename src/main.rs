@@ -1,9 +1,13 @@
 //! Command line entry point, the westering binary.
 //!
 //! Subcommands
-//!   detect     run the stall detectors over a trace file
+//!   detect     run the stall detectors over a trace file or a log
+//!   import     print the native trace a tool call log imports to
 //!   intervene  run a scripted sandbox session
-//!   mcp        serve both as tools over the Model Context Protocol
+//!   mcp        serve detect and intervene as tools over the Model
+//!              Context Protocol
+//!
+//! The root also takes the version flag.
 //!
 //! The argument parsing is clap. Before clap sees the arguments,
 //! a preprocess walks them with the argparse scan rules the
@@ -41,6 +45,7 @@ use std::process::ExitCode;
 
 use clap::{Args, CommandFactory, Parser, Subcommand};
 
+use westering::import::{self, Format, LoadLogError, ProgressRule, Sniffed};
 use westering::json::{self, Value};
 use westering::pyjson::decimal_digit_value;
 use westering::{
@@ -54,6 +59,7 @@ mod mcp;
 #[command(
     about = "An offline policy lab for a graded stall rescue ladder. It reads recorded traces of agent work, detects looping and fixation stalls, and replays scripted scenarios against the ladder, recording which rung clears the stall.",
     bin_name = "westering",
+    version,
     subcommand_required = true,
     infer_long_args = true,
     disable_help_subcommand = true
@@ -68,6 +74,9 @@ enum Command {
     /// Run the stall detectors over a trace file.
     #[command(infer_long_args = true, args_override_self = true)]
     Detect(DetectArgs),
+    /// Print the native trace a tool call log imports to.
+    #[command(infer_long_args = true, args_override_self = true)]
+    Import(ImportArgs),
     /// Run a scripted sandbox session.
     #[command(infer_long_args = true, args_override_self = true)]
     Intervene(InterveneArgs),
@@ -78,9 +87,28 @@ enum Command {
 
 #[derive(Args)]
 struct DetectArgs {
-    /// Path to a synthetic trace JSON file.
+    /// Path to a trace file or a tool call log.
     #[arg(long)]
     trace: PathBuf,
+    /// How to read the file.
+    #[arg(long, default_value = "trace", value_parser = format_value_parser())]
+    format: String,
+    /// The rule that marks a logged call as progress, tool-result when not named.
+    #[arg(long, value_parser = progress_value_parser())]
+    progress: Option<String>,
+}
+
+#[derive(Args)]
+struct ImportArgs {
+    /// Path to a trace file or a tool call log.
+    #[arg(long)]
+    trace: PathBuf,
+    /// How to read the file.
+    #[arg(long, default_value = "auto", value_parser = format_value_parser())]
+    format: String,
+    /// The rule that marks a logged call as progress, tool-result when not named.
+    #[arg(long, value_parser = progress_value_parser())]
+    progress: Option<String>,
 }
 
 #[derive(Args)]
@@ -95,6 +123,70 @@ struct InterveneArgs {
 
 fn scenario_value_parser() -> clap::builder::PossibleValuesParser {
     clap::builder::PossibleValuesParser::new(scenario_names())
+}
+
+/// How the detect input is read, the native trace reader, the
+/// importer in one log format, or the sniff that picks one of the
+/// two for a file.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum ReadAs {
+    Native,
+    Log(Format),
+    Auto,
+}
+
+/// The format names in the order the command line and the MCP
+/// schema list them, each with the reading it names. The clap
+/// parsers, the MCP input schema, and the MCP refusal text all read
+/// this one table, so the names cannot drift apart.
+const FORMATS: [(&str, ReadAs); 4] = [
+    ("trace", ReadAs::Native),
+    ("openai", ReadAs::Log(Format::Openai)),
+    ("anthropic", ReadAs::Log(Format::Anthropic)),
+    ("auto", ReadAs::Auto),
+];
+
+/// The progress rule names, each with the rule it names, read by
+/// the same three surfaces as the format table.
+const PROGRESS_RULES: [(&str, ProgressRule); 2] = [
+    ("tool-result", ProgressRule::ToolResult),
+    ("call-result", ProgressRule::CallResult),
+];
+
+/// The format names in table order.
+fn format_names() -> Vec<&'static str> {
+    FORMATS.iter().map(|(name, _)| *name).collect()
+}
+
+/// The progress rule names in table order.
+fn progress_names() -> Vec<&'static str> {
+    PROGRESS_RULES.iter().map(|(name, _)| *name).collect()
+}
+
+/// The reading a format name names, or None for a name outside
+/// the table.
+fn read_as_named(name: &str) -> Option<ReadAs> {
+    FORMATS
+        .iter()
+        .find(|(known, _)| *known == name)
+        .map(|(_, read_as)| *read_as)
+}
+
+/// The rule a progress rule name names, or None for a name outside
+/// the table.
+fn progress_named(name: &str) -> Option<ProgressRule> {
+    PROGRESS_RULES
+        .iter()
+        .find(|(known, _)| *known == name)
+        .map(|(_, rule)| *rule)
+}
+
+fn format_value_parser() -> clap::builder::PossibleValuesParser {
+    clap::builder::PossibleValuesParser::new(format_names())
+}
+
+fn progress_value_parser() -> clap::builder::PossibleValuesParser {
+    clap::builder::PossibleValuesParser::new(progress_names())
 }
 
 /// An internal failure outside the tool's own refusals, such as a
@@ -177,6 +269,178 @@ fn read_trace_file(path: &Path) -> anyhow::Result<Trace> {
     })
 }
 
+/// The refusal of a progress rule beside the trace format.
+const PROGRESS_ON_TRACE: &str =
+    "progress applies only to an imported format, not to the trace format";
+
+/// The refusal of the auto format on an inline document, which has
+/// no file for the sniff to read.
+const AUTO_INLINE: &str = "format auto reads a file, so it takes path and not trace";
+
+/// Where the detect input comes from, a file the command line or
+/// the MCP tool names, or a document the MCP tool carries inline.
+enum Input<'a> {
+    File(&'a Path),
+    Inline(&'a Value),
+}
+
+/// The path as an error line names it, every byte that is not
+/// UTF-8 standing as the six characters of its surrogate escape,
+/// the text the library's readers give the paths they name.
+///
+/// The library keeps its own rendering private to the crate, so
+/// the binary carries this copy for the one refusal it words
+/// itself, and a unit test holds the two equal.
+// Each slice below stands inside the bytes the UTF-8 error reports
+// on, valid_up_to and error_len, which never pass the end of the
+// bytes they describe. Launch slice PANIC-2.
+#[allow(clippy::indexing_slicing)]
+fn path_text(path: &Path) -> String {
+    use std::os::unix::ffi::OsStrExt;
+    let mut out = String::new();
+    let mut rest = path.as_os_str().as_bytes();
+    while !rest.is_empty() {
+        match std::str::from_utf8(rest) {
+            Ok(text) => {
+                out.push_str(text);
+                break;
+            }
+            Err(error) => {
+                let valid = error.valid_up_to();
+                out.push_str(std::str::from_utf8(&rest[..valid]).unwrap_or_default());
+                let bad = error.error_len().unwrap_or(rest.len() - valid);
+                for byte in &rest[valid..valid + bad] {
+                    out.push_str(&format!("\\udc{:02x}", byte));
+                }
+                rest = &rest[valid + bad..];
+            }
+        }
+    }
+    out
+}
+
+/// Answer a log file failure on the error path. A refusal answers
+/// at status 2, and a log nested past the reader ceiling is an
+/// internal failure at status 1, as a trace file nested too deeply
+/// is.
+fn log_failure(error: LoadLogError) -> anyhow::Error {
+    match error {
+        LoadLogError::Import(refusal) => anyhow::Error::new(refusal),
+        LoadLogError::TooDeep(display) => anyhow::Error::new(Uncaught(format!(
+            "log file is nested too deeply, {}",
+            display
+        ))),
+    }
+}
+
+/// Read the detect input the way the format names, the one reader
+/// the detect command, the import command, and the MCP detect tool
+/// all use.
+///
+/// The auto format takes a file alone, and a progress rule beside
+/// the trace format is refused, both before anything is read. Under
+/// auto the file is sniffed first, a native trace is read by the
+/// trace reader, where a progress rule is refused as beside the
+/// trace format, a log is read by the importer in the format
+/// sniffed, and a file of neither kind is refused. An imported
+/// format runs under the rule tool-result when none is named.
+fn read_trace_input(
+    input: Input<'_>,
+    read_as: ReadAs,
+    progress: Option<ProgressRule>,
+) -> anyhow::Result<Trace> {
+    if read_as == ReadAs::Auto && matches!(input, Input::Inline(_)) {
+        return Err(anyhow::anyhow!(AUTO_INLINE));
+    }
+    if read_as == ReadAs::Native && progress.is_some() {
+        return Err(anyhow::anyhow!(PROGRESS_ON_TRACE));
+    }
+    let rule = progress.unwrap_or(ProgressRule::ToolResult);
+    match (read_as, input) {
+        (ReadAs::Native, Input::File(path)) => read_trace_file(path),
+        (ReadAs::Native, Input::Inline(document)) => Ok(Trace::from_dict(document)?),
+        (ReadAs::Log(format), Input::File(path)) => {
+            import::load_log(path, format, rule).map_err(log_failure)
+        }
+        (ReadAs::Log(format), Input::Inline(document)) => Ok(import::import_log(
+            &json::to_compact_string(document),
+            format,
+            rule,
+            "inline",
+        )?),
+        (ReadAs::Auto, Input::File(path)) => {
+            match import::sniff_file(path).map_err(log_failure)? {
+                Some(Sniffed::Trace) => {
+                    if progress.is_some() {
+                        return Err(anyhow::anyhow!(PROGRESS_ON_TRACE));
+                    }
+                    read_trace_file(path)
+                }
+                Some(Sniffed::Log(format)) => {
+                    import::load_log(path, format, rule).map_err(log_failure)
+                }
+                None => Err(anyhow::anyhow!(
+                    "log file is in no format auto reads, {}",
+                    path_text(path)
+                )),
+            }
+        }
+        (ReadAs::Auto, Input::Inline(_)) => Err(anyhow::anyhow!(AUTO_INLINE)),
+    }
+}
+
+/// The reading and the rule the command line flags name. The clap
+/// parsers take only the names in the two tables, so a name outside
+/// them never arrives here, and one would be refused in the words
+/// the MCP tool refuses it with.
+fn flags_reading(
+    format: &str,
+    progress: Option<&str>,
+) -> anyhow::Result<(ReadAs, Option<ProgressRule>)> {
+    let read_as = read_as_named(format)
+        .ok_or_else(|| anyhow::anyhow!("format must be one of {}", spoken_list(&format_names())))?;
+    let rule = match progress {
+        None => None,
+        Some(name) => Some(progress_named(name).ok_or_else(|| {
+            anyhow::anyhow!("progress must be one of {}", spoken_list(&progress_names()))
+        })?),
+    };
+    Ok((read_as, rule))
+}
+
+/// The items joined with commas and a final and.
+fn spoken_list(items: &[&str]) -> String {
+    match items.split_last() {
+        None => String::new(),
+        Some((last, [])) => (*last).to_string(),
+        Some((last, rest)) => format!("{} and {}", rest.join(", "), last),
+    }
+}
+
+/// The native trace document the import command prints, the four
+/// fields the trace reader holds, so detect reads it back to the
+/// same trace.
+fn trace_document(trace: &Trace) -> Value {
+    Value::object(vec![
+        ("trace_id".to_string(), Value::Str(trace.trace_id.clone())),
+        ("goal".to_string(), Value::Str(trace.goal.clone())),
+        (
+            "tools_available".to_string(),
+            Value::List(
+                trace
+                    .tools_available
+                    .iter()
+                    .map(|tool| Value::Str(tool.clone()))
+                    .collect(),
+            ),
+        ),
+        (
+            "events".to_string(),
+            Value::List(trace.events.iter().map(|event| event.to_value()).collect()),
+        ),
+    ])
+}
+
 /// Run a scripted session as the intervene command runs it, with
 /// the recorded judgments of a fixtures directory when one is
 /// named, and answer the session record.
@@ -208,8 +472,16 @@ fn document_text(document: &Value) -> String {
 }
 
 fn cmd_detect(args: &DetectArgs) -> anyhow::Result<i32> {
-    let trace = read_trace_file(&args.trace)?;
+    let (read_as, rule) = flags_reading(&args.format, args.progress.as_deref())?;
+    let trace = read_trace_input(Input::File(&args.trace), read_as, rule)?;
     print_out(&document_text(&detect_document(&trace)))?;
+    Ok(0)
+}
+
+fn cmd_import(args: &ImportArgs) -> anyhow::Result<i32> {
+    let (read_as, rule) = flags_reading(&args.format, args.progress.as_deref())?;
+    let trace = read_trace_input(Input::File(&args.trace), read_as, rule)?;
+    print_out(&document_text(&trace_document(&trace)))?;
     Ok(0)
 }
 
@@ -362,15 +634,17 @@ fn choice_violation(spec: &SubcommandSpec, flag: &str, value: &str) -> bool {
         .is_some_and(|(_, values)| !values.iter().any(|item| item == value))
 }
 
-/// How a token reads as a help token on the current parser.
+/// How a token reads as a help token, or at the root as a version
+/// token, on the current parser.
 enum HelpRead {
-    /// Not a help token.
+    /// Not a token of that action.
     No,
-    /// The help action fires.
+    /// The action fires.
     Fire,
-    /// A help token carrying an explicit value, an error in both
-    /// parsers. The scan carries the token in the form clap
-    /// refuses in its own voice, and nothing later can fire help.
+    /// A token of that action carrying an explicit value, an error
+    /// in both parsers. The scan carries the token in the form clap
+    /// refuses in its own voice, and nothing later can fire help or
+    /// version.
     Refuse(OsString),
 }
 
@@ -383,13 +657,37 @@ enum HelpRead {
 /// an equals sign or a dash, the two continuations the parser
 /// reads as an explicit value arriving with the token.
 fn help_read(token: &str, longs: &[String]) -> HelpRead {
+    action_read(token, longs, "--help", 'h')
+}
+
+/// Read a token as a version token against the root longs, by the
+/// rules help_read reads a help token with. argparse's version
+/// action fires where the scan reaches it, ahead of extra tokens
+/// already collected, and refuses a version token carrying an
+/// explicit value, as it does the help action. The walk reads a
+/// version token at the root alone, since the version flag stands
+/// on the root command alone.
+fn version_read(token: &str, longs: &[String]) -> HelpRead {
+    action_read(token, longs, "--version", 'V')
+}
+
+/// Read a token as a token of the action whose long spelling and
+/// short letter are given. A long token fires when its name is a
+/// prefix of that long and of no other long in the set, and it is
+/// refused as written when it carries a value. A short token whose
+/// letter after the dash is the action's fires unless its next
+/// character is an equals sign or a dash, which it is refused for,
+/// carried in the long form with its value.
+fn action_read(token: &str, longs: &[String], long: &str, short: char) -> HelpRead {
     if token.starts_with("--") {
         let name = token.split('=').next().unwrap_or(token);
         if name.len() > 2 {
-            let matches: Vec<&String> =
-                longs.iter().filter(|long| long.starts_with(name)).collect();
+            let matches: Vec<&String> = longs
+                .iter()
+                .filter(|known| known.starts_with(name))
+                .collect();
             if let [only] = matches.as_slice()
-                && *only == "--help"
+                && *only == long
             {
                 if token.contains('=') {
                     return HelpRead::Refuse(OsString::from(token));
@@ -399,11 +697,11 @@ fn help_read(token: &str, longs: &[String]) -> HelpRead {
         }
         return HelpRead::No;
     }
-    if token.starts_with('-') && token.chars().nth(1) == Some('h') {
+    if token.starts_with('-') && token.chars().nth(1) == Some(short) {
         return match token.chars().nth(2) {
             None => HelpRead::Fire,
-            Some('=') => HelpRead::Refuse(OsString::from(format!("--help={}", &token[3..]))),
-            Some('-') => HelpRead::Refuse(OsString::from(format!("--help={}", &token[2..]))),
+            Some('=') => HelpRead::Refuse(OsString::from(format!("{}={}", long, &token[3..]))),
+            Some('-') => HelpRead::Refuse(OsString::from(format!("{}={}", long, &token[2..]))),
             Some(_) => HelpRead::Fire,
         };
     }
@@ -417,22 +715,30 @@ enum Preprocess {
     /// Print the help of the named subcommand parser, or of the
     /// top level parser when the name is absent, at status 0.
     FireHelp(Option<String>),
+    /// Print the version at status 0.
+    FireVersion,
 }
 
-/// The long flags the walk reads help tokens against on the
-/// root, held by hand at the one help long.
+/// The long flags the walk reads help and version tokens against
+/// on the root, held by hand at the help long and the version long.
 ///
-/// The root command declares no long but --help, so the hand set
-/// holds that long alone. The set stands in one named place so
-/// the guard pin in the unit tests below reads the same
-/// construction the walk reads, and the contract states the pin
-/// that proves the hand set and the derived set equal.
+/// The root command declares no long but --help and --version, so
+/// the hand set holds those two in the order clap builds them. The
+/// set stands in one named place so the guard pin in the unit tests
+/// below reads the same construction the walk reads, and the
+/// contract states the pin that proves the hand set and the
+/// derived set equal.
 fn root_longs() -> Vec<String> {
-    vec!["--help".to_string()]
+    vec!["--help".to_string(), "--version".to_string()]
 }
 
 /// Walk the arguments with argparse's scan rules and prepare
 /// them for clap.
+///
+/// At the root the walk reads a version token as it reads a help
+/// token, firing it where the scan reaches it and refusing it when
+/// it carries a value, after the help read, so a bundle fires the
+/// action of its first letter.
 ///
 /// argparse consumes its arguments from the left. A
 /// value flag takes the next token when that token reads as a
@@ -514,6 +820,17 @@ fn preprocess(tokens: &[OsString]) -> Preprocess {
             }
             HelpRead::No => {}
         }
+        if current.is_none() {
+            match version_read(&text, &root_longs) {
+                HelpRead::Fire => return Preprocess::FireVersion,
+                HelpRead::Refuse(replacement) => {
+                    blocked = true;
+                    out.push(replacement);
+                    continue;
+                }
+                HelpRead::No => {}
+            }
+        }
         let Some(spec) = current else {
             if let Some(found) = specs.iter().find(|spec| spec.name == text) {
                 current = Some(found);
@@ -586,6 +903,16 @@ fn answer_clap_error(error: clap::Error) -> ExitCode {
     }
 }
 
+/// Answer a fired help or version token by handing clap the one
+/// invocation that displays it, so the text is clap's own and it
+/// passes through the failed write discipline of answer_clap_error.
+fn answer_display(argv: Vec<OsString>) -> ExitCode {
+    match Cli::try_parse_from(argv) {
+        Ok(_) => ExitCode::from(0),
+        Err(error) => answer_clap_error(error),
+    }
+}
+
 fn main() -> ExitCode {
     // The reader accepts documents nested thousands of
     // containers deep before its own ceiling refuses them, and
@@ -615,10 +942,10 @@ fn run() -> ExitCode {
                 argv.push(OsString::from(name));
             }
             argv.push(OsString::from("--help"));
-            return match Cli::try_parse_from(argv) {
-                Ok(_) => ExitCode::from(0),
-                Err(error) => answer_clap_error(error),
-            };
+            return answer_display(argv);
+        }
+        Preprocess::FireVersion => {
+            return answer_display(vec![program, OsString::from("--version")]);
         }
     };
     let cli = match Cli::try_parse_from(std::iter::once(program).chain(joined)) {
@@ -627,6 +954,7 @@ fn run() -> ExitCode {
     };
     let outcome = match &cli.command {
         Command::Detect(args) => cmd_detect(args),
+        Command::Import(args) => cmd_import(args),
         Command::Intervene(args) => cmd_intervene(args),
         Command::Mcp => mcp::serve(),
     };
@@ -734,6 +1062,9 @@ mod tests {
             Preprocess::FireHelp(name) => {
                 panic!("expected a run and the walk fired help for {name:?}")
             }
+            // Added by the launch slice command line wiring, CLI-5,
+            // the walk's outcome gaining the fired version.
+            Preprocess::FireVersion => panic!("expected a run and the walk fired version"),
         }
     }
 
@@ -747,6 +1078,9 @@ mod tests {
             Preprocess::Run(out) => {
                 panic!("expected fired help and the walk ran {out:?}")
             }
+            // Added by the launch slice command line wiring, CLI-5,
+            // the walk's outcome gaining the fired version.
+            Preprocess::FireVersion => panic!("expected fired help and the walk fired version"),
         }
     }
 
