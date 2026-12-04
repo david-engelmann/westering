@@ -939,3 +939,21 @@ PUB-7c. Runtime probe. The extracted binary must answer --help with status 0 bef
 PUB-7d. Destination. The binary is installed with mode 0755 into the directory given by --to, else the directory in WESTERING_INSTALL_DIR, else $HOME/.local/bin, and the installer prints installed westering (TAG) to the installed path. When that directory is not on PATH it prints one more line saying so.
 
 PUB-7e. Refusals. An unknown option or an option with no value exits 2. A version or target holding anything but letters, digits, dots, dashes and underscores exits 2. A release with no archive for the selected target exits 4 with one error line naming the archive, the tag and the releases page.
+
+## Launch slice, Windows portability
+
+Before this slice the crate built on Unix only, because the path display of the file readers and the suffix test of the fixture loader read a path's bytes through a Unix only interface, and the Windows job of the gate failed to compile at those two sites. The probe behind this slice is the standard library's own model of a path. On Unix a path is a run of bytes, on Windows it is a run of UTF-16 code units held in a UTF-8 superset, and Python, the reference the display rule follows, holds a stray Unix byte as a surrogate escape and a Windows unpaired surrogate as itself, and writes either with the backslash replacement handler. The obligations below carry the Unix behaviour across unchanged and give Windows a stated rule of its own.
+
+WIN-1. The crate builds and its full suite passes on Linux, macOS, and Windows, and the gate workflow runs the suite on all three, so a change that breaks the build or a test on any one of them fails a job of that workflow.
+
+WIN-2. On Unix a path that is not valid UTF-8 shows in a refusal line with one escape for each byte outside valid UTF-8, the six characters backslash, u, d, c and the byte as two lowercase hex digits, exactly as the readers showed it before this slice, and a test hands such a path to the binary and pins the whole refusal line.
+
+WIN-3. On Windows a path shows as its own text, and an unpaired surrogate in it shows as one escape, the six characters backslash, u and the code unit as four lowercase hex digits, while a surrogate pair shows as the one character it encodes. The rendering of code units is a pure function, and a test pins it on every platform, at a lone high surrogate, a lone low surrogate, two lone surrogates in a row, and a pair.
+
+WIN-4. The fixture loader keeps a directory entry exactly when the entry's name ends with the five ASCII characters of the suffix .json, on every platform, and the refusal lines of a fixtures directory join the directory and the file name with a forward slash on every platform, so a refusal line reads the same on Windows as on Unix for the same arguments.
+
+WIN-5. The committed text files check out with LF line endings on every platform through a rule in .gitattributes, so a byte comparison between a committed example and the binary's output does not depend on a checkout setting.
+
+WIN-6. The test of a write to a standard output with no reader pins the whole error line on each platform. The Unix line stands unchanged, and the Windows line carries the text Windows gives for the failed write, after the same error prefix and stream name, at the same exit status 120.
+
+WIN-7. The release workflow builds a Windows archive for the x86_64-pc-windows-msvc target as a zip that holds westering.exe, runs that binary over the committed looping example and compares its output to the committed detections byte for byte before it packages it, and the install docs and the binstall metadata name the zip.
