@@ -39,7 +39,7 @@ fn help_on_a_closed_stdout_answers_120_with_the_error_line() {
     ] {
         let (code, stderr) = run_with_a_closed_stdout(args);
         assert_eq!(code, 120, "args {:?}", args);
-        assert_eq!(stderr, CLOSED_STDOUT_LINE, "args {:?}", args);
+        assert_eq!(stderr, closed_stdout_line(), "args {:?}", args);
     }
 }
 
@@ -47,11 +47,21 @@ fn help_on_a_closed_stdout_answers_120_with_the_error_line() {
 /// with. The line is the error prefix, the stream name, and the
 /// operating system's own text for the failed write, so the text
 /// after the stream name is the platform's. Unix reports a
-/// broken pipe, and Windows reports the pipe closing.
+/// broken pipe. Windows reports the pipe closing, error 232, in
+/// the system's display language, so the Windows line takes its
+/// text from the system message for that error rather than from
+/// an English literal.
 #[cfg(unix)]
-const CLOSED_STDOUT_LINE: &str = "error: stdout: Broken pipe (os error 32)\n";
+fn closed_stdout_line() -> String {
+    "error: stdout: Broken pipe (os error 32)\n".to_string()
+}
 #[cfg(windows)]
-const CLOSED_STDOUT_LINE: &str = "error: stdout: The pipe is being closed. (os error 232)\n";
+fn closed_stdout_line() -> String {
+    format!(
+        "error: stdout: {}\n",
+        std::io::Error::from_raw_os_error(232)
+    )
+}
 
 #[test]
 fn the_usage_line_names_westering_whatever_the_file_is_called() {
