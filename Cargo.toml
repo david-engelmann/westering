@@ -35,6 +35,10 @@ pkg-fmt = "tgz"
 pkg-url = "{ repo }/releases/download/v{ version }/westering-v{ version }-x86_64-unknown-linux-musl.tar.gz"
 bin-dir = "westering-v{ version }-x86_64-unknown-linux-musl/{ bin }{ binary-ext }"
 
+[package.metadata.binstall.overrides.x86_64-pc-windows-msvc]
+pkg-url = "{ repo }/releases/download/v{ version }/westering-v{ version }-{ target }.zip"
+pkg-fmt = "zip"
+
 [package.metadata.binstall.overrides.aarch64-unknown-linux-gnu]
 pkg-url = "{ repo }/releases/download/v{ version }/westering-v{ version }-aarch64-unknown-linux-musl.tar.gz"
 bin-dir = "westering-v{ version }-aarch64-unknown-linux-musl/{ bin }{ binary-ext }"

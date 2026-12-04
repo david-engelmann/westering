@@ -68,6 +68,8 @@ jobs:
             os: macos-latest
           - target: aarch64-apple-darwin
             os: macos-latest
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
@@ -108,6 +110,9 @@ jobs:
         run: |
           set -euo pipefail
           BIN="target/${MATRIX_TARGET}/release/westering"
+          if [[ "$MATRIX_TARGET" == *windows* ]]; then
+            BIN="${BIN}.exe"
+          fi
           RUN=("$BIN")
           if [[ "$MATRIX_TARGET" == "x86_64-apple-darwin" ]]; then
             RUN=(arch -x86_64 "$BIN")
@@ -122,10 +127,15 @@ jobs:
           set -euo pipefail
           STEM="westering-${TAG}-${MATRIX_TARGET}"
           mkdir -p "dist/${STEM}"
-          cp "target/${MATRIX_TARGET}/release/westering" "dist/${STEM}/westering"
-          chmod 0755 "dist/${STEM}/westering"
           cp README.md LICENSE CHANGELOG.md "dist/${STEM}/"
-          tar -C dist -czf "dist/${STEM}.tar.gz" "${STEM}"
+          if [[ "$MATRIX_TARGET" == *windows* ]]; then
+            cp "target/${MATRIX_TARGET}/release/westering.exe" "dist/${STEM}/westering.exe"
+            (cd dist && 7z a -tzip "${STEM}.zip" "${STEM}" > /dev/null)
+          else
+            cp "target/${MATRIX_TARGET}/release/westering" "dist/${STEM}/westering"
+            chmod 0755 "dist/${STEM}/westering"
+            tar -C dist -czf "dist/${STEM}.tar.gz" "${STEM}"
+          fi
           rm -rf "dist/${STEM}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
