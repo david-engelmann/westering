@@ -963,6 +963,11 @@ fn the_runner_reports_every_failing_case_by_name_in_corpus_order() {
             [Mismatch::Panic(message)] if message.contains("seed directory created")
         ));
         let text = report(&failures);
+        assert!(text.contains(&format!(
+            "case pin-wrong-code\n    exit code, want {}, got {}\n",
+            plain_code + 1,
+            plain_code
+        )));
         for name in &failing {
             assert!(
                 text.contains(&format!("case {name}\n")),
@@ -989,4 +994,222 @@ fn the_runner_passes_a_corpus_with_no_wrong_expectation() {
     assert_eq!(passing.len(), 3);
     assert!(run_corpus(setup, &passing, 2).is_empty());
     assert!(run_corpus(setup, &[], 4).is_empty());
+}
+
+#[test]
+fn the_reader_refuses_a_seed_or_setup_body_that_is_not_text() {
+    let seed_number = read_corpus(&pin_corpus(
+        "{\"name\": \"seeded\", \"source\": \"oracle\", \"argv\": [], \"seed\": {\"s\": 1}, \
+         \"expect\": {\"code\": 0, \"stdout\": \"\", \"stderr\": \"\"}}",
+    ));
+    assert_eq!(
+        seed_number.err().as_deref(),
+        Some("case seeded seed entry s is not text")
+    );
+    let seed_list = read_corpus(&pin_corpus(
+        "{\"name\": \"seeded\", \"source\": \"oracle\", \"argv\": [], \"seed\": [\"s\"], \
+         \"expect\": {\"code\": 0, \"stdout\": \"\", \"stderr\": \"\"}}",
+    ));
+    assert_eq!(
+        seed_list.err().as_deref(),
+        Some("case seeded seed is not an object")
+    );
+    let case = "{\"name\": \"c\", \"source\": \"oracle\", \"argv\": [], \
+                \"expect\": {\"code\": 0, \"stdout\": \"\", \"stderr\": \"\"}}";
+    let setup_number = read_corpus(&format!(
+        "{{\"setup\": {{\"t.json\": \"T\", \"fx/a.json\": null}}, \"cases\": [{case}]}}"
+    ));
+    assert_eq!(
+        setup_number.err().as_deref(),
+        Some("setup entry fx/a.json is not text")
+    );
+    let setup_list = read_corpus(&format!("{{\"setup\": [\"t.json\"], \"cases\": [{case}]}}"));
+    assert_eq!(setup_list.err().as_deref(), Some("setup is not an object"));
+    // The same corpus with text bodies reads, so the refusals above
+    // turn on the bodies alone.
+    let good = read_corpus(&format!(
+        "{{\"setup\": {{\"t.json\": \"T\", \"fx/a.json\": \"\"}}, \"cases\": [{case}]}}"
+    ))
+    .expect("text bodies read");
+    assert_eq!(good.setup.len(), 2);
+}
+
+#[test]
+fn the_report_names_each_failure_with_the_fields_that_differed() {
+    let case = pin_case("fields", &[("s.json", "S")], None);
+    let want = expected_files(&pin_setup(), &case);
+    let mut got = want.clone();
+    got.insert("x".to_string(), String::new());
+    got.remove("s.json");
+    got.insert("t.json".to_string(), "{}".to_string());
+    let out = CliOutput {
+        code: 2,
+        stdout: "OUT\n".to_string(),
+        stderr: "e".to_string(),
+    };
+    let failures = vec![
+        Failure {
+            name: "every-field".to_string(),
+            mismatches: case_mismatches(&pin_setup(), &case, &out, &got),
+        },
+        Failure {
+            name: "panicked".to_string(),
+            mismatches: vec![Mismatch::Panic("seed written".to_string())],
+        },
+    ];
+    assert_eq!(
+        report(&failures),
+        "case every-field\n\
+         \x20   exit code, want 0, got 2\n\
+         \x20   stdout, line 1 want \"out\\n\" got \"OUT\\n\"\n\
+         \x20   stderr, line 1 want end of text got \"e\"\n\
+         \x20   final files, added [\"x\"], missing [\"s.json\"], changed [\"t.json\"]\n\
+         case panicked\n\
+         \x20   the case panicked, seed written\n"
+    );
+    assert_eq!(report(&[]), "");
+}
+
+#[test]
+fn failures_come_back_in_corpus_order_whatever_order_they_arrive_in() {
+    let failure = |name: &str| Failure {
+        name: name.to_string(),
+        mismatches: vec![Mismatch::Stdout(String::new())],
+    };
+    let names = |failures: Vec<Failure>| -> Vec<String> {
+        failures.into_iter().map(|failure| failure.name).collect()
+    };
+    assert_eq!(
+        names(in_corpus_order(vec![
+            (5, failure("fifth")),
+            (0, failure("first")),
+            (3, failure("third")),
+        ])),
+        vec!["first", "third", "fifth"]
+    );
+    assert_eq!(
+        names(in_corpus_order(vec![
+            (9, failure("last")),
+            (4, failure("middle")),
+            (1, failure("early")),
+        ])),
+        vec!["early", "middle", "last"]
+    );
+    assert!(in_corpus_order(Vec::new()).is_empty());
+}
+
+/// Write a value the way Python's json.dumps does with an indent of
+/// one space, a bare comma between items, a colon and one space
+/// between a key and its value, ensure_ascii off, and the stored key
+/// order.
+fn write_python_indent1(value: &Value, level: usize, out: &mut String) {
+    fn string(text: &str, out: &mut String) {
+        out.push('"');
+        for ch in text.chars() {
+            match ch {
+                '"' => out.push_str("\\\""),
+                '\\' => out.push_str("\\\\"),
+                '\n' => out.push_str("\\n"),
+                '\r' => out.push_str("\\r"),
+                '\t' => out.push_str("\\t"),
+                '\u{08}' => out.push_str("\\b"),
+                '\u{0c}' => out.push_str("\\f"),
+                c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+                c => out.push(c),
+            }
+        }
+        out.push('"');
+    }
+    let pad = |level: usize| " ".repeat(level);
+    match value {
+        Value::Null => out.push_str("null"),
+        Value::Bool(flag) => out.push_str(if *flag { "true" } else { "false" }),
+        Value::Int(text) => out.push_str(text),
+        Value::Float(number) if number.is_finite() => out.push_str(&pyjson::py_float_repr(*number)),
+        Value::Float(number) if number.is_nan() => out.push_str("NaN"),
+        Value::Float(number) => out.push_str(if *number > 0.0 {
+            "Infinity"
+        } else {
+            "-Infinity"
+        }),
+        Value::Str(text) => string(text, out),
+        Value::List(items) if items.is_empty() => out.push_str("[]"),
+        Value::List(items) => {
+            out.push_str("[\n");
+            for (index, item) in items.iter().enumerate() {
+                if index > 0 {
+                    out.push_str(",\n");
+                }
+                out.push_str(&pad(level + 1));
+                write_python_indent1(item, level + 1, out);
+            }
+            out.push('\n');
+            out.push_str(&pad(level));
+            out.push(']');
+        }
+        Value::Object(entries) if entries.is_empty() => out.push_str("{}"),
+        Value::Object(entries) => {
+            out.push_str("{\n");
+            for (index, (key, item)) in entries.iter().enumerate() {
+                if index > 0 {
+                    out.push_str(",\n");
+                }
+                out.push_str(&pad(level + 1));
+                string(key, out);
+                out.push_str(": ");
+                write_python_indent1(item, level + 1, out);
+            }
+            out.push('\n');
+            out.push_str(&pad(level));
+            out.push('}');
+        }
+    }
+}
+
+#[test]
+fn the_pin_writer_matches_python_json_dumps_with_the_corpus_settings() {
+    // The expected text is what Python's json.dumps gives for this
+    // value with an indent of one space, ensure_ascii off, a bare
+    // comma between items, a colon and one space after each key, and
+    // keys in their stored order.
+    let value = pyjson::parse(
+        "{\"b\": [1, \"\u{e9}\\n\\\"\\\\\", true, null, {}, []], \
+         \"a\": {\"k\": \"\\u0001\\t\u{7f}\u{663}\"}, \"c\": -12}",
+    )
+    .expect("the pin value parses");
+    let mut out = String::new();
+    write_python_indent1(&value, 0, &mut out);
+    assert_eq!(
+        out,
+        "{\n \"b\": [\n  1,\n  \"\u{e9}\\n\\\"\\\\\",\n  true,\n  null,\n  {},\n  []\n ],\n \
+         \"a\": {\n  \"k\": \"\\u0001\\t\u{7f}\u{663}\"\n },\n \"c\": -12\n}"
+    );
+}
+
+#[test]
+fn the_corpus_file_keeps_its_writer_settings() {
+    let committed = include_str!("cli_corpus.json");
+    let value = pyjson::parse(committed).expect("corpus parses");
+    let mut written = String::new();
+    write_python_indent1(&value, 0, &mut written);
+    written.push('\n');
+    if written != committed {
+        let at = written
+            .bytes()
+            .zip(committed.bytes())
+            .position(|(left, right)| left != right)
+            .unwrap_or(written.len().min(committed.len()));
+        let window = |text: &str| {
+            let bytes = &text.as_bytes()[at.saturating_sub(40)..text.len().min(at + 40)];
+            String::from_utf8_lossy(bytes).into_owned()
+        };
+        panic!(
+            "tests/cli_corpus.json is not in its writer settings, first difference at byte {at} \
+             of {} committed and {} rewritten, committed {:?}, rewritten {:?}",
+            committed.len(),
+            written.len(),
+            window(committed),
+            window(&written)
+        );
+    }
 }
