@@ -29,6 +29,7 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 - Session records for all six scripted scenarios under examples/scenarios/, checked by examples/check.sh.
 - Crate level documentation with a runnable example.
 - A doc comment on every public item, enforced by the missing_docs lint, and crate doc tests that load a trace, detect, run a session, and print JSON.
+- The package carries examples/looping_trace.json, the one example trace a crate doc test opens, so `cargo test --doc` passes in the published crate. Every other example stays out of the package.
 - Tests that pin the public surface and use it alone, tests/public_api.rs and tests/api_surface.rs.
 - The panic lints `clippy::unwrap_used`, `clippy::expect_used`, `clippy::panic`, `clippy::indexing_slicing`, and `clippy::unreachable` at the library and binary crate roots, with every site rewritten to a checked form or kept under a narrow allow naming its invariant, and tests/panic_surface.rs, a seeded fuzz pass of 20000 inputs over the reader, the trace builder, the detectors, and the trace loader, and runs of the binary over mutated trace files and fixture directories.
 - Package metadata for crates.io and cargo binstall, with the test corpus and contract kept out of the package.
