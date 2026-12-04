@@ -1,6 +1,8 @@
-//! WIN-3, WIN-4 and WIN-7. File names that are not valid Unicode,
-//! on the platform that can hold them, and the Windows release names
-//! the binstall metadata and the release workflow share.
+//! WIN-3, WIN-4, WIN-7, WIN-10 and WIN-11. File names that are not
+//! valid Unicode, on the platform that can hold them, the Windows
+//! release names the binstall metadata and the release workflow
+//! share, the release workflow's Windows runtime check read in place,
+//! and the CI configuration that runs the suite on every platform.
 
 mod common;
 
@@ -109,7 +111,7 @@ fn toml_value(text: &str, header: &str, key: &str) -> String {
 fn the_windows_release_names_match_binstall() {
     // WIN-7. The Windows override names a zip, the inherited binary
     // path takes the .exe suffix, and the release workflow writes that
-    // zip with that path inside it from a statically linked build.
+    // zip with that path inside it. WIN-10 reads the static build.
     let cargo = std::fs::read_to_string(root().join("Cargo.toml")).unwrap();
     let windows = "[package.metadata.binstall.overrides.x86_64-pc-windows-msvc]";
     let render = |template: &str| {
@@ -139,9 +141,116 @@ fn the_windows_release_names_match_binstall() {
         "STEM=\"westering-${TAG}-${MATRIX_TARGET}\"",
         "cp \"target/${MATRIX_TARGET}/release/westering.exe\" \"dist/${STEM}/westering.exe\"",
         "(cd dist && 7z a -tzip \"${STEM}.zip\" \"${STEM}\" > /dev/null)",
-        "export RUSTFLAGS=\"-C target-feature=+crt-static\"",
-        "if grep -aqi \"vcruntime140.dll\" \"target/${MATRIX_TARGET}/release/westering.exe\"; then",
     ] {
         assert!(workflow.contains(line), "release.yml lost {line}");
     }
+}
+
+/// The lines of the step of a workflow with the given name, from its
+/// name line to the line before the next step.
+fn step_lines<'a>(workflow: &'a str, name: &str) -> Vec<&'a str> {
+    let opening = format!("      - name: {name}");
+    let mut lines = workflow.lines().skip_while(|line| *line != opening);
+    let first = lines
+        .next()
+        .unwrap_or_else(|| panic!("release.yml has no step {name:?}"));
+    std::iter::once(first)
+        .chain(lines.take_while(|line| !line.starts_with("      - ")))
+        .collect()
+}
+
+#[test]
+fn the_windows_runtime_check_fails_closed_for_the_msvc_target() {
+    // WIN-10. The check runs for the windows-msvc target, fails on a
+    // missing binary and on any grep status but no match, refuses both
+    // halves of the C runtime, and the static flag is set for that
+    // target alone.
+    let workflow = std::fs::read_to_string(root().join(".github/workflows/release.yml")).unwrap();
+    let check = step_lines(&workflow, "Check the Windows binary needs no C runtime DLL");
+    let trimmed: Vec<&str> = check.iter().map(|line| line.trim()).collect();
+    for line in [
+        "if: contains(matrix.target, 'windows-msvc')",
+        "set -euo pipefail",
+        "EXE=\"target/${MATRIX_TARGET}/release/westering.exe\"",
+        "if [[ ! -f \"$EXE\" ]]; then",
+        "STATUS=0",
+        "grep -aqiE \"vcruntime140\\.dll|api-ms-win-crt-\" \"$EXE\" || STATUS=$?",
+        "if [[ \"$STATUS\" -ne 1 ]]; then",
+    ] {
+        assert!(trimmed.contains(&line), "the check step lost {line}");
+    }
+    assert_eq!(
+        trimmed.iter().filter(|line| **line == "exit 1").count(),
+        2,
+        "the check step fails on both of its refusals"
+    );
+    let build = step_lines(&workflow, "Build release binary");
+    let at = build
+        .iter()
+        .position(|line| line.trim() == "if [[ \"$MATRIX_TARGET\" == *windows-msvc ]]; then")
+        .expect("the build step tests for the windows-msvc target");
+    assert_eq!(
+        build.get(at + 1).map(|line| line.trim()),
+        Some("export RUSTFLAGS=\"-C target-feature=+crt-static\""),
+        "the static runtime flag is set under the windows-msvc test"
+    );
+    assert_eq!(
+        workflow.matches("+crt-static").count(),
+        1,
+        "the static runtime flag is set in one place"
+    );
+    // Control. The step reader stops at the next step.
+    let two = "      - name: a\n        run: x\n      - name: b\n        run: y\n";
+    assert_eq!(
+        step_lines(two, "a"),
+        vec!["      - name: a", "        run: x"]
+    );
+}
+
+#[test]
+fn ci_runs_the_suite_on_three_platforms_without_stopping_early() {
+    // WIN-11, pinning WIN-1, WIN-5 and WIN-9.
+    let ci = std::fs::read_to_string(root().join(".github/workflows/ci.yml")).unwrap();
+    let cross = step_lines_of_job(&ci, "cross-platform");
+    assert!(
+        cross
+            .iter()
+            .any(|line| line.trim() == "os: [macos-latest, windows-latest]"),
+        "the cross platform job lost a platform"
+    );
+    let gate = step_lines_of_job(&ci, "gate");
+    assert!(
+        gate.iter()
+            .any(|line| line.trim() == "runs-on: ubuntu-latest")
+    );
+    let tests: Vec<&str> = ci
+        .lines()
+        .map(str::trim)
+        .filter(|line| line.contains("cargo test"))
+        .collect();
+    assert_eq!(tests.len(), 2, "{tests:?}");
+    for line in tests {
+        assert_eq!(line, "run: cargo test --locked --workspace --no-fail-fast");
+    }
+    assert!(gate.iter().any(|line| line.contains("cargo test")));
+    assert!(cross.iter().any(|line| line.contains("cargo test")));
+    let attributes = std::fs::read_to_string(root().join(".gitattributes")).unwrap();
+    assert!(
+        attributes.lines().any(|line| line == "* text=auto eol=lf"),
+        ".gitattributes lost the LF rule"
+    );
+}
+
+/// The lines of a job of a workflow, from its name line to the line
+/// before the next job.
+fn step_lines_of_job<'a>(workflow: &'a str, job: &str) -> Vec<&'a str> {
+    let opening = format!("  {job}:");
+    let is_job_line = |line: &str| line.starts_with("  ") && !line.starts_with("   ");
+    let mut lines = workflow.lines().skip_while(|line| *line != opening);
+    let first = lines
+        .next()
+        .unwrap_or_else(|| panic!("the workflow has no job {job:?}"));
+    std::iter::once(first)
+        .chain(lines.take_while(|line| !is_job_line(line)))
+        .collect()
 }
