@@ -1,6 +1,6 @@
 # Command line reference
 
-Westering has three subcommands. detect and intervene each print one JSON document to standard output and read only the files they are handed, and mcp serves both as tools to an MCP client.
+Westering has four subcommands. detect, import and intervene each print one JSON document to standard output and read only the files they are handed, and mcp serves detect and intervene as tools to an MCP client. The root also prints the version.
 
 ```console
 $ ./target/debug/westering --help
@@ -10,11 +10,13 @@ Usage: westering <COMMAND>
 
 Commands:
   detect     Run the stall detectors over a trace file
+  import     Print the native trace a tool call log imports to
   intervene  Run a scripted sandbox session
   mcp        Serve the Model Context Protocol over standard input and output
 
 Options:
-  -h, --help  Print help
+  -h, --help     Print help
+  -V, --version  Print version
 ```
 
 ## detect
@@ -23,14 +25,63 @@ Options:
 $ ./target/debug/westering detect --help
 Run the stall detectors over a trace file
 
-Usage: westering detect --trace <TRACE>
+Usage: westering detect [OPTIONS] --trace <TRACE>
 
 Options:
-      --trace <TRACE>  Path to a synthetic trace JSON file
-  -h, --help           Print help
+      --trace <TRACE>        Path to a trace file or a tool call log
+      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, auto]
+      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]
+  -h, --help                 Print help
 ```
 
 `detect` reads one trace file, runs the looping and tool fixation detectors over it, and prints the detections. The [trace format](trace-format.md) page describes the input and the [detectors](detectors.md) page describes the rules.
+
+`--format` names how the file is read. `trace`, the default, is the native trace format, `openai` and `anthropic` read a tool call log, and `auto` decides from the file. `--progress` names the rule that marks a logged call as progress, `tool-result` when it is not named, and it is refused beside the trace format. The [importing agent logs](import.md) page describes the formats and the rules.
+
+```console
+$ ./target/debug/westering detect --trace examples/logs/openai_chat.json --format auto
+{
+  "detections": [
+    {
+      "detail": "call pattern of length 1 repeated 4 times with no progress",
+      "evidence_span": {
+        "end_step": 5,
+        "start_step": 2
+      },
+      "pattern": [
+        "search_files(path=\"src\", query=\"retry_limit\")"
+      ],
+      "shape": "looping",
+      "trace_id": "openai_chat"
+    }
+  ],
+  "trace_id": "openai_chat"
+}
+```
+
+## import
+
+```console
+$ ./target/debug/westering import --help
+Print the native trace a tool call log imports to
+
+Usage: westering import [OPTIONS] --trace <TRACE>
+
+Options:
+      --trace <TRACE>        Path to a trace file or a tool call log
+      --format <FORMAT>      How to read the file [default: auto] [possible values: trace, openai, anthropic, auto]
+      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]
+  -h, --help                 Print help
+```
+
+`import` prints the native trace a trace file or a tool call log reads as, the document detect reads, in the same pretty form. Its `--format` defaults to `auto`, and its `--progress` is the one detect takes. Detect run on the printed document gives the detections it gives on the log, so an imported log can be kept and run again as a trace.
+
+```console
+$ ./target/debug/westering import --trace examples/logs/openai_chat.json > target/imported.json && ./target/debug/westering detect --trace target/imported.json | grep -E '"(shape|start_step|end_step)"'
+        "end_step": 5,
+        "start_step": 2
+      "shape": "looping",
+```
 
 ## intervene
 
@@ -71,13 +122,22 @@ Options:
 
 `mcp` serves detect and intervene as tools over the Model Context Protocol on standard input and output until its input ends, and then exits 0. The [MCP server](mcp.md) page describes the tools, the protocol versions, and a client configuration.
 
+## Version
+
+```console
+$ ./target/debug/westering --version
+westering 0.1.0
+```
+
+`--version` and `-V` print the package version at exit 0. They are read at the root alone, so `westering detect -V` is refused as an unexpected argument.
+
 ## Exit codes
 
 | Code | Meaning |
 | --- | --- |
-| 0 | The command ran and printed its document, or help was printed |
+| 0 | The command ran and printed its document, or help or the version was printed |
 | 1 | An internal failure outside the tool's own refusals, such as a document nested past the reader ceiling, or a write failure on a large output |
-| 2 | A refusal, a malformed or unreadable trace or fixture file, an unknown scenario, or a malformed invocation |
+| 2 | A refusal, a malformed or unreadable trace, log or fixture file, an unknown scenario, or a malformed invocation |
 | 120 | Standard output could not take a small output, discovered when the output buffer is flushed at exit |
 
 Each code below was captured from a real run.
@@ -107,4 +167,4 @@ error: stdout: Broken pipe (os error 32)
 exit 120
 ```
 
-A refusal of a trace or fixture file prints exactly one line that starts with `error: ` on standard error, and prints nothing to standard output. A malformed invocation, such as an unknown scenario name or a flag with no value, is refused by the argument parser, which prints its error line and then a usage hint, as the unknown scenario example above shows, also at exit status 2.
+A refusal of a trace, log or fixture file prints exactly one line that starts with `error: ` on standard error, and prints nothing to standard output. A malformed invocation, such as an unknown scenario name or a flag with no value, is refused by the argument parser, which prints its error line and then a usage hint, as the unknown scenario example above shows, also at exit status 2.

@@ -38,11 +38,34 @@ $ ./target/debug/westering detect --trace examples/looping_trace.json
 }
 ```
 
+Detect reads an agent's tool call log too. The committed Claude Code style transcript shows a fixation, Grep called under new patterns that find nothing while Glob and Read go unused.
+
+```console
+$ ./target/debug/westering detect --trace examples/logs/claude_code_session.jsonl --format auto
+{
+  "detections": [
+    {
+      "detail": "tool Grep made 4 of 4 calls with no progress while Glob, Read went unused",
+      "evidence_span": {
+        "end_step": 6,
+        "start_step": 3
+      },
+      "pattern": [
+        "Grep"
+      ],
+      "shape": "tool_fixation",
+      "trace_id": "claude_code_session"
+    }
+  ],
+  "trace_id": "claude_code_session"
+}
+```
+
 ## Scope
 
 | Area | Westering does | Westering does not |
 | --- | --- | --- |
-| Input | Reads recorded synthetic traces and runs six scripted sandbox scenarios | Watch or touch a live agent or fleet |
+| Input | Reads recorded traces and OpenAI and Anthropic tool call logs, and runs six scripted sandbox scenarios | Watch or touch a live agent or fleet |
 | Detection | Catches looping and tool fixation, each with an evidence span | Decide with a model whether a stall happened |
 | Rescue | Escalates through nudge, sharper prompt, smaller subtask, and fork in that order | Build or call the kill rung |
 | Judgment | Plays back recorded severity and recovery answers from fixture files | Call a model or the network |
@@ -57,21 +80,22 @@ $ ./target/debug/westering detect --trace examples/looping_trace.json
 
 - [Documentation index](docs/README.md)
 - [Install](docs/install.md), from source, with cargo install, or from a release archive
-- [Command line reference](docs/cli.md), the three subcommands and the exit codes
+- [Command line reference](docs/cli.md), the four subcommands, the version flag and the exit codes
 - [MCP server](docs/mcp.md), detect and intervene as tools for an MCP client
+- [Importing agent logs](docs/import.md), detect and import on OpenAI and Anthropic tool call logs
 - [Bring your own trace](docs/bring-your-own-trace.md), writing a trace by hand and running detect on it
 - [Trace format](docs/trace-format.md), the JSON shape detect reads and its refusals
 - [Detectors](docs/detectors.md), the looping and tool fixation rules
 - [Ladder and scenarios](docs/ladder.md), the four rungs and the six scripted scenarios
 - [Judgment fixtures](docs/judgment-fixtures.md), how recorded answers enter a session
-- [Examples](examples/README.md), the committed traces, the six scenario records, and the script that checks them
+- [Examples](examples/README.md), the committed traces and logs, the six scenario records, and the script that checks them
 - [FAQ](docs/faq.md)
 - [Agent Skill](skills/westering/SKILL.md), for running westering from an AI agent
 - [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md)
 
 ## Use with an AI agent
 
-[skills/westering/SKILL.md](skills/westering/SKILL.md) is an Agent Skill, a plain Markdown file with `name` and `description` frontmatter. It teaches an agent to write its own recent tool calls as a trace, run `westering detect` on it, read the detections, and run `westering intervene` on the six scripted scenarios.
+[skills/westering/SKILL.md](skills/westering/SKILL.md) is an Agent Skill, a plain Markdown file with `name` and `description` frontmatter. It teaches an agent to run `westering detect` on its own session log or on a trace of its recent tool calls, read the detections, run `westering intervene` on the six scripted scenarios, and reach the same tools through `westering mcp`.
 
 Install the binary and the skill from a clone. The `cp` target is the personal skills folder Claude Code reads. Other clients that read Agent Skills take the same folder in their own skills directory.
 

@@ -1,4 +1,4 @@
-//! Launch slice, command line wiring. CLI-1 to CLI-8.
+//! Launch slice, command line wiring. CLI-1 to CLI-10.
 //!
 //! The pins here run the binary on the detect and import commands
 //! with the importer flags, on the version flag at the root, and on
@@ -925,4 +925,23 @@ fn each_example_log_is_synthetic_small_and_shows_its_stall() {
         .collect();
     on_disk.sort();
     assert_eq!(on_disk.len(), 2 * LOGS.len(), "{on_disk:?}");
+}
+
+/// CLI-10. The import page is linked from the docs index and listed
+/// in the book, and the skill names the import command and the MCP
+/// server.
+#[test]
+fn the_import_page_is_linked_and_the_skill_names_import_and_mcp() {
+    assert!(committed("docs/README.md").contains("(import.md)"));
+    assert!(committed("book/src/SUMMARY.md").contains("(import.md)"));
+    assert_eq!(
+        committed("book/src/import.md"),
+        "{{#include ../../docs/import.md}}\n"
+    );
+    let skill = committed("skills/westering/SKILL.md");
+    assert!(skill.contains("westering import"), "SKILL.md names import");
+    assert!(
+        skill.contains("westering mcp"),
+        "SKILL.md names the MCP server"
+    );
 }

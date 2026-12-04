@@ -1,6 +1,6 @@
 # Examples
 
-Synthetic traces, the detection documents a run over them produces, and the session record of every scripted scenario.
+Synthetic traces and tool call logs, the detection documents a run over them produces, and the session record of every scripted scenario.
 
 | File | What it holds |
 | --- | --- |
@@ -10,8 +10,12 @@ Synthetic traces, the detection documents a run over them produces, and the sess
 | `fixation_detections.json` | The output of `detect` over the fixation trace |
 | `bring_your_own_trace.json` | A hand written trace with a two call cycle, used by the [bring your own trace](../docs/bring-your-own-trace.md) walkthrough |
 | `bring_your_own_detections.json` | The output of `detect` over that trace |
+| `logs/openai_chat.json` | An OpenAI Chat Completions request whose agent repeats one search with the same empty result |
+| `logs/codex_session.jsonl` | A Codex style session file whose agent reapplies a patch and reruns the same failing test |
+| `logs/claude_code_session.jsonl` | A Claude Code style transcript whose agent greps under new patterns while Glob and Read go unused |
+| `logs/<name>_detections.json` | The output of `detect --format auto` over each log |
 | `scenarios/<name>.json` | The output of `intervene --scenario <name>` for each of the six scenarios |
-| `check.sh` | Builds the binary, reruns every trace and scenario, and diffs each output against its committed document |
+| `check.sh` | Builds the binary, reruns every trace, log and scenario, and diffs each output against its committed document |
 | `perf/` | The performance measurement, a Rust example that writes synthetic traces in eight shapes and times a release binary over them, described on the [performance page](../docs/performance.md) |
 
 Run the check from the repository root.
@@ -21,6 +25,9 @@ $ sh examples/check.sh
 examples/looping_trace.json matches examples/looping_detections.json
 examples/fixation_trace.json matches examples/fixation_detections.json
 examples/bring_your_own_trace.json matches examples/bring_your_own_detections.json
+examples/logs/openai_chat.json matches examples/logs/openai_chat_detections.json
+examples/logs/codex_session.jsonl matches examples/logs/codex_session_detections.json
+examples/logs/claude_code_session.jsonl matches examples/logs/claude_code_session_detections.json
 scenario fixation-clears-on-nudge matches examples/scenarios/fixation-clears-on-nudge.json
 scenario loop-clears-on-nudge matches examples/scenarios/loop-clears-on-nudge.json
 scenario loop-needs-fork matches examples/scenarios/loop-needs-fork.json
@@ -29,7 +36,7 @@ scenario loop-needs-subtask matches examples/scenarios/loop-needs-subtask.json
 scenario loop-never-clears matches examples/scenarios/loop-never-clears.json
 ```
 
-The script exits with a nonzero status and prints the diff if a committed document no longer matches. The test suite pins the looping and fixation documents in `tests/cli_e2e.rs`.
+The script exits with a nonzero status and prints the diff if a committed document no longer matches. The test suite pins the looping and fixation documents in `tests/cli_e2e.rs` and the log documents in `tests/cli_wiring.rs`.
 
 ## The six scenarios
 
