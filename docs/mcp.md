@@ -10,6 +10,14 @@ Install the binary as the [install page](install.md) describes, so `westering` i
 claude mcp add westering -- westering mcp
 ```
 
+The Claude Code plugin in this repository adds the server and the [Agent Skill](https://github.com/david-engelmann/westering/blob/main/skills/westering/SKILL.md) together. The plugin carries the skill and the MCP server but not the binary, so install the binary first.
+
+```sh
+claude plugin install westering --marketplace david-engelmann/westering
+```
+
+Inside a session the same step is `/plugin install westering --marketplace david-engelmann/westering`. The client names the plugin's server `plugin:westering:westering`, and its tools reach the agent as `mcp__plugin_westering_westering__detect` and `mcp__plugin_westering_westering__intervene`.
+
 A client that reads an `mcpServers` configuration takes this entry.
 
 ```json

@@ -113,7 +113,15 @@ mkdir -p ~/.claude/skills
 cp -R skills/westering ~/.claude/skills/
 ```
 
-What was tested. The steps above were run from a fresh clone with the skill copied into a temporary skills folder instead of a real one, and every command in SKILL.md was run with the installed binary and printed the output the skill shows. The skill was then loaded and used inside Claude Code 2.1.326, in two print mode sessions in a synthetic project, and a third session reached the same tools through `westering mcp`. [An agent uses the skill](https://github.com/david-engelmann/westering/blob/main/docs/agent-session.md) shows the three sessions step by step, each westering command and tool call the agent made with what it returned.
+In Claude Code the repository also installs as a plugin that brings the skill and the [MCP server](https://github.com/david-engelmann/westering/blob/main/docs/mcp.md) together. The plugin carries the skill and the MCP server but not the binary, so install the binary first.
+
+```sh
+claude plugin install westering --marketplace david-engelmann/westering
+```
+
+Inside a session the same step is `/plugin install westering --marketplace david-engelmann/westering`.
+
+What was tested. The steps above were run from a fresh clone with the skill copied into a temporary skills folder instead of a real one, and every command in SKILL.md was run with the installed binary and printed the output the skill shows. The skill was then loaded and used inside Claude Code 2.1.326, in two print mode sessions in a synthetic project, and a third session reached the same tools through `westering mcp`. [An agent uses the skill](https://github.com/david-engelmann/westering/blob/main/docs/agent-session.md) shows the three sessions step by step, each westering command and tool call the agent made with what it returned. The plugin manifests pass `claude plugin validate --strict` on Claude Code 2.1.326, and a print session given the plugin with `--plugin-dir` reported its server connected with both tools and its skill loaded.
 
 The installed binary prints this for the committed looping example, run from the clone.
 

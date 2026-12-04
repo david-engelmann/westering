@@ -48,4 +48,4 @@ The table lists every section of the contract in order, with the identifiers of 
 | Launch slice, MCP server | MCP-1 to MCP-15 | 15 |
 | Launch slice, command line wiring | CLI-1 to CLI-14 | 14 |
 | Launch slice, importer, MCP server and command line review amendment | IMPORT-10 to IMPORT-14, MCP-16 to MCP-18, CLI-15 to CLI-16, API-16 to API-17 | 12 |
-| Launch slice, launch polish | LAUNCH-1 to LAUNCH-7 | 7 |
+| Launch slice, launch polish | LAUNCH-1 to LAUNCH-8 | 8 |
