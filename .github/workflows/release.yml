@@ -85,7 +85,25 @@ jobs:
         shell: bash
         env:
           MATRIX_TARGET: ${{ matrix.target }}
-        run: cargo build --release --locked --target "$MATRIX_TARGET" --bin westering
+        run: |
+          set -euo pipefail
+          # The Windows binary links the C runtime statically, so it
+          # runs without the Visual C++ redistributable.
+          if [[ "$MATRIX_TARGET" == *windows-msvc ]]; then
+            export RUSTFLAGS="-C target-feature=+crt-static"
+          fi
+          cargo build --release --locked --target "$MATRIX_TARGET" --bin westering
+      - name: Check the Windows binary needs no C runtime DLL
+        if: contains(matrix.target, 'windows')
+        shell: bash
+        env:
+          MATRIX_TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          if grep -aqi "vcruntime140.dll" "target/${MATRIX_TARGET}/release/westering.exe"; then
+            echo "westering.exe still imports VCRUNTIME140.dll" >&2
+            exit 1
+          fi
       - name: Check the Linux binary is static
         if: contains(matrix.target, 'musl')
         shell: bash
