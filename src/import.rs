@@ -99,13 +99,11 @@ pub enum LoadLogError {
 
 /// A rendered argument value longer than this many characters is
 /// shown shortened in the call text.
-#[doc(hidden)]
-pub const VALUE_SHOWN_WHOLE_MAX: usize = 80;
+const VALUE_SHOWN_WHOLE_MAX: usize = 80;
 
 /// How many leading characters of a shortened value stay in the
 /// call text.
-#[doc(hidden)]
-pub const VALUE_PREFIX_CHARS: usize = 60;
+const VALUE_PREFIX_CHARS: usize = 60;
 
 /// One tool call as the log records it, before its result is
 /// matched to it.
