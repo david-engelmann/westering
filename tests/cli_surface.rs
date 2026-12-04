@@ -513,3 +513,463 @@ fn oracle_cases_match_the_python_oracle_byte_for_byte() {
 fn clap_cases_match_the_oracle_on_code_and_files_and_carry_clap_text() {
     run_cases("clap", EXPECTED_CLAP_CASES);
 }
+
+/// A synthetic setup for the pins below, written for this file.
+fn pin_setup() -> Vec<(String, String)> {
+    vec![
+        ("t.json".to_string(), "{\"synthetic\":true}".to_string()),
+        ("fx/a.json".to_string(), "{\"a\":1}\n".to_string()),
+    ]
+}
+
+/// A synthetic case for the pins below, seeded with the given files
+/// and carrying the given explicit files, or the compact form.
+fn pin_case(name: &str, seed: &[(&str, &str)], files: Option<&[(&str, &str)]>) -> Case {
+    Case {
+        name: name.to_string(),
+        source: "oracle".to_string(),
+        argv: vec!["detect".to_string()],
+        seed: seed
+            .iter()
+            .map(|(path, body)| (path.to_string(), body.to_string()))
+            .collect(),
+        code: 0,
+        stdout: "out\n".to_string(),
+        stderr: String::new(),
+        files: files.map(|files| {
+            files
+                .iter()
+                .map(|(path, body)| (path.to_string(), body.to_string()))
+                .collect()
+        }),
+    }
+}
+
+fn pin_files(entries: &[(&str, &str)]) -> Files {
+    entries
+        .iter()
+        .map(|(path, body)| (path.to_string(), body.to_string()))
+        .collect()
+}
+
+fn pin_output(case: &Case) -> CliOutput {
+    CliOutput {
+        code: case.code,
+        stdout: case.stdout.clone(),
+        stderr: case.stderr.clone(),
+    }
+}
+
+#[test]
+fn compact_form_expects_the_setup_overlaid_by_the_seeds_and_nothing_else() {
+    let case = pin_case("compact", &[("s.json", "S"), ("deep/s.txt", "")], None);
+    let want = pin_files(&[
+        ("t.json", "{\"synthetic\":true}"),
+        ("fx/a.json", "{\"a\":1}\n"),
+        ("s.json", "S"),
+        ("deep/s.txt", ""),
+    ]);
+    assert_eq!(expected_files(&pin_setup(), &case), want);
+    assert_eq!(files_diff(&want, &want.clone()), None);
+    assert!(case_mismatches(&pin_setup(), &case, &pin_output(&case), &want).is_empty());
+    // A case with no seed expects the setup files alone.
+    let bare = pin_case("bare", &[], None);
+    assert_eq!(
+        expected_files(&pin_setup(), &bare),
+        pin_files(&[
+            ("t.json", "{\"synthetic\":true}"),
+            ("fx/a.json", "{\"a\":1}\n")
+        ])
+    );
+}
+
+#[test]
+fn compact_form_seed_overlays_a_setup_path_with_its_own_body() {
+    let case = pin_case("overlay", &[("t.json", "seeded")], None);
+    let want = expected_files(&pin_setup(), &case);
+    assert_eq!(want.get("t.json").map(String::as_str), Some("seeded"));
+    assert_eq!(want.len(), 2);
+    let setup_body = pin_files(&[
+        ("t.json", "{\"synthetic\":true}"),
+        ("fx/a.json", "{\"a\":1}\n"),
+    ]);
+    assert_eq!(
+        files_diff(&want, &setup_body),
+        Some(FilesDiff {
+            added: vec![],
+            missing: vec![],
+            changed: vec!["t.json".to_string()],
+        })
+    );
+}
+
+#[test]
+fn compact_form_rejects_a_stray_added_file() {
+    let case = pin_case("stray", &[("s.json", "S")], None);
+    let want = expected_files(&pin_setup(), &case);
+    let mut got = want.clone();
+    got.insert("stray.txt".to_string(), String::new());
+    let stray = || FilesDiff {
+        added: vec!["stray.txt".to_string()],
+        missing: vec![],
+        changed: vec![],
+    };
+    assert_eq!(files_diff(&want, &got), Some(stray()));
+    assert_eq!(
+        case_mismatches(&pin_setup(), &case, &pin_output(&case), &got),
+        vec![Mismatch::Files(stray())]
+    );
+}
+
+#[test]
+fn compact_form_rejects_a_missing_seeded_or_setup_file() {
+    let case = pin_case("missing", &[("s.json", "S")], None);
+    let want = expected_files(&pin_setup(), &case);
+    let mut got = want.clone();
+    got.remove("s.json");
+    assert_eq!(
+        files_diff(&want, &got),
+        Some(FilesDiff {
+            added: vec![],
+            missing: vec!["s.json".to_string()],
+            changed: vec![],
+        })
+    );
+    let mut got = want.clone();
+    got.remove("fx/a.json");
+    assert_eq!(
+        files_diff(&want, &got),
+        Some(FilesDiff {
+            added: vec![],
+            missing: vec!["fx/a.json".to_string()],
+            changed: vec![],
+        })
+    );
+}
+
+#[test]
+fn compact_form_rejects_a_changed_seeded_or_setup_body() {
+    let case = pin_case("changed", &[("s.json", "S")], None);
+    let want = expected_files(&pin_setup(), &case);
+    // One trailing newline is enough to fail the case.
+    let mut got = want.clone();
+    got.insert("s.json".to_string(), "S\n".to_string());
+    assert_eq!(
+        files_diff(&want, &got),
+        Some(FilesDiff {
+            added: vec![],
+            missing: vec![],
+            changed: vec!["s.json".to_string()],
+        })
+    );
+    let mut got = want.clone();
+    got.insert("t.json".to_string(), String::new());
+    assert_eq!(
+        files_diff(&want, &got),
+        Some(FilesDiff {
+            added: vec![],
+            missing: vec![],
+            changed: vec!["t.json".to_string()],
+        })
+    );
+    // A body moved to another path is one file added and one missing.
+    let mut got = want.clone();
+    let body = got.remove("s.json").unwrap();
+    got.insert("moved/s.json".to_string(), body);
+    assert_eq!(
+        files_diff(&want, &got),
+        Some(FilesDiff {
+            added: vec!["moved/s.json".to_string()],
+            missing: vec!["s.json".to_string()],
+            changed: vec![],
+        })
+    );
+}
+
+#[test]
+fn explicit_form_is_the_map_that_gets_compared() {
+    let explicit = [("x.json", "X")];
+    let case = pin_case("explicit", &[("s.json", "S")], Some(&explicit));
+    assert_eq!(expected_files(&pin_setup(), &case), pin_files(&explicit));
+    // The final state the compact form would expect fails the
+    // explicit case, and the explicit map itself passes it.
+    let compact_state = expected_files(&pin_setup(), &pin_case("c", &[("s.json", "S")], None));
+    assert_eq!(
+        case_mismatches(&pin_setup(), &case, &pin_output(&case), &compact_state),
+        vec![Mismatch::Files(FilesDiff {
+            added: vec![
+                "fx/a.json".to_string(),
+                "s.json".to_string(),
+                "t.json".to_string(),
+            ],
+            missing: vec!["x.json".to_string()],
+            changed: vec![],
+        })]
+    );
+    assert!(
+        case_mismatches(
+            &pin_setup(),
+            &case,
+            &pin_output(&case),
+            &pin_files(&explicit)
+        )
+        .is_empty()
+    );
+}
+
+#[test]
+fn explicit_empty_map_expects_an_empty_directory() {
+    let case = pin_case("empty", &[("s.json", "S")], Some(&[]));
+    assert_eq!(expected_files(&pin_setup(), &case), Files::new());
+    let compact_state = expected_files(&pin_setup(), &pin_case("c", &[("s.json", "S")], None));
+    assert!(matches!(
+        case_mismatches(&pin_setup(), &case, &pin_output(&case), &compact_state).as_slice(),
+        [Mismatch::Files(diff)] if diff.added.len() == 3 && diff.missing.is_empty()
+    ));
+    assert!(case_mismatches(&pin_setup(), &case, &pin_output(&case), &Files::new()).is_empty());
+}
+
+#[test]
+fn every_field_of_a_finished_run_is_compared() {
+    let case = pin_case("fields", &[], None);
+    let files = expected_files(&pin_setup(), &case);
+    let good = pin_output(&case);
+    assert!(case_mismatches(&pin_setup(), &case, &good, &files).is_empty());
+    let mut out = pin_output(&case);
+    out.code = 2;
+    assert_eq!(
+        case_mismatches(&pin_setup(), &case, &out, &files),
+        vec![Mismatch::Code { want: 0, got: 2 }]
+    );
+    let mut out = pin_output(&case);
+    out.stdout = "out".to_string();
+    assert!(matches!(
+        case_mismatches(&pin_setup(), &case, &out, &files).as_slice(),
+        [Mismatch::Stdout(_)]
+    ));
+    let mut out = pin_output(&case);
+    out.stderr = "\n".to_string();
+    assert!(matches!(
+        case_mismatches(&pin_setup(), &case, &out, &files).as_slice(),
+        [Mismatch::Stderr(_)]
+    ));
+    // Every differing field is reported, in a fixed order.
+    let out = CliOutput {
+        code: 1,
+        stdout: String::new(),
+        stderr: "e".to_string(),
+    };
+    let mut got = files.clone();
+    got.insert("x".to_string(), String::new());
+    let found = case_mismatches(&pin_setup(), &case, &out, &got);
+    assert_eq!(found.len(), 4);
+    assert!(matches!(
+        found.as_slice(),
+        [
+            Mismatch::Code { want: 0, got: 1 },
+            Mismatch::Stdout(_),
+            Mismatch::Stderr(_),
+            Mismatch::Files(_)
+        ]
+    ));
+}
+
+#[test]
+fn first_difference_names_the_line_where_the_texts_part() {
+    assert_eq!(
+        first_difference("a\nb\nc\n", "a\nB\nc\n"),
+        "line 2 want \"b\\n\" got \"B\\n\""
+    );
+    assert_eq!(
+        first_difference("a\n", "a\nmore\n"),
+        "line 2 want end of text got \"more\\n\""
+    );
+    assert_eq!(
+        first_difference("a", "a\n"),
+        "line 1 want \"a\" got \"a\\n\""
+    );
+}
+
+const PIN_CORPUS_HEAD: &str = "{\"setup\": {\"t.json\": \"T\"}, \"cases\": [";
+
+fn pin_corpus(case: &str) -> String {
+    format!("{PIN_CORPUS_HEAD}{case}]}}")
+}
+
+#[test]
+fn the_reader_takes_both_forms() {
+    let corpus = read_corpus(&pin_corpus(
+        "{\"name\": \"c\", \"source\": \"clap\", \"argv\": [\"x\"], \"seed\": {\"s\": \"S\"}, \
+         \"expect\": {\"code\": 2, \"stdout\": \"\", \"stderr\": \"e\"}}, \
+         {\"name\": \"x\", \"source\": \"oracle\", \"argv\": [], \
+         \"expect\": {\"code\": 0, \"files\": {}, \"stderr\": \"\", \"stdout\": \"o\"}}",
+    ))
+    .expect("both forms read");
+    assert_eq!(corpus.setup, vec![("t.json".to_string(), "T".to_string())]);
+    assert_eq!(corpus.cases.len(), 2);
+    let compact = &corpus.cases[0];
+    assert_eq!(compact.name, "c");
+    assert_eq!(compact.source, "clap");
+    assert_eq!(compact.argv, vec!["x".to_string()]);
+    assert_eq!(compact.seed, vec![("s".to_string(), "S".to_string())]);
+    assert_eq!(compact.code, 2);
+    assert_eq!(compact.stderr, "e");
+    assert_eq!(compact.files, None);
+    let explicit = &corpus.cases[1];
+    assert_eq!(explicit.files, Some(Files::new()));
+    assert_eq!(explicit.stdout, "o");
+}
+
+#[test]
+fn the_reader_refuses_a_field_it_does_not_read() {
+    let misspelt = read_corpus(&pin_corpus(
+        "{\"name\": \"typo\", \"source\": \"oracle\", \"argv\": [], \
+         \"expect\": {\"code\": 0, \"stdout\": \"\", \"stderr\": \"\", \"file\": {}}}",
+    ));
+    assert_eq!(
+        misspelt.err().as_deref(),
+        Some("case typo expect carries the unknown field file")
+    );
+    let stray = read_corpus(&pin_corpus(
+        "{\"name\": \"stray\", \"source\": \"oracle\", \"argv\": [], \"files\": {}, \
+         \"expect\": {\"code\": 0, \"stdout\": \"\", \"stderr\": \"\"}}",
+    ));
+    assert_eq!(
+        stray.err().as_deref(),
+        Some("case stray carries the unknown field files")
+    );
+    let not_text = read_corpus(&pin_corpus(
+        "{\"name\": \"num\", \"source\": \"oracle\", \"argv\": [], \
+         \"expect\": {\"code\": 0, \"stdout\": \"\", \"stderr\": \"\", \"files\": {\"a\": 1}}}",
+    ));
+    assert_eq!(
+        not_text.err().as_deref(),
+        Some("case num expect files entry a is not text")
+    );
+    let not_map = read_corpus(&pin_corpus(
+        "{\"name\": \"null\", \"source\": \"oracle\", \"argv\": [], \
+         \"expect\": {\"code\": 0, \"stdout\": \"\", \"stderr\": \"\", \"files\": null}}",
+    ));
+    assert_eq!(
+        not_map.err().as_deref(),
+        Some("case null expect files is not an object")
+    );
+}
+
+/// A small corpus built from two committed cases, renamed, with
+/// deliberately wrong expectations among correct ones.
+fn runner_pin_corpus() -> (Vec<Case>, Vec<&'static str>) {
+    let committed = corpus();
+    let plain = committed
+        .cases
+        .iter()
+        .find(|case| case.source == "oracle" && case.seed.is_empty())
+        .expect("an oracle case with no seed");
+    let seeded = committed
+        .cases
+        .iter()
+        .find(|case| case.source == "oracle" && !case.seed.is_empty())
+        .expect("an oracle case with a seed");
+    let renamed = |case: &Case, name: &str| {
+        let mut copy = case.clone();
+        copy.name = name.to_string();
+        copy
+    };
+    let good_plain = renamed(plain, "pin-good-plain");
+    let mut wrong_stdout = renamed(plain, "pin-wrong-stdout");
+    wrong_stdout.stdout.push('x');
+    let good_seeded = renamed(seeded, "pin-good-seeded");
+    let mut wrong_code = renamed(plain, "pin-wrong-code");
+    wrong_code.code += 1;
+    let mut good_explicit = renamed(seeded, "pin-good-explicit");
+    good_explicit.files = Some(expected_files(&committed.setup, seeded));
+    let mut wrong_explicit = renamed(seeded, "pin-wrong-explicit");
+    let mut short = expected_files(&committed.setup, seeded);
+    short.remove(&seeded.seed[0].0);
+    wrong_explicit.files = Some(short);
+    let mut panicking = renamed(plain, "pin-panicking");
+    panicking.seed = vec![
+        ("blocker".to_string(), String::new()),
+        ("blocker/inner.txt".to_string(), String::new()),
+    ];
+    let cases = vec![
+        good_plain,
+        wrong_stdout,
+        good_seeded,
+        wrong_code,
+        good_explicit,
+        wrong_explicit,
+        panicking,
+    ];
+    let failing = vec![
+        "pin-wrong-stdout",
+        "pin-wrong-code",
+        "pin-wrong-explicit",
+        "pin-panicking",
+    ];
+    (cases, failing)
+}
+
+#[test]
+fn the_runner_reports_every_failing_case_by_name_in_corpus_order() {
+    let setup = &corpus().setup;
+    let (cases, failing) = runner_pin_corpus();
+    let selected: Vec<&Case> = cases.iter().collect();
+    let seeded_path = cases[2].seed[0].0.clone();
+    let plain_code = cases[0].code;
+    let mut reports = Vec::new();
+    for workers in [1, 3, 64] {
+        let failures = run_corpus(setup, &selected, workers);
+        let names: Vec<&str> = failures.iter().map(|f| f.name.as_str()).collect();
+        assert_eq!(names, failing, "failing names at {workers} workers");
+        assert!(matches!(
+            failures[0].mismatches.as_slice(),
+            [Mismatch::Stdout(_)]
+        ));
+        assert_eq!(
+            failures[1].mismatches,
+            vec![Mismatch::Code {
+                want: plain_code + 1,
+                got: plain_code
+            }]
+        );
+        assert_eq!(
+            failures[2].mismatches,
+            vec![Mismatch::Files(FilesDiff {
+                added: vec![seeded_path.clone()],
+                missing: vec![],
+                changed: vec![],
+            })]
+        );
+        assert!(matches!(
+            failures[3].mismatches.as_slice(),
+            [Mismatch::Panic(message)] if message.contains("seed directory created")
+        ));
+        let text = report(&failures);
+        for name in &failing {
+            assert!(
+                text.contains(&format!("case {name}\n")),
+                "{name} in the report"
+            );
+        }
+        assert!(
+            !text.contains("pin-good"),
+            "a passing case stays out of the report"
+        );
+        reports.push(text);
+    }
+    assert!(reports.windows(2).all(|pair| pair[0] == pair[1]));
+}
+
+#[test]
+fn the_runner_passes_a_corpus_with_no_wrong_expectation() {
+    let setup = &corpus().setup;
+    let (cases, failing) = runner_pin_corpus();
+    let passing: Vec<&Case> = cases
+        .iter()
+        .filter(|case| !failing.contains(&case.name.as_str()))
+        .collect();
+    assert_eq!(passing.len(), 3);
+    assert!(run_corpus(setup, &passing, 2).is_empty());
+    assert!(run_corpus(setup, &[], 4).is_empty());
+}
