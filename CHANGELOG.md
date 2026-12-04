@@ -14,7 +14,7 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 - The trace format page documents negative steps and the depth refusal, SECURITY.md says which readers run on the sized stack, and the FAQ describes the capability test as the marker scan it is.
 - Source comments describe what the code does, without reference to an earlier implementation.
 - The command line corpus in tests/cli_corpus.json drops the final files map from every case whose final files equal the setup files overlaid by its seeds, which takes the file from 47.9 MB to 2.4 MB with no case changed, and its harness runs the cases on several threads and names every failing case with the fields that differed.
-- Library API settled before the first release. Version 0.1.0 is not yet published, so no released version breaks, and each change below would be a breaking change after a release.
+- Library API settled before the first release. Version 0.1.0 is not yet published, so no released version breaks. The renames and removals below would be breaking changes after a release, and the additions would not.
   - `detect` takes the trace alone and returns the detections the detect command prints. The form with a from step is now `detect_from`.
   - The JSON layer is the `json` module, with `Value`, `ParseError`, `parse`, `to_compact_string`, and `to_pretty_string`. The `pyjson` module is hidden from the documentation and is internal to the test suite and the binary, with no stability promise.
   - `py_repr_str`, `py_str`, `py_path_display`, `parse_with_depth`, and `MAX_DEPTH` in pyjson, `severity_request` and `recovery_request` in judgment, `MAX_STEPS` in sandbox, and the six detector threshold constants in detect are no longer public.
@@ -31,6 +31,7 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 - A doc comment on every public item, enforced by the missing_docs lint, and crate doc tests that load a trace, detect, run a session, and print JSON.
 - The package carries examples/looping_trace.json, the one example trace a crate doc test opens, so `cargo test --doc` passes in the published crate. Every other example stays out of the package.
 - Tests that pin the public surface and use it alone, tests/public_api.rs and tests/api_surface.rs.
+- The compact printer's doc names every escape it writes, and `load_trace`, `load_fixture_file`, and `FixturePlayer::new` state the thread stack a deeply nested document needs. The panic fuzz pass also runs the ladder with histories drawn from the scenario records.
 - The panic lints `clippy::unwrap_used`, `clippy::expect_used`, `clippy::panic`, `clippy::indexing_slicing`, and `clippy::unreachable` at the library and binary crate roots, with every site rewritten to a checked form or kept under a narrow allow naming its invariant, and tests/panic_surface.rs, a seeded fuzz pass of 20000 inputs over the reader, the trace builder, the detectors, and the trace loader, and runs of the binary over mutated trace files and fixture directories.
 - Package metadata for crates.io and cargo binstall, with the test corpus and contract kept out of the package.
 - CONTRIBUTING.md, SECURITY.md, and issue and pull request templates.
