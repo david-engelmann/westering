@@ -99,10 +99,12 @@ pub enum LoadLogError {
 
 /// A rendered argument value longer than this many characters is
 /// shown shortened in the call text.
+#[doc(hidden)]
 pub const VALUE_SHOWN_WHOLE_MAX: usize = 80;
 
 /// How many leading characters of a shortened value stay in the
 /// call text.
+#[doc(hidden)]
 pub const VALUE_PREFIX_CHARS: usize = 60;
 
 /// One tool call as the log records it, before its result is
@@ -131,6 +133,9 @@ struct Gathered {
 
 impl Gathered {
     fn add_call(&mut self, id: Option<String>, tool: String, text: String) {
+        // An empty id names no call, so it merges none and matches
+        // no result.
+        let id = id.filter(|id| !id.is_empty());
         if let Some(id) = &id {
             // A record that repeats a call id, the shape of a
             // streamed message written once per content block,
@@ -143,7 +148,7 @@ impl Gathered {
     }
 
     fn add_outcome(&mut self, id: Option<String>, text: String, error: bool) {
-        if let Some(id) = id {
+        if let Some(id) = id.filter(|id| !id.is_empty()) {
             self.outcomes.entry(id).or_insert(Outcome { text, error });
         }
     }
@@ -210,10 +215,10 @@ pub enum Sniffed {
 
 /// Decide what a file holds for the auto format. A file whose one
 /// document is an object holding trace_id and events is a native
-/// trace. Otherwise a record that carries a tool_use or a
-/// tool_result block makes it anthropic, and then a record in an
-/// openai call or result shape makes it openai. A file that is
-/// none of these sniffs as None, and a file that cannot be read or
+/// trace. Otherwise it is anthropic when the anthropic reader finds
+/// a tool call in it, and then openai when the openai reader finds
+/// one, so a file sniffed as a format always imports in it. A file
+/// that is none of these sniffs as None, and a file that cannot be read or
 /// parsed is refused exactly as the log reader refuses it.
 pub fn sniff_file(path: &Path) -> Result<Option<Sniffed>, LoadLogError> {
     let display = py_path_display(path);
@@ -242,70 +247,12 @@ fn sniff_documents(documents: &[Value]) -> Option<Sniffed> {
     {
         return Some(Sniffed::Trace);
     }
-    let mut records: Vec<&Value> = Vec::new();
-    for document in documents {
-        match document {
-            Value::List(items) => records.extend(items.iter()),
-            Value::Object(_) => {
-                let mut held = false;
-                for key in ["messages", "input", "output"] {
-                    if let Some(Value::List(items)) = document.get(key) {
-                        records.extend(items.iter());
-                        held = true;
-                    }
-                }
-                if !held {
-                    records.push(document);
-                }
-            }
-            _ => {}
-        }
-    }
-    if records.iter().any(|record| is_anthropic_record(record)) {
-        return Some(Sniffed::Log(Format::Anthropic));
-    }
-    if records.iter().any(|record| is_openai_record(record)) {
-        return Some(Sniffed::Log(Format::Openai));
-    }
-    None
-}
-
-fn is_anthropic_record(record: &Value) -> bool {
-    let record = match record.get("message") {
-        Some(message) if message.is_object() => message,
-        _ => record,
-    };
-    match record.get("content") {
-        Some(Value::List(blocks)) => blocks.iter().any(|block| {
-            matches!(
-                block.get("type").and_then(Value::as_str),
-                Some("tool_use" | "tool_result")
-            )
-        }),
-        _ => false,
-    }
-}
-
-fn is_openai_record(record: &Value) -> bool {
-    let record = match (record.get("type"), record.get("payload")) {
-        (Some(Value::Str(kind)), Some(payload)) if kind == "response_item" => payload,
-        _ => record,
-    };
-    if matches!(record.get("tool_calls"), Some(Value::List(_))) {
-        return true;
-    }
-    if record.get("role").and_then(Value::as_str) == Some("tool") {
-        return true;
-    }
-    matches!(
-        record.get("type").and_then(Value::as_str),
-        Some(
-            "function_call"
-                | "function_call_output"
-                | "custom_tool_call"
-                | "custom_tool_call_output"
-        )
-    )
+    // A format is named only when its own reader finds a tool call in
+    // the file, so a file auto names always imports in that format.
+    [Format::Anthropic, Format::Openai]
+        .into_iter()
+        .find(|format| !gather(documents, *format).calls.is_empty())
+        .map(Sniffed::Log)
 }
 
 fn record_refusal(failure: RecordFailure, display: &str) -> LoadLogError {
@@ -363,6 +310,19 @@ fn import_records(
     rule: ProgressRule,
     trace_id: &str,
 ) -> Result<Trace, ImportError> {
+    let gathered = gather(documents, format);
+    if gathered.calls.is_empty() {
+        return Err(ImportError(format!(
+            "log holds no tool calls in the {} format",
+            format.name()
+        )));
+    }
+    Ok(build_trace(gathered, rule, trace_id))
+}
+
+/// The calls, results, goal and declared tools the reader of the
+/// format finds in the documents of a log.
+fn gather(documents: &[Value], format: Format) -> Gathered {
     let mut gathered = Gathered::default();
     for document in documents {
         let records = match document {
@@ -385,13 +345,7 @@ fn import_records(
             }
         }
     }
-    if gathered.calls.is_empty() {
-        return Err(ImportError(format!(
-            "log holds no tool calls in the {} format",
-            format.name()
-        )));
-    }
-    Ok(build_trace(gathered, rule, trace_id))
+    gathered
 }
 
 /// The records a container object holds, when it is one.
@@ -603,7 +557,9 @@ fn openai_arguments(arguments: Option<&Value>) -> Arguments {
 /// the same call always reads the same whatever order the log
 /// wrote its arguments in. Each value is shown as JSON, and a
 /// long value is shortened with its length and a digest of the
-/// whole, so two different long values never read the same.
+/// whole, so two different long values read differently unless
+/// their 64 bit digests collide.
+#[doc(hidden)]
 pub fn call_text_of(tool: &str, arguments: &Value) -> String {
     let arguments = match arguments {
         Value::Object(entries) => Arguments::Named(entries.clone()),
@@ -647,6 +603,7 @@ fn shown_value(value: &Value) -> String {
 }
 
 /// The 64 bit FNV-1a digest of the bytes.
+#[doc(hidden)]
 pub fn fnv1a64(bytes: &[u8]) -> u64 {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     for byte in bytes {
@@ -664,6 +621,12 @@ fn render(value: &Value, out: &mut String) {
         Value::Null => out.push_str("null"),
         Value::Bool(flag) => out.push_str(if *flag { "true" } else { "false" }),
         Value::Int(text) => out.push_str(text),
+        Value::Float(number) if number.is_nan() => out.push_str("NaN"),
+        Value::Float(number) if number.is_infinite() => out.push_str(if *number > 0.0 {
+            "Infinity"
+        } else {
+            "-Infinity"
+        }),
         Value::Float(number) => out.push_str(&py_float_repr(*number)),
         Value::Str(text) => render_string(text, out),
         Value::List(items) => {

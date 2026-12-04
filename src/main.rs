@@ -71,7 +71,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Run the stall detectors over a trace file.
+    /// Run the stall detectors over a trace file or a tool call log.
     #[command(infer_long_args = true, args_override_self = true)]
     Detect(DetectArgs),
     /// Print the native trace a tool call log imports to.

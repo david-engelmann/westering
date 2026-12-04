@@ -35,8 +35,10 @@ const MODERN_VERSION: &str = "2026-07-28";
 /// asks for one the server does not serve.
 const LATEST_LEGACY_VERSION: &str = "2025-11-25";
 
-/// The legacy revisions `initialize` echoes back.
-const LEGACY_VERSIONS: [&str; 3] = [LATEST_LEGACY_VERSION, "2025-06-18", "2025-03-26"];
+/// The legacy revisions `initialize` echoes back. 2025-03-26 is not
+/// among them, since it requires a server to accept JSON-RPC
+/// batches and this server answers a batch as an invalid request.
+const LEGACY_VERSIONS: [&str; 2] = [LATEST_LEGACY_VERSION, "2025-06-18"];
 
 /// The `_meta` member a modern request names its version under.
 const VERSION_KEY: &str = "io.modelcontextprotocol/protocolVersion";
