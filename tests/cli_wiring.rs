@@ -9,6 +9,7 @@
 
 mod common;
 
+#[cfg(unix)]
 use std::ffi::OsString;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -53,6 +54,7 @@ fn committed(relative: &str) -> String {
 
 /// Run the binary at the repository root with arguments that need
 /// not be UTF-8.
+#[cfg(unix)]
 fn run_os(args: &[OsString]) -> CliOutput {
     let output = Command::new(env!("CARGO_BIN_EXE_westering"))
         .args(args)
@@ -514,6 +516,7 @@ fn each_refusal_answers_its_line_and_status() {
 
 /// CLI-3. A path that is not UTF-8 is named in its surrogate escape
 /// text, the argument reaching the reader as the OS string it was.
+#[cfg(unix)]
 #[test]
 fn a_non_utf8_path_is_named_in_its_surrogate_escape_text() {
     use std::os::unix::ffi::OsStringExt;
@@ -548,11 +551,11 @@ fn a_non_utf8_path_is_named_in_its_surrogate_escape_text() {
 }
 
 /// CLI-3. A file that auto reads as neither kind is named in the
-/// surrogate escape text of its path, which the command renders itself
-/// rather than taking it from the importer. A file system that refuses
+/// surrogate escape text of its path. A file system that refuses
 /// a name that is not UTF-8, as the one macOS keeps does with errno 92,
 /// leaves that refusal unreached, so there the pin holds only that the
 /// name was refused, and the Linux gate reaches the refusal.
+#[cfg(unix)]
 #[test]
 fn a_file_of_neither_kind_is_named_in_its_surrogate_escape_text() {
     use std::os::unix::ffi::OsStringExt;
