@@ -1,8 +1,9 @@
-//! Launch slice, launch polish. LAUNCH-1 to LAUNCH-4 and LAUNCH-7.
-//! The contract guide lists every section of the contract, the
-//! homepage names the handbook, the social cards carry the real
-//! output of one detect run, and the terminal recording and the
-//! agent session replay byte for byte against the built binary.
+//! Launch slice, launch polish. LAUNCH-1 to LAUNCH-4, LAUNCH-7 and
+//! LAUNCH-8. The contract guide lists every section of the contract,
+//! the homepage names the handbook, the social cards carry the real
+//! output of one detect run, the terminal recording and the agent
+//! session replay byte for byte against the built binary, and the
+//! plugin manifests agree with Cargo.toml.
 
 mod common;
 
@@ -659,4 +660,82 @@ fn the_agent_session_replays_against_the_committed_files() {
             },
         ]
     );
+}
+
+/// The value of a `key = value` line of the package table of
+/// Cargo.toml, as written. A string or an array of strings with no
+/// escape in it is written the same in TOML and in JSON.
+fn cargo_value(key: &str) -> String {
+    let prefix = format!("{key} = ");
+    read("Cargo.toml")
+        .lines()
+        .take_while(|line| !line.starts_with("[dependencies]"))
+        .find_map(|line| line.strip_prefix(prefix.as_str()))
+        .unwrap_or_else(|| panic!("Cargo.toml carries {key}"))
+        .to_string()
+}
+
+fn manifest(relative: &str) -> westering::json::Value {
+    westering::json::parse(&read(relative))
+        .unwrap_or_else(|error| panic!("{relative} is JSON, {error:?}"))
+}
+
+const PLUGIN_INSTALL: [&str; 2] = [
+    "claude plugin install westering --marketplace david-engelmann/westering",
+    "/plugin install westering --marketplace david-engelmann/westering",
+];
+const BINARY_FIRST: &str = "The plugin carries the skill and the MCP server but not the binary, so install the binary first.";
+
+#[test]
+fn the_repository_is_a_claude_code_plugin_and_its_marketplace() {
+    // LAUNCH-8.
+    let plugin = format!(
+        r#"{{
+  "name": "westering",
+  "version": {},
+  "description": {},
+  "author": {{"name": "david-engelmann", "url": "https://github.com/david-engelmann"}},
+  "homepage": {},
+  "repository": {},
+  "license": {},
+  "keywords": {},
+  "icon": "./docs/media/icon.png",
+  "mcpServers": {{"westering": {{"command": "westering", "args": ["mcp"]}}}}
+}}"#,
+        cargo_value("version"),
+        cargo_value("description"),
+        cargo_value("homepage"),
+        cargo_value("repository"),
+        cargo_value("license"),
+        cargo_value("keywords"),
+    );
+    assert_eq!(
+        manifest(".claude-plugin/plugin.json"),
+        westering::json::parse(&plugin).unwrap()
+    );
+    let marketplace = format!(
+        r#"{{
+  "name": "westering",
+  "owner": {{"name": "david-engelmann", "url": "https://github.com/david-engelmann"}},
+  "metadata": {{"description": "The westering plugin, listed from the repository that builds it."}},
+  "plugins": [{{"name": "westering", "source": "./", "description": {}}}]
+}}"#,
+        cargo_value("description"),
+    );
+    assert_eq!(
+        manifest(".claude-plugin/marketplace.json"),
+        westering::json::parse(&marketplace).unwrap()
+    );
+    let icon = std::fs::read(root().join("docs/media/icon.png")).expect("the icon reads");
+    assert_eq!(
+        png_size(&icon),
+        Some((512, 512)),
+        "the icon is a 512 pixel square PNG"
+    );
+    for page in ["README.md", "docs/install.md", "docs/mcp.md"] {
+        let text = read(page);
+        for line in PLUGIN_INSTALL.iter().chain([&BINARY_FIRST]) {
+            assert!(text.contains(line), "{page} lacks {line}");
+        }
+    }
 }
