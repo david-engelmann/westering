@@ -22,9 +22,9 @@ This puts `westering` in the cargo bin directory, usually `~/.cargo/bin`.
 
 ## Prebuilt binaries
 
-Westering builds on macOS and Linux. It does not build on Windows yet, because two path and file name routines use Unix only APIs.
+Westering builds and passes its test suite on Linux, macOS, and Windows.
 
-No release has been published yet. When one is, each release will carry archives for macOS on Apple silicon and Intel and Linux on x86_64 and aarch64, with a `SHA256SUMS` file beside them. The Linux binaries are static musl builds, so they run on any Linux distribution whatever its C library version. Every archive carries a build provenance attestation, which `gh attestation verify <archive> --repo david-engelmann/westering` checks. The `install.sh` script at the repository root downloads the archive for the current machine, checks it against `SHA256SUMS`, and installs the binary. Once the crate is also published to crates.io, `cargo binstall westering` will read the same archives.
+No release has been published yet. When one is, each release will carry archives for macOS on Apple silicon and Intel, Linux on x86_64 and aarch64, and Windows on x86_64 as a zip holding `westering.exe`, with a `SHA256SUMS` file beside them. The Linux binaries are static musl builds, so they run on any Linux distribution whatever its C library version. Every archive carries a build provenance attestation, which `gh attestation verify <archive> --repo david-engelmann/westering` checks. The `install.sh` script at the repository root downloads the archive for the current Linux or macOS machine, checks it against `SHA256SUMS`, and installs the binary. On Windows, download the zip from the release page, check it against `SHA256SUMS`, and put `westering.exe` on your PATH. Once the crate is also published to crates.io, `cargo binstall westering` will read the same archives.
 
 ## Check the install
 
