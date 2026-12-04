@@ -3,6 +3,7 @@
 //! Subcommands
 //!   detect     run the stall detectors over a trace file
 //!   intervene  run a scripted sandbox session
+//!   mcp        serve both as tools over the Model Context Protocol
 //!
 //! The argument parsing is clap. Before clap sees the arguments,
 //! a preprocess walks them with the argparse scan rules the
@@ -35,7 +36,7 @@
 
 use std::ffi::OsString;
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Args, CommandFactory, Parser, Subcommand};
@@ -43,9 +44,11 @@ use clap::{Args, CommandFactory, Parser, Subcommand};
 use westering::json::{self, Value};
 use westering::pyjson::decimal_digit_value;
 use westering::{
-    FixtureLoadError, FixturePlayer, JudgmentSource, LoadTraceError, RunSessionError, detect,
-    load_trace, run_session, scenario_names,
+    FixtureLoadError, FixturePlayer, JudgmentSource, LoadTraceError, RunSessionError, Trace,
+    detect, load_trace, run_session, scenario_names,
 };
+
+mod mcp;
 
 #[derive(Parser)]
 #[command(
@@ -68,6 +71,9 @@ enum Command {
     /// Run a scripted sandbox session.
     #[command(infer_long_args = true, args_override_self = true)]
     Intervene(InterveneArgs),
+    /// Serve the Model Context Protocol over standard input and output.
+    #[command(infer_long_args = true, args_override_self = true)]
+    Mcp,
 }
 
 #[derive(Args)]
@@ -149,24 +155,33 @@ fn print_out(text: &str) -> anyhow::Result<()> {
         })
 }
 
-fn cmd_detect(args: &DetectArgs) -> anyhow::Result<i32> {
-    let trace = load_trace(&args.trace).map_err(|error| match error {
+/// The document the detect command prints for a trace, its id and
+/// its detections.
+fn detect_document(trace: &Trace) -> Value {
+    Value::object(vec![
+        ("trace_id".to_string(), Value::Str(trace.trace_id.clone())),
+        ("detections".to_string(), Value::List(detect(trace))),
+    ])
+}
+
+/// Read a trace file as the detect command reads it. A refusal
+/// carries the text of its one error line, and a document nested
+/// past the reader ceiling is an internal failure.
+fn read_trace_file(path: &Path) -> anyhow::Result<Trace> {
+    load_trace(path).map_err(|error| match error {
         LoadTraceError::Trace(refusal) => anyhow::Error::new(refusal),
         LoadTraceError::TooDeep(display) => anyhow::Error::new(Uncaught(format!(
             "trace file is nested too deeply, {}",
             display
         ))),
-    })?;
-    let payload = Value::object(vec![
-        ("trace_id".to_string(), Value::Str(trace.trace_id.clone())),
-        ("detections".to_string(), Value::List(detect(&trace))),
-    ]);
-    print_out(&(json::to_pretty_string(&payload) + "\n"))?;
-    Ok(0)
+    })
 }
 
-fn cmd_intervene(args: &InterveneArgs) -> anyhow::Result<i32> {
-    let player = match &args.fixtures {
+/// Run a scripted session as the intervene command runs it, with
+/// the recorded judgments of a fixtures directory when one is
+/// named, and answer the session record.
+fn intervene_document(scenario: &str, fixtures: Option<&Path>) -> anyhow::Result<Value> {
+    let player = match fixtures {
         Some(directory) => Some(FixturePlayer::new(directory).map_err(|error| match error {
             FixtureLoadError::Judgment(refusal) => anyhow::Error::new(refusal),
             FixtureLoadError::TooDeep(display) => anyhow::Error::new(Uncaught(format!(
@@ -178,13 +193,29 @@ fn cmd_intervene(args: &InterveneArgs) -> anyhow::Result<i32> {
     };
     let judgments: Option<&dyn JudgmentSource> =
         player.as_ref().map(|item| item as &dyn JudgmentSource);
-    let record = run_session(&args.scenario, judgments).map_err(|error| match error {
+    run_session(scenario, judgments).map_err(|error| match error {
         RunSessionError::UnknownScenario(name) => {
             anyhow::anyhow!("unknown scenario {}", name)
         }
         RunSessionError::Ladder(refusal) => anyhow::Error::new(Uncaught(refusal.0.clone())),
-    })?;
-    print_out(&(json::to_pretty_string(&record) + "\n"))?;
+    })
+}
+
+/// The text the detect and intervene commands print for a
+/// document, the pretty form followed by one newline.
+fn document_text(document: &Value) -> String {
+    json::to_pretty_string(document) + "\n"
+}
+
+fn cmd_detect(args: &DetectArgs) -> anyhow::Result<i32> {
+    let trace = read_trace_file(&args.trace)?;
+    print_out(&document_text(&detect_document(&trace)))?;
+    Ok(0)
+}
+
+fn cmd_intervene(args: &InterveneArgs) -> anyhow::Result<i32> {
+    let record = intervene_document(&args.scenario, args.fixtures.as_deref())?;
+    print_out(&document_text(&record))?;
     Ok(0)
 }
 
@@ -597,6 +628,7 @@ fn run() -> ExitCode {
     let outcome = match &cli.command {
         Command::Detect(args) => cmd_detect(args),
         Command::Intervene(args) => cmd_intervene(args),
+        Command::Mcp => mcp::serve(),
     };
     match outcome {
         Ok(code) => ExitCode::from(code as u8),
