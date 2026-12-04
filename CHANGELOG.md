@@ -17,3 +17,5 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 - Crate level documentation with a runnable example.
 - Package metadata for crates.io and cargo binstall, with the test corpus and contract kept out of the package.
 - CONTRIBUTING.md, SECURITY.md, and issue and pull request templates.
+- Release plumbing drafts, install.sh, a release workflow for five platform archives with SHA256SUMS and build provenance, a handbook workflow, dependabot, and cargo-deny configuration.
+- CI runs with --locked and adds a docs build, the examples check, a package check, a minimum Rust version job, macOS and Windows test jobs, and cargo-deny.
