@@ -5,8 +5,12 @@ mod common;
 
 use common::root;
 
+/// The digest of the canonical block of AGENTS.md. It moved under
+/// PUB-6, when the block was rewritten as guidance for outside
+/// contributors and the gate, review, and sanitization rules the
+/// first rewrite dropped were restored to it.
 const CANONICAL_PREFIX_SHA256: &str =
-    "7d382627e57e6d5b1aed5b4785fe99f5d8e5fb3a78b86574589522445c6608a7";
+    "eeabb0cd89928f0920539b4a9a839f68b6ff71261ac182ad345113e760d60173";
 const EXPECTED_PREFIX: &str = "PR";
 const TEXT_SUFFIXES: [&str; 11] = [
     "md", "yml", "yaml", "py", "toml", "txt", "json", "jsonl", "rs", "sh", "lock",
@@ -96,22 +100,40 @@ fn the_readme_order_check_can_fail() {
         "# westering\n\n{DESCRIPTION}\n\n## Try it\n\n```console\n$ ./target/debug/westering detect --trace x\n{{}}\n```\n\n## Scope\n\n| a | b |\n\n## Related tools\n\n## Documentation\n"
     );
     assert!(readme_order_problems(&good).is_empty());
+    // PUB-2. Each negative control breaks one rule and must be
+    // caught by that rule alone, so dropping any single rule from
+    // the check fails this test rather than passing on another
+    // rule's problem. The heading swap moves two sections that
+    // carry no table, so the table rule cannot catch it.
+    let only = |text: &str, expected: &str| {
+        let problems = readme_order_problems(text);
+        assert_eq!(problems.len(), 1, "one problem expected, got {problems:?}");
+        assert!(
+            problems[0].starts_with(expected),
+            "expected {expected:?}, got {problems:?}"
+        );
+    };
     let swapped = good
-        .replace("## Scope", "## Tmp")
-        .replace("## Related tools", "## Scope")
-        .replace("## Tmp", "## Related tools");
-    assert!(!readme_order_problems(&swapped).is_empty());
+        .replace("## Related tools", "## Tmp")
+        .replace("## Documentation", "## Related tools")
+        .replace("## Tmp", "## Documentation");
+    only(&swapped, "the first headings are");
     let no_output = good.replace("```console", "```text");
-    assert!(!readme_order_problems(&no_output).is_empty());
+    only(&no_output, "Try it carries no captured run of the binary");
+    let no_table = good.replace("| a | b |", "a b");
+    only(&no_table, "Scope carries no table");
     let late_lede = good.replace(&format!("{DESCRIPTION}\n\n"), "").replace(
         "## Documentation\n",
         &format!("## Documentation\n\n{DESCRIPTION}\n"),
     );
-    assert!(!readme_order_problems(&late_lede).is_empty());
+    only(
+        &late_lede,
+        "the mechanism sentence is not the first paragraph",
+    );
     let ledger = format!("{good}\n## Status\n\nClosed rounds 9 of 100.\n");
-    assert!(!readme_order_problems(&ledger).is_empty());
+    only(&ledger, "the README carries a rounds count");
     let landed = format!("{good}\n## Status\n\nRound 9 landed in PR 21.\n");
-    assert!(!readme_order_problems(&landed).is_empty());
+    only(&landed, "the README carries a round ledger");
 }
 
 /// Every way the text departs from the README first screen
@@ -295,5 +317,53 @@ fn sha256_matches_a_known_vector() {
     assert_eq!(
         sha256_hex(b""),
         "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    );
+}
+
+/// The relative link targets in a markdown text that leave the
+/// directory the text stands in.
+fn links_leaving_the_directory(text: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    for piece in text.split("](").skip(1) {
+        let target: String = piece.chars().take_while(|ch| *ch != ')').collect();
+        if target.starts_with("../") || target == ".." {
+            found.push(target);
+        }
+    }
+    found
+}
+
+#[test]
+fn docs_pages_link_outside_docs_by_absolute_url() {
+    // PUB-4. The handbook includes the docs pages, so a relative
+    // link that leaves docs resolves on GitHub but breaks in the
+    // book. Such a link must be an absolute GitHub URL.
+    let mut offenders = Vec::new();
+    for entry in std::fs::read_dir(root().join("docs")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_some_and(|suffix| suffix == "md") {
+            let text = std::fs::read_to_string(&path).unwrap();
+            for target in links_leaving_the_directory(&text) {
+                offenders.push(format!(
+                    "{} links to {}",
+                    path.file_name().unwrap().to_string_lossy(),
+                    target
+                ));
+            }
+        }
+    }
+    assert!(offenders.is_empty(), "{offenders:?}");
+    // The scan must be able to fail, so it is shown catching a
+    // relative link that leaves the directory and passing an
+    // absolute link and a link within the directory.
+    assert_eq!(
+        links_leaving_the_directory("See [x](../CONTRIBUTING.md) and [y](cli.md)."),
+        vec!["../CONTRIBUTING.md".to_string()]
+    );
+    assert!(
+        links_leaving_the_directory(
+            "[z](https://github.com/david-engelmann/westering/blob/main/README.md)"
+        )
+        .is_empty()
     );
 }
