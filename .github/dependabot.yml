@@ -5,8 +5,31 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # Every Cargo update arrives as one pull request, version updates in
+    # one group and security updates in the other.
+    groups:
+      cargo:
+        applies-to: version-updates
+        patterns:
+          - "*"
+      cargo-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # Every action update arrives as one pull request, so a change to the
+    # release path can be checked by one release dry run. Security updates
+    # take the second group.
+    groups:
+      actions:
+        applies-to: version-updates
+        patterns:
+          - "*"
+      actions-security:
+        applies-to: security-updates
+        patterns:
+          - "*"

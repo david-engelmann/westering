@@ -6,7 +6,7 @@
 
 mod common;
 
-use common::root;
+use common::{job_lines, root};
 // The fixture helpers serve the platforms that can hold a name that
 // is not valid Unicode, so other platforms leave them out.
 #[cfg(any(target_os = "linux", windows))]
@@ -211,14 +211,14 @@ fn the_windows_runtime_check_fails_closed_for_the_msvc_target() {
 fn ci_runs_the_suite_on_three_platforms_without_stopping_early() {
     // WIN-11, pinning WIN-1, WIN-5 and WIN-9.
     let ci = std::fs::read_to_string(root().join(".github/workflows/ci.yml")).unwrap();
-    let cross = step_lines_of_job(&ci, "cross-platform");
+    let cross = job_lines(&ci, "cross-platform");
     assert!(
         cross
             .iter()
             .any(|line| line.trim() == "os: [macos-latest, windows-latest]"),
         "the cross platform job lost a platform"
     );
-    let gate = step_lines_of_job(&ci, "gate");
+    let gate = job_lines(&ci, "gate");
     assert!(
         gate.iter()
             .any(|line| line.trim() == "runs-on: ubuntu-latest")
@@ -239,18 +239,4 @@ fn ci_runs_the_suite_on_three_platforms_without_stopping_early() {
         attributes.lines().any(|line| line == "* text=auto eol=lf"),
         ".gitattributes lost the LF rule"
     );
-}
-
-/// The lines of a job of a workflow, from its name line to the line
-/// before the next job.
-fn step_lines_of_job<'a>(workflow: &'a str, job: &str) -> Vec<&'a str> {
-    let opening = format!("  {job}:");
-    let is_job_line = |line: &str| line.starts_with("  ") && !line.starts_with("   ");
-    let mut lines = workflow.lines().skip_while(|line| *line != opening);
-    let first = lines
-        .next()
-        .unwrap_or_else(|| panic!("the workflow has no job {job:?}"));
-    std::iter::once(first)
-        .chain(lines.take_while(|line| !is_job_line(line)))
-        .collect()
 }
