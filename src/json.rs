@@ -170,9 +170,12 @@ pub fn parse(text: &str) -> Result<Value, ParseError> {
 ///
 /// Object keys print in sorted order. Items are separated by a
 /// comma and a space, and each key is followed by a colon and a
-/// space. Every character outside printable ASCII is escaped as
-/// `\uXXXX`, with a surrogate pair for a character beyond the
-/// basic plane. A float prints in the shortest digits that read
+/// space. In a string, a quote and a backslash take a backslash,
+/// a newline, carriage return, tab, backspace and form feed print
+/// as `\n`, `\r`, `\t`, `\b` and `\f`, and every other character
+/// outside printable ASCII is escaped as `\uXXXX` in lowercase hex,
+/// with a surrogate pair for a character beyond the basic plane.
+/// A float prints in the shortest digits that read
 /// back to the same float, in positional form for a decimal
 /// exponent from -4 to 15 and in exponent form otherwise, and the
 /// non finite floats print as `NaN`, `Infinity`, and `-Infinity`.

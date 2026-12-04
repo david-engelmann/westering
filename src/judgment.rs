@@ -378,6 +378,11 @@ pub enum FixtureLoadError {
 
 /// Read and validate one fixture file, the check
 /// [`FixturePlayer::new`] makes on every file it loads.
+///
+/// Reading recurses once per container on the deepest path, as
+/// [`crate::json::parse`] does, so a document near the ceiling needs
+/// a thread stack far larger than the default. The command line runs
+/// on a thread with a stack of 512 MiB for that reason.
 pub fn load_fixture_file(path: &Path) -> Result<Value, FixtureLoadError> {
     let display = py_path_display(path);
     let name = path
@@ -458,6 +463,11 @@ pub struct FixturePlayer {
 impl FixturePlayer {
     /// Load every file whose name ends in `.json` in the directory,
     /// in sorted path order, validating each pair as it loads.
+    ///
+    /// Reading recurses once per container on the deepest path, as
+    /// [`crate::json::parse`] does, so a document near the ceiling needs
+    /// a thread stack far larger than the default. The command line runs
+    /// on a thread with a stack of 512 MiB for that reason.
     pub fn new(directory: &Path) -> Result<FixturePlayer, FixtureLoadError> {
         if !directory.is_dir() {
             return Err(FixtureLoadError::Judgment(JudgmentError(format!(

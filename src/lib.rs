@@ -12,7 +12,8 @@
 //!   the graded ladder and run the six scripted scenarios, and
 //!   [`judgment`] plays back recorded severity and recovery answers.
 //! - [`json`] holds the JSON value every document is made of, its
-//!   reader, and the two printers the command line prints with.
+//!   reader, and its two printers. The command line prints with the
+//!   pretty printer.
 //!
 //! Everything is deterministic and offline.
 //!

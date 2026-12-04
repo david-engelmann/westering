@@ -178,6 +178,11 @@ pub enum LoadTraceError {
 ///
 /// The file is read whole, decoded as UTF-8, parsed with
 /// [`crate::json::parse`], and built with [`Trace::from_dict`].
+///
+/// Reading recurses once per container on the deepest path, as
+/// [`crate::json::parse`] does, so a document near the ceiling needs
+/// a thread stack far larger than the default. The command line runs
+/// on a thread with a stack of 512 MiB for that reason.
 pub fn load_trace(path: &Path) -> Result<Trace, LoadTraceError> {
     let display = py_path_display(path);
     let bytes = std::fs::read(path).map_err(|_| {
