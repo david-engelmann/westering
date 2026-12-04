@@ -71,7 +71,7 @@ $ cat examples/bring_your_own_trace.json
 }
 ```
 
-The agent read the file, then alternated a test run and the same edit four times without progress.
+The agent read the file, then ran the same test and the same edit in turn, four test runs and three edits, without progress.
 
 ## 2. Run detect
 
@@ -111,4 +111,4 @@ exit 2
 
 ## Where traces come from
 
-Westering ships no importer for any agent framework's log format. To use it on real sessions, convert each log into this shape with a short script, and decide per call what counts as progress for your task. Keep real traces out of this repository, as the [contributing guide](../CONTRIBUTING.md) asks.
+Westering ships no importer for any agent framework's log format. To use it on real sessions, convert each log into this shape with a short script, and decide per call what counts as progress for your task. Keep real traces out of this repository, as the [contributing guide](https://github.com/david-engelmann/westering/blob/main/CONTRIBUTING.md) asks.

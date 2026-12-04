@@ -13,7 +13,7 @@ A rung fires only after every lower rung has been tried for that stall, and a ru
 
 ## Scenarios
 
-`westering intervene --scenario <name>` runs one scripted test agent in a local sandbox. Each agent stalls until it receives the rung it responds to, then recovers and finishes. The table comes from running each scenario.
+`westering intervene --scenario <name>` runs one scripted test agent in a local sandbox. Each agent stalls until it receives the rung it responds to, then recovers and finishes, except the agent of `loop-never-clears`, which responds to no rung and stays stalled. The table comes from running each scenario.
 
 | Scenario | Stall shape | `cleared_by` | `outcome` |
 | --- | --- | --- | --- |
@@ -41,4 +41,4 @@ $ ./target/debug/westering intervene --scenario loop-never-clears | grep -E '"(a
 
 ## Session record
 
-The session record is one JSON document. It carries the `goal`, every event the agent emitted, the `detections` that fired, one entry in `interventions` per rung with its step, message, and the detection that fired it, and the `outcome`. The [README](../README.md#intervene) shows the full record for `loop-clears-on-nudge`. The same scenario always prints the same bytes.
+The session record is one JSON document. It carries the `goal`, every event the agent emitted, the `detections` that fired, one entry in `interventions` per rung with its step, message, and the detection that fired it, and the `outcome`. The [README](https://github.com/david-engelmann/westering#intervene) shows the full record for `loop-clears-on-nudge`. The same scenario always prints the same bytes.

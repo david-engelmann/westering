@@ -1,6 +1,5 @@
 [book]
 title = "westering handbook"
-authors = ["David Engelmann"]
 language = "en"
 src = "src"
 

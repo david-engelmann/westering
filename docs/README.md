@@ -11,6 +11,6 @@ These pages explain how westering reads a trace, what its detectors catch, how t
 | [Detectors](detectors.md) | Stall windows and the rules behind the looping and tool fixation detections |
 | [Ladder and scenarios](ladder.md) | The four rungs, their fixed order, and the six scripted sandbox scenarios |
 | [Judgment fixtures](judgment-fixtures.md) | The severity and recovery points and how recorded answers are played back |
-| [Examples](../examples/README.md) | The committed example traces, the six scenario records, and the script that checks them |
+| [Examples](https://github.com/david-engelmann/westering/blob/main/examples/README.md) | The committed example traces, the six scenario records, and the script that checks them |
 | [Terminal demo](demo.md) | A captured session from a fresh build |
 | [FAQ](faq.md) | Common questions about scope, input, and output |

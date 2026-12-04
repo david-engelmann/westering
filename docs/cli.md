@@ -92,4 +92,4 @@ error: stdout: Broken pipe (os error 32)
 exit 120
 ```
 
-Every refusal prints exactly one line that starts with `error: ` on standard error, and prints nothing to standard output.
+A refusal of a trace or fixture file prints exactly one line that starts with `error: ` on standard error, and prints nothing to standard output. A malformed invocation, such as an unknown scenario name or a flag with no value, is refused by the argument parser, which prints its error line and then a usage hint, as the unknown scenario example above shows, also at exit status 2.

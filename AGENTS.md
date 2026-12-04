@@ -16,7 +16,7 @@ Every slice states its obligations in CONTRACT.md before code is written, and ea
 
 ## Gates
 
-The local gate is the full test suite plus formatting, lints with warnings denied, and the docs build, run on the exact final head. Record each gate's exit code separately from its output, because a pipeline reports the last command in it and not the test run. CI must agree with the local gate on the same head. If CI and the local gate disagree, stop and find out why before anything else lands.
+The local gate is the full test suite plus formatting, lints with warnings denied, the docs build, and the rerun of every console block in the docs, run on the exact final head in the working tree and again from a fresh copy of the committed tree. Record each gate's exit code separately from its output, because a pipeline reports the last command in it and not the test run. CI must agree with the local gate on the same head. If CI and the local gate disagree, stop and find out why before anything else lands.
 
 ## Review
 
@@ -32,7 +32,7 @@ Public copy and contract prose carry no em dashes and no en dashes, and no colon
 
 ## Sanitization
 
-Nothing real enters this repo. No real traces, transcripts, session data, names, addresses, paths from a working machine, or private operational detail, in code, tests, fixtures, examples, or prose. Every fixture is synthetic and written for this repo.
+Nothing real enters this repo. No real traces, transcripts, session data, names, addresses, paths from a working machine, or private operational detail, in code, tests, fixtures, examples, or prose. Every fixture is synthetic and written for this repo. Results measured against real data are reported as numbers only and are never committed.
 
 ## Git discipline
 
@@ -52,4 +52,4 @@ Boundary. Westering rescues automatically on its graded ladder. Cavalry, a sibli
 
 First slice. Stall detectors for two failure shapes, looping and tool fixation, plus the first two ladder rungs, nudge and sharper prompt, exercised only against test agents in local sandboxes and never against a live agent.
 
-Identity exception. The maintainer identity in the required Signed-off-by trailer is the repo owner's public sign-off identity. It is permitted in commit metadata and in that instruction, and the sanitization rule does not apply to it.
+Identity exception. The maintainer identity in the required Signed-off-by trailer is the repo owner's public sign-off identity. It is permitted in commit metadata and in the instruction to carry that trailer, and the sanitization rule does not apply to it.

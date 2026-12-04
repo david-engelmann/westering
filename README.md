@@ -72,7 +72,7 @@ $ ./target/debug/westering detect --trace examples/looping_trace.json
 
 [skills/westering/SKILL.md](skills/westering/SKILL.md) is an Agent Skill, a plain Markdown file with `name` and `description` frontmatter. It teaches an agent to write its own recent tool calls as a trace, run `westering detect` on it, read the detections, and run `westering intervene` on the six scripted scenarios.
 
-Install the binary and the skill from a clone. The second `cp` target is the personal skills folder Claude Code reads. Other clients that read Agent Skills take the same folder in their own skills directory.
+Install the binary and the skill from a clone. The `cp` target is the personal skills folder Claude Code reads. Other clients that read Agent Skills take the same folder in their own skills directory.
 
 ```sh
 git clone https://github.com/david-engelmann/westering.git

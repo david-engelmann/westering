@@ -100,6 +100,6 @@ westering intervene --scenario loop-needs-subtask | grep -E '"(at_step|rung|clea
 ## Exit codes
 
 - 0 means the document was printed.
-- 2 means a refusal, such as an unreadable or malformed trace, an unknown scenario, or a bad flag. One line starting with `error: ` names the problem on standard error, for example `error: event progress is not a boolean`. Fix the named field and run again.
+- 2 means a refusal, such as an unreadable or malformed trace, an unknown scenario, or a bad flag. The first line on standard error starts with `error: ` and names the problem, for example `error: event progress is not a boolean`. Fix the named field and run again.
 - 1 means an internal failure, such as a document nested too deeply.
 - 120 means standard output could not be written.

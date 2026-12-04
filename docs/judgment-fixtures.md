@@ -15,7 +15,7 @@ Either point may also answer with an `abstention`.
 
 An answer is recorded only when it is trusted. A trusted answer is a `score` or a `choice` with a `confidence` of at least 0.6. An abstention, a malformed answer, or a lower confidence records nothing, and that point of the session runs exactly as it runs without the flag.
 
-The committed fixtures live in [fixtures](../fixtures). For `loop-clears-on-nudge` the severity fixture abstains and the recovery fixture answers `recovering` at 0.95 confidence, so the only change to the session record is one added line.
+The committed fixtures live in [fixtures](https://github.com/david-engelmann/westering/tree/main/fixtures). For `loop-clears-on-nudge` the severity fixture abstains and the recovery fixture answers `recovering` at 0.95 confidence, so the only change to the session record is one added line.
 
 ```console
 $ diff <(./target/debug/westering intervene --scenario loop-clears-on-nudge) <(./target/debug/westering intervene --scenario loop-clears-on-nudge --fixtures fixtures)
