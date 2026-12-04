@@ -1,9 +1,11 @@
-//! Launch slice, library API. API-1 and API-4.
+//! Launch slice, library API. API-1, API-4, and API-12.
 //!
 //! These pins read the declarations in the crate's source, so a
 //! public module, a root re-export, or an emulation helper made
 //! public or dropped from the documented surface fails here even
 //! where nothing outside the crate names it yet.
+//! The last pin reads the package exclude list against the files the
+//! doc tests open, so the published crate carries what they read.
 
 use std::path::PathBuf;
 
@@ -207,5 +209,168 @@ fn api4_pyjson_keeps_public_only_what_the_tests_and_binary_read() {
             "to_compact_string".to_string(),
             "to_pretty_string".to_string(),
         ]
+    );
+}
+
+/// The committed files under a directory of the repository, as
+/// paths relative to the root with forward slashes, in sorted order.
+fn files_under(relative: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut pending = vec![relative.to_string()];
+    while let Some(dir) = pending.pop() {
+        for entry in std::fs::read_dir(root().join(&dir)).expect("committed directory reads") {
+            let entry = entry.expect("directory entry reads");
+            let name = format!("{}/{}", dir, entry.file_name().to_string_lossy());
+            if entry.file_type().expect("entry type reads").is_dir() {
+                pending.push(name);
+            } else {
+                found.push(name);
+            }
+        }
+    }
+    found.sort();
+    found
+}
+
+/// The paths the doc comments of a source open through `Path::new`.
+fn opened_paths(source: &str) -> Vec<String> {
+    let mut paths = Vec::new();
+    for line in source.lines() {
+        let trimmed = line.trim_start();
+        if !(trimmed.starts_with("//!") || trimmed.starts_with("///")) {
+            continue;
+        }
+        let mut rest = trimmed;
+        while let Some(at) = rest.find("Path::new(\"") {
+            let after = &rest[at + "Path::new(\"".len()..];
+            let end = after.find('"').expect("the path literal closes");
+            paths.push(after[..end].to_string());
+            rest = &after[end..];
+        }
+    }
+    paths
+}
+
+/// The quoted patterns of the exclude list in the manifest, in order.
+fn exclude_patterns(manifest: &str) -> Vec<String> {
+    let start = manifest
+        .find("\nexclude = [")
+        .expect("the manifest has an exclude list");
+    let body = &manifest[start..];
+    let close = body.find(']').expect("the exclude list closes");
+    body[..close]
+        .lines()
+        .filter_map(|line| {
+            line.trim()
+                .trim_end_matches(',')
+                .strip_prefix('"')
+                .and_then(|inner| inner.strip_suffix('"'))
+                .map(str::to_string)
+        })
+        .collect()
+}
+
+/// Whether one pattern of the forms the list uses matches a path, or
+/// an error naming a form this reading does not cover.
+fn pattern_matches(pattern: &str, path: &str) -> Result<bool, String> {
+    let glob = |text: &str| text.contains(['*', '?', '[', '!', '\\']);
+    if let Some(dir) = pattern.strip_suffix("/**") {
+        if glob(dir) {
+            return Err(format!("unread pattern form {}", pattern));
+        }
+        return Ok(path.starts_with(&format!("{}/", dir.trim_start_matches('/'))));
+    }
+    if glob(pattern) {
+        return Err(format!("unread pattern form {}", pattern));
+    }
+    if pattern.contains('/') {
+        Ok(path == pattern.trim_start_matches('/'))
+    } else {
+        Ok(path.rsplit('/').next() == Some(pattern))
+    }
+}
+
+/// Whether the package leaves a path out, the last matching pattern
+/// deciding and a pattern starting with `!` taking the path back.
+fn left_out(patterns: &[String], path: &str) -> Result<bool, String> {
+    let mut out = false;
+    for pattern in patterns {
+        let (negated, body) = match pattern.strip_prefix('!') {
+            Some(body) => (true, body),
+            None => (false, pattern.as_str()),
+        };
+        if pattern_matches(body, path)? {
+            out = !negated;
+        }
+    }
+    Ok(out)
+}
+
+/// API-12. The package carries every file a doc test opens, takes
+/// back no other excluded file, and still leaves out the other
+/// committed examples and the tests.
+#[test]
+fn api12_package_carries_every_file_a_doc_test_opens_and_no_other() {
+    let patterns = exclude_patterns(&read_text("Cargo.toml"));
+    let mut opened: Vec<String> = files_under("src")
+        .iter()
+        .flat_map(|name| opened_paths(&read_text(name)))
+        .collect();
+    opened.sort();
+    opened.dedup();
+    // The scan finds the doc test of API-6, so the checks below are
+    // never vacuous.
+    assert!(
+        opened.contains(&"examples/looping_trace.json".to_string()),
+        "the doc tests open {:?}",
+        opened
+    );
+    for path in &opened {
+        assert!(root().join(path).is_file(), "{} is committed", path);
+        assert_eq!(
+            left_out(&patterns, path),
+            Ok(false),
+            "the package carries {}, which a doc test opens",
+            path
+        );
+    }
+    for pattern in &patterns {
+        if let Some(taken_back) = pattern.strip_prefix('!') {
+            assert!(
+                opened.iter().any(|path| path == taken_back),
+                "the exclude list takes back {}, which no doc test opens",
+                taken_back
+            );
+        }
+    }
+    let mut kept_out = files_under("examples");
+    kept_out.retain(|path| !opened.contains(path));
+    assert!(kept_out.contains(&"examples/fixation_trace.json".to_string()));
+    kept_out.extend(files_under("tests"));
+    kept_out.extend(["AGENTS.md".to_string(), "CONTRACT.md".to_string()]);
+    for path in &kept_out {
+        assert_eq!(
+            left_out(&patterns, path),
+            Ok(true),
+            "the package leaves out {}",
+            path
+        );
+    }
+    assert_eq!(left_out(&patterns, "src/lib.rs"), Ok(false));
+    // Controls. The reading decides by the last matching pattern, so a
+    // negation moved ahead of the directory pattern is read as leaving
+    // the file out, and it refuses a pattern form it does not read.
+    let ordered = vec!["examples/**".to_string(), "!examples/a.json".to_string()];
+    assert_eq!(left_out(&ordered, "examples/a.json"), Ok(false));
+    assert_eq!(left_out(&ordered, "examples/b.json"), Ok(true));
+    let reversed = vec!["!examples/a.json".to_string(), "examples/**".to_string()];
+    assert_eq!(left_out(&reversed, "examples/a.json"), Ok(true));
+    let wildcard = vec!["examples/*.json".to_string()];
+    assert!(left_out(&wildcard, "examples/a.json").is_err());
+    assert_eq!(
+        opened_paths(
+            "//! load(Path::new(\"a/b.json\"), Path::new(\"c.json\"))\nPath::new(\"d.json\")\n"
+        ),
+        vec!["a/b.json".to_string(), "c.json".to_string()]
     );
 }
