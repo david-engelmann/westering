@@ -547,6 +547,44 @@ fn a_non_utf8_path_is_named_in_its_surrogate_escape_text() {
     }
 }
 
+/// CLI-3. A file that auto reads as neither kind is named in the
+/// surrogate escape text of its path, which the command renders itself
+/// rather than taking it from the importer. A file system that refuses
+/// a name that is not UTF-8, as the one macOS keeps does with errno 92,
+/// leaves that refusal unreached, so there the pin holds only that the
+/// name was refused, and the Linux gate reaches the refusal.
+#[test]
+fn a_file_of_neither_kind_is_named_in_its_surrogate_escape_text() {
+    use std::os::unix::ffi::OsStringExt;
+    let dir = common::temp_dir("neither-name");
+    let mut bytes = dir.to_str().expect("temp dir is UTF-8").as_bytes().to_vec();
+    bytes.extend_from_slice(b"/neither-\xff.json");
+    let path = OsString::from_vec(bytes);
+    match std::fs::write(&path, "{\"note\": \"no calls here\"}") {
+        Ok(()) => {
+            let out = run_os(&[
+                OsString::from("import"),
+                OsString::from("--trace"),
+                path.clone(),
+            ]);
+            assert_eq!(
+                out.stderr,
+                format!(
+                    "error: log file is in no format auto reads, {}/neither-\\udcff.json\n",
+                    dir.display()
+                )
+            );
+            assert_eq!(out.stdout, "");
+            assert_eq!(out.code, 2);
+        }
+        Err(error) if cfg!(target_os = "macos") => {
+            assert_eq!(error.raw_os_error(), Some(92), "{error}");
+        }
+        Err(error) => panic!("a name that is not UTF-8 was refused, {error}"),
+    }
+    std::fs::remove_dir_all(&dir).ok();
+}
+
 /// Serve the lines through the MCP server at the repository root and
 /// answer the response lines.
 fn serve(lines: &[String]) -> Vec<Value> {
