@@ -21,12 +21,12 @@ use std::collections::BTreeMap;
 use crate::pyjson::{Value, int_text_cmp};
 use crate::trace::{Event, Trace};
 
-pub const LOOP_MIN_RUN: usize = 3;
-pub const CYCLE_MIN_REPEATS: usize = 2;
-pub const CYCLE_MAX_LENGTH: usize = 4;
-pub const FIXATION_MIN_DOMINANT_CALLS: usize = 4;
-pub const FIXATION_MIN_SHARE_NUM: i64 = 3;
-pub const FIXATION_MIN_SHARE_DEN: i64 = 4;
+const LOOP_MIN_RUN: usize = 3;
+const CYCLE_MIN_REPEATS: usize = 2;
+const CYCLE_MAX_LENGTH: usize = 4;
+const FIXATION_MIN_DOMINANT_CALLS: usize = 4;
+const FIXATION_MIN_SHARE_NUM: i64 = 3;
+const FIXATION_MIN_SHARE_DEN: i64 = 4;
 
 /// Maximal index ranges of consecutive events with no progress.
 fn stall_windows(events: &[Event]) -> Vec<(usize, usize)> {
@@ -47,6 +47,9 @@ fn stall_windows(events: &[Event]) -> Vec<(usize, usize)> {
     windows
 }
 
+// The first and last indices come from a stall window over the
+// same events, so both stand inside them. Launch slice PANIC-2.
+#[allow(clippy::indexing_slicing)]
 fn detection(
     trace: &Trace,
     shape: &str,
@@ -76,6 +79,10 @@ fn detection(
     ])
 }
 
+// The window bounds come from a stall window over the same events,
+// and every slice of the calls is taken only after the loop checks
+// that its end stands at or before the length. Launch slice PANIC-2.
+#[allow(clippy::indexing_slicing)]
 fn first_loop_match(trace: &Trace, first: usize, last: usize) -> Option<(Value, usize)> {
     let calls: Vec<&str> = trace.events[first..=last]
         .iter()
@@ -150,7 +157,7 @@ fn unused_available(
             None => unused.push(tool.clone()),
             Some(positions) => {
                 let idx = positions.partition_point(|position| *position < start);
-                if idx >= positions.len() || positions[idx] > end {
+                if positions.get(idx).is_none_or(|position| *position > end) {
                     unused.push(tool.clone());
                 }
             }
@@ -168,6 +175,12 @@ fn unused_available(
 /// starts and ends on a call to the tool, so the search walks the
 /// tool's own call positions inside the window. Returns (length,
 /// start, end, dominant_calls, unused).
+// The positions are indices into the trace events, and calls and
+// differs_at run parallel to them, so every index below is a
+// position index under total, the loops bound i by total less the
+// minimum count and j by total, and i + 1 stands under total in
+// the differs_at pass. Launch slice PANIC-2.
+#[allow(clippy::indexing_slicing)]
 fn fixation_span_for_tool(
     trace: &Trace,
     positions_by_tool: &BTreeMap<String, Vec<usize>>,
@@ -243,6 +256,9 @@ fn fixation_span_for_tool(
 /// span. Detections are ordered by the start step of their
 /// evidence spans, with the tool name breaking a tie between
 /// spans that start at the same step.
+// The start of a qualifying span is a call position of its tool,
+// an index into the trace events. Launch slice PANIC-2.
+#[allow(clippy::indexing_slicing)]
 fn fixation_in_window(trace: &Trace, first: usize, last: usize) -> Vec<Value> {
     let mut positions_by_tool: BTreeMap<String, Vec<usize>> = BTreeMap::new();
     for (idx, event) in trace.events.iter().enumerate().take(last + 1).skip(first) {
@@ -286,9 +302,35 @@ fn fixation_in_window(trace: &Trace, first: usize, last: usize) -> Vec<Value> {
         .collect()
 }
 
-/// Every detection in the trace at or after from_step, in span
+/// Every detection in the trace, in span order, the detections the
+/// detect command prints for the same trace.
+///
+/// The detectors read the events at step zero and after, so a stall
+/// recorded wholly below step zero is not reported. This is
+/// [`detect_from`] with a from step of zero.
+///
+/// Each detection is an object with five fields. `trace_id` names
+/// the trace, `shape` is `"looping"` or `"tool_fixation"`, `pattern`
+/// is the list of repeated calls for looping or a list holding the
+/// one fixated tool for fixation, `evidence_span` holds the `start_step` and
+/// `end_step` of the span the detection rests on, and `detail`
+/// describes the catch in one sentence. Detections are ordered by
+/// the start step of their spans, with the shape name breaking a
+/// tie.
+pub fn detect(trace: &Trace) -> Vec<Value> {
+    detect_from(trace, 0)
+}
+
+/// Every detection over the events at or after `from_step`, in span
 /// order.
-pub fn detect(trace: &Trace, from_step: i64) -> Vec<Value> {
+///
+/// Events whose step is below the from step are dropped before the
+/// stall windows form, so a stall that starts below it is judged
+/// only by its part at or after it. The sandbox harness passes the
+/// step after its last intervention, so a stall already answered by
+/// a rung is not reported again. The detections have the shape and
+/// order [`detect`] describes.
+pub fn detect_from(trace: &Trace, from_step: i64) -> Vec<Value> {
     let from = from_step.to_string();
     let events: Vec<Event> = trace
         .events

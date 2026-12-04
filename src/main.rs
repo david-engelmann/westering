@@ -19,6 +19,20 @@
 //! its exit flush answers at status 120. Errors in main ride on
 //! anyhow. The library's error types derive thiserror.
 
+// The binary answers every failure with one error line and never
+// with a panic, so the panic lints are on for every build but the
+// unit test harness. Launch slice PANIC-1.
+#![cfg_attr(
+    not(test),
+    warn(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::indexing_slicing,
+        clippy::unreachable
+    )
+)]
+
 use std::ffi::OsString;
 use std::io::Write;
 use std::path::PathBuf;
@@ -26,11 +40,12 @@ use std::process::ExitCode;
 
 use clap::{Args, CommandFactory, Parser, Subcommand};
 
-use westering::detect;
-use westering::judgment::{FixtureLoadError, FixturePlayer, JudgmentSource};
-use westering::pyjson::{self, Value, decimal_digit_value};
-use westering::sandbox::{RunSessionError, run_session, scenario_names};
-use westering::trace::{LoadTraceError, load_trace};
+use westering::json::{self, Value};
+use westering::pyjson::decimal_digit_value;
+use westering::{
+    FixtureLoadError, FixturePlayer, JudgmentSource, LoadTraceError, RunSessionError, detect,
+    load_trace, run_session, scenario_names,
+};
 
 #[derive(Parser)]
 #[command(
@@ -144,12 +159,9 @@ fn cmd_detect(args: &DetectArgs) -> anyhow::Result<i32> {
     })?;
     let payload = Value::object(vec![
         ("trace_id".to_string(), Value::Str(trace.trace_id.clone())),
-        (
-            "detections".to_string(),
-            Value::List(detect::detect(&trace, 0)),
-        ),
+        ("detections".to_string(), Value::List(detect(&trace))),
     ]);
-    print_out(&(pyjson::dumps_indent2(&payload) + "\n"))?;
+    print_out(&(json::to_pretty_string(&payload) + "\n"))?;
     Ok(0)
 }
 
@@ -172,7 +184,7 @@ fn cmd_intervene(args: &InterveneArgs) -> anyhow::Result<i32> {
         }
         RunSessionError::Ladder(refusal) => anyhow::Error::new(Uncaught(refusal.0.clone())),
     })?;
-    print_out(&(pyjson::dumps_indent2(&record) + "\n"))?;
+    print_out(&(json::to_pretty_string(&record) + "\n"))?;
     Ok(0)
 }
 
@@ -345,7 +357,9 @@ fn help_read(token: &str, longs: &[String]) -> HelpRead {
         if name.len() > 2 {
             let matches: Vec<&String> =
                 longs.iter().filter(|long| long.starts_with(name)).collect();
-            if matches.len() == 1 && matches[0] == "--help" {
+            if let [only] = matches.as_slice()
+                && *only == "--help"
+            {
                 if token.contains('=') {
                     return HelpRead::Refuse(OsString::from(token));
                 }
@@ -414,8 +428,8 @@ fn preprocess(tokens: &[OsString]) -> Preprocess {
     let specs = subcommand_specs();
     let root_longs = root_longs();
     let mut out: Vec<OsString> = Vec::new();
-    let mut current: Option<usize> = None;
-    let mut pending: Option<String> = None;
+    let mut current: Option<&SubcommandSpec> = None;
+    let mut pending: Option<(&SubcommandSpec, String)> = None;
     let mut blocked = false;
     let mut separator: Option<usize> = None;
     for token in tokens {
@@ -424,20 +438,24 @@ fn preprocess(tokens: &[OsString]) -> Preprocess {
             continue;
         }
         let text = token.to_string_lossy().into_owned();
-        if let Some(flag_name) = pending.take() {
+        if let Some((spec, flag_name)) = pending.take() {
             if text == "--" {
                 separator = Some(out.len());
                 out.push(token.clone());
             } else if reads_as_positional(&text) {
-                let spec = &specs[current.expect("a pending flag stands inside a subcommand")];
                 if choice_violation(spec, &flag_name, &text) {
                     blocked = true;
                     out.push(token.clone());
                 } else {
-                    let mut flag = out.pop().expect("a pending flag precedes its value");
-                    flag.push("=");
-                    flag.push(token);
-                    out.push(flag);
+                    // The pending flag was the last token pushed, so
+                    // the value joins onto it in place.
+                    match out.last_mut() {
+                        Some(flag) => {
+                            flag.push("=");
+                            flag.push(token);
+                        }
+                        None => out.push(token.clone()),
+                    }
                 }
             } else {
                 blocked = true;
@@ -451,12 +469,12 @@ fn preprocess(tokens: &[OsString]) -> Preprocess {
             continue;
         }
         let longs: &[String] = match current {
-            Some(index) => &specs[index].longs,
+            Some(spec) => &spec.longs,
             None => &root_longs,
         };
         match help_read(&text, longs) {
             HelpRead::Fire => {
-                return Preprocess::FireHelp(current.map(|index| specs[index].name.clone()));
+                return Preprocess::FireHelp(current.map(|spec| spec.name.clone()));
             }
             HelpRead::Refuse(replacement) => {
                 blocked = true;
@@ -465,9 +483,9 @@ fn preprocess(tokens: &[OsString]) -> Preprocess {
             }
             HelpRead::No => {}
         }
-        if current.is_none() {
-            if let Some(index) = specs.iter().position(|spec| spec.name == text) {
-                current = Some(index);
+        let Some(spec) = current else {
+            if let Some(found) = specs.iter().find(|spec| spec.name == text) {
+                current = Some(found);
                 out.push(token.clone());
                 continue;
             }
@@ -476,8 +494,7 @@ fn preprocess(tokens: &[OsString]) -> Preprocess {
             }
             out.push(token.clone());
             continue;
-        }
-        let spec = &specs[current.expect("a subcommand is selected")];
+        };
         if text.starts_with("--") {
             let name = text.split('=').next().unwrap_or(&text);
             let matched: Vec<&String> = spec
@@ -485,8 +502,8 @@ fn preprocess(tokens: &[OsString]) -> Preprocess {
                 .iter()
                 .filter(|flag| flag.starts_with(name))
                 .collect();
-            if matched.len() == 1 {
-                let canonical = matched[0].clone();
+            if let [only] = matched.as_slice() {
+                let canonical = (*only).clone();
                 match text.split_once('=') {
                     Some((_, value)) => {
                         if choice_violation(spec, &canonical, value) {
@@ -494,7 +511,7 @@ fn preprocess(tokens: &[OsString]) -> Preprocess {
                         }
                     }
                     None => {
-                        pending = Some(canonical);
+                        pending = Some((spec, canonical));
                     }
                 }
                 out.push(token.clone());

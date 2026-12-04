@@ -225,7 +225,8 @@ fn ladder_records_a_handed_in_severity_and_nothing_else_changes() {
         .map(|step| common::ev(step, "grep", "grep(pattern=config, path=src)", false))
         .collect();
     let trace = common::make_trace(&events);
-    let detection = detect::detect(&trace, 0)
+    // Launch slice API-9. The two argument form of detect is detect_from, a rename alone.
+    let detection = detect::detect_from(&trace, 0)
         .into_iter()
         .next()
         .expect("a detection stands");
