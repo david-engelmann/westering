@@ -1190,6 +1190,29 @@ fn the_pin_writer_matches_python_json_dumps_with_the_corpus_settings() {
 fn the_corpus_file_keeps_its_writer_settings() {
     let committed = include_str!("cli_corpus.json");
     let value = pyjson::parse(committed).expect("corpus parses");
+    // The writer keeps the stored key order, so a file whose keys were
+    // all sorted would also come back unchanged. The order of the top
+    // level fields and of the first two fields of every case holds the
+    // file to the order it was written in, and a sorted file breaks it.
+    let keys = |value: &Value| -> Vec<String> {
+        match value {
+            Value::Object(entries) => entries.iter().map(|(key, _)| key.clone()).collect(),
+            _ => panic!("corpus value is an object"),
+        }
+    };
+    assert_eq!(
+        keys(&value),
+        vec!["setup", "cases"],
+        "top level field order"
+    );
+    for case in value.get("cases").and_then(Value::as_list).expect("cases") {
+        let order = keys(case);
+        assert_eq!(
+            order[..2.min(order.len())],
+            ["name", "source"],
+            "case field order {order:?}"
+        );
+    }
     let mut written = String::new();
     write_python_indent1(&value, 0, &mut written);
     written.push('\n');
