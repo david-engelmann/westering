@@ -1,0 +1,166 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag label for a dry run of the archive packaging, which must match the Cargo.toml version (for example v0.1.0)"
+        required: true
+        default: "v0.1.0"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: check tag
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      prerelease: ${{ steps.tag.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Check the tag against the package version
+        id: tag
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          TAG="$REF_NAME"
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            TAG="$INPUT_TAG"
+          fi
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "error: release tag $TAG is not v followed by a semantic version" >&2
+            exit 1
+          fi
+          VERSION="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)"
+          if [[ "${TAG#v}" != "$VERSION" ]]; then
+            echo "error: release tag $TAG does not match the Cargo.toml version $VERSION" >&2
+            exit 1
+          fi
+          PRERELEASE=false
+          if [[ "$TAG" == *-* ]]; then
+            PRERELEASE=true
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: archive (${{ matrix.target }})
+    needs: check
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            os: ubuntu-latest
+          - target: aarch64-unknown-linux-musl
+            os: ubuntu-24.04-arm
+          - target: x86_64-apple-darwin
+            os: macos-latest
+          - target: aarch64-apple-darwin
+            os: macos-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: stable
+          targets: ${{ matrix.target }}
+      # No build cache here, so a release binary never builds on top of
+      # a cache that another workflow wrote.
+      - name: Install the musl toolchain
+        if: contains(matrix.target, 'musl')
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: Build release binary
+        shell: bash
+        env:
+          MATRIX_TARGET: ${{ matrix.target }}
+        run: cargo build --release --locked --target "$MATRIX_TARGET" --bin westering
+      - name: Check the Linux binary is static
+        if: contains(matrix.target, 'musl')
+        shell: bash
+        env:
+          MATRIX_TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          KIND="$(file "target/${MATRIX_TARGET}/release/westering")"
+          echo "$KIND"
+          # A musl binary links statically, as static or static-pie.
+          [[ "$KIND" == *"static"* && "$KIND" != *"dynamically linked"* ]]
+      - name: Make Rosetta available for the Intel macOS binary
+        if: matrix.target == 'x86_64-apple-darwin'
+        run: |
+          if ! arch -x86_64 /usr/bin/true 2>/dev/null; then
+            sudo softwareupdate --install-rosetta --agree-to-license
+          fi
+      - name: Smoke check binary
+        shell: bash
+        env:
+          MATRIX_TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          BIN="target/${MATRIX_TARGET}/release/westering"
+          RUN=("$BIN")
+          if [[ "$MATRIX_TARGET" == "x86_64-apple-darwin" ]]; then
+            RUN=(arch -x86_64 "$BIN")
+          fi
+          "${RUN[@]}" detect --trace examples/looping_trace.json | diff -u examples/looping_detections.json -
+      - name: Package archive
+        shell: bash
+        env:
+          TAG: ${{ needs.check.outputs.tag }}
+          MATRIX_TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          STEM="westering-${TAG}-${MATRIX_TARGET}"
+          mkdir -p "dist/${STEM}"
+          cp "target/${MATRIX_TARGET}/release/westering" "dist/${STEM}/westering"
+          chmod 0755 "dist/${STEM}/westering"
+          cp README.md LICENSE CHANGELOG.md "dist/${STEM}/"
+          tar -C dist -czf "dist/${STEM}.tar.gz" "${STEM}"
+          rm -rf "dist/${STEM}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    name: publish
+    needs: [check, build]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Generate SHA256SUMS
+        run: |
+          cd artifacts
+          sha256sum westering-* > SHA256SUMS
+          cat SHA256SUMS
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
+        with:
+          subject-path: "artifacts/westering-*"
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        with:
+          generate_release_notes: true
+          prerelease: ${{ needs.check.outputs.prerelease == 'true' }}
+          files: |
+            artifacts/westering-*
+            artifacts/SHA256SUMS

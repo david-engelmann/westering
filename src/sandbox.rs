@@ -201,8 +201,7 @@ impl ScriptedAgent {
 /// The failure of running a session. An unknown scenario is the
 /// usage refusal the command line answers at status 2. A ladder
 /// refusal cannot arise from the records the harness itself
-/// builds, and the Python harness lets one escape uncaught, so
-/// it is its own kind and the command line answers it at
+/// builds, so it is an internal failure and its own kind and the command line answers it at
 /// status 1.
 #[derive(Debug, thiserror::Error)]
 pub enum RunSessionError {

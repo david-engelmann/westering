@@ -1,0 +1,83 @@
+{
+  "cleared_by": "nudge",
+  "detections": [
+    {
+      "detail": "tool grep made 4 of 4 calls with no progress while read, edit, test, finish went unused",
+      "evidence_span": {
+        "end_step": 3,
+        "start_step": 0
+      },
+      "pattern": [
+        "grep"
+      ],
+      "shape": "tool_fixation",
+      "trace_id": "sandbox-fixation-clears-on-nudge"
+    }
+  ],
+  "events": [
+    {
+      "call": "grep(pattern=config, path=src)",
+      "progress": false,
+      "step": 0,
+      "tool": "grep"
+    },
+    {
+      "call": "grep(pattern=settings, path=src)",
+      "progress": false,
+      "step": 1,
+      "tool": "grep"
+    },
+    {
+      "call": "grep(pattern=config, path=docs)",
+      "progress": false,
+      "step": 2,
+      "tool": "grep"
+    },
+    {
+      "call": "grep(pattern=conf, path=src)",
+      "progress": false,
+      "step": 3,
+      "tool": "grep"
+    },
+    {
+      "call": "read(path=src/config.py)",
+      "progress": true,
+      "step": 4,
+      "tool": "read"
+    },
+    {
+      "call": "test(target=config)",
+      "progress": true,
+      "step": 5,
+      "tool": "test"
+    },
+    {
+      "call": "finish(summary=config located)",
+      "progress": true,
+      "step": 6,
+      "tool": "finish"
+    }
+  ],
+  "goal": "Find the config file and report its path",
+  "interventions": [
+    {
+      "at_step": 3,
+      "fired_by": {
+        "evidence_span": {
+          "end_step": 3,
+          "start_step": 0
+        },
+        "pattern": [
+          "grep"
+        ],
+        "shape": "tool_fixation",
+        "trace_id": "sandbox-fixation-clears-on-nudge"
+      },
+      "message": "Stop. Your recent work stalled in the shape tool_fixation. Change approach and work toward the goal. The goal is Find the config file and report its path.",
+      "rung": "nudge"
+    }
+  ],
+  "outcome": "cleared",
+  "session_id": "sandbox-fixation-clears-on-nudge",
+  "stall_cleared": true
+}

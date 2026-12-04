@@ -1,0 +1,7 @@
+# westering
+
+An offline policy lab for a graded stall rescue ladder. It reads recorded traces of agent work, detects looping and fixation stalls, and replays scripted scenarios against the ladder, recording which rung clears the stall.
+
+Westering reads recorded traces of agent work and catches two stall shapes, looping and tool fixation, each with the span of steps that shows it. A graded ladder then answers a stall in a fixed order, a nudge, a sharper prompt, a smaller subtask, and a fork, and every scripted rescue prints as one JSON timeline. Everything runs offline against synthetic input.
+
+The pages in this handbook are the same pages as the `docs/` directory of the [repository](https://github.com/david-engelmann/westering), and every output block in them was captured from a real run of the binary.

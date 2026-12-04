@@ -1,6 +1,6 @@
 //! Stall detectors over recorded traces.
 //!
-//! Two failure shapes are detected in Round 1. Looping is the same
+//! Two failure shapes are detected. Looping is the same
 //! call, or a short cycle of calls, repeating without progress.
 //! Tool fixation is one tool called over and over with varying
 //! calls while the other available tools go unused and the goal

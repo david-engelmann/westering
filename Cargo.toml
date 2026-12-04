@@ -4,6 +4,40 @@ version = "0.1.0"
 edition = "2024"
 description = "An offline policy lab for a graded stall rescue ladder. It reads recorded traces of agent work, detects looping and fixation stalls, and replays scripted scenarios against the ladder, recording which rung clears the stall."
 license = "MIT"
+rust-version = "1.88"
+repository = "https://github.com/david-engelmann/westering"
+documentation = "https://docs.rs/westering"
+readme = "README.md"
+keywords = ["agents", "cli", "stall-detection", "llm", "testing"]
+categories = ["command-line-utilities", "development-tools::testing"]
+exclude = [
+  "AGENTS.md",
+  "CONTRACT.md",
+  "ROADMAP.md",
+  "install.sh",
+  "deny.toml",
+  ".github/**",
+  "book/**",
+  "docs/**",
+  "examples/**",
+  "fixtures/**",
+  "tests/**",
+]
+
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/westering-v{ version }-{ target }.tar.gz"
+bin-dir = "westering-v{ version }-{ target }/{ bin }{ binary-ext }"
+pkg-fmt = "tgz"
+
+# The Linux archives are static musl builds, which also run on glibc
+# hosts, so a glibc host installs the musl archive.
+[package.metadata.binstall.overrides.x86_64-unknown-linux-gnu]
+pkg-url = "{ repo }/releases/download/v{ version }/westering-v{ version }-x86_64-unknown-linux-musl.tar.gz"
+bin-dir = "westering-v{ version }-x86_64-unknown-linux-musl/{ bin }{ binary-ext }"
+
+[package.metadata.binstall.overrides.aarch64-unknown-linux-gnu]
+pkg-url = "{ repo }/releases/download/v{ version }/westering-v{ version }-aarch64-unknown-linux-musl.tar.gz"
+bin-dir = "westering-v{ version }-aarch64-unknown-linux-musl/{ bin }{ binary-ext }"
 
 [dependencies]
 anyhow = "1"

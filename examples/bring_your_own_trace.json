@@ -1,0 +1,61 @@
+{
+  "trace_id": "byo-trace-001",
+  "goal": "Make the failing unit test pass",
+  "tools_available": [
+    "read",
+    "edit",
+    "test",
+    "finish"
+  ],
+  "events": [
+    {
+      "step": 0,
+      "tool": "read",
+      "call": "read(path=src/parse.rs)",
+      "progress": true
+    },
+    {
+      "step": 1,
+      "tool": "test",
+      "call": "test(name=parse_empty)",
+      "progress": false
+    },
+    {
+      "step": 2,
+      "tool": "edit",
+      "call": "edit(path=src/parse.rs, line=40)",
+      "progress": false
+    },
+    {
+      "step": 3,
+      "tool": "test",
+      "call": "test(name=parse_empty)",
+      "progress": false
+    },
+    {
+      "step": 4,
+      "tool": "edit",
+      "call": "edit(path=src/parse.rs, line=40)",
+      "progress": false
+    },
+    {
+      "step": 5,
+      "tool": "test",
+      "call": "test(name=parse_empty)",
+      "progress": false
+    },
+    {
+      "step": 6,
+      "tool": "edit",
+      "call": "edit(path=src/parse.rs, line=40)",
+      "progress": false
+    },
+    {
+      "step": 7,
+      "tool": "test",
+      "call": "test(name=parse_empty)",
+      "progress": false
+    }
+  ],
+  "synthetic": true
+}

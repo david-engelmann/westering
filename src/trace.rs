@@ -134,7 +134,7 @@ impl Trace {
 
 /// The failure of reading a trace file. A trace refusal is
 /// answered on the usual error path. A document nested past the
-/// reader ceiling escapes the Python tool uncaught, so it is its
+/// reader ceiling is an internal failure, so it is its
 /// own kind and the command line answers it at status 1.
 #[derive(Debug, thiserror::Error)]
 pub enum LoadTraceError {

@@ -1,0 +1,16 @@
+# westering documentation
+
+These pages explain how westering reads a trace, what its detectors catch, how the rescue ladder escalates, and how recorded judgments enter a session. Every command on these pages runs from the repository root after `cargo build`, and every output block was captured from a real run of the binary.
+
+| Page | What it covers |
+| --- | --- |
+| [Install](install.md) | Building from source, cargo install, and the prebuilt archives a release will carry |
+| [Command line reference](cli.md) | Both subcommands, their flags, and the exit codes 0, 1, 2 and 120 |
+| [Bring your own trace](bring-your-own-trace.md) | Writing a trace by hand and running the detectors over it |
+| [Trace format](trace-format.md) | The JSON shape of a recorded trace and the refusals for a malformed one |
+| [Detectors](detectors.md) | Stall windows and the rules behind the looping and tool fixation detections |
+| [Ladder and scenarios](ladder.md) | The four rungs, their fixed order, and the six scripted sandbox scenarios |
+| [Judgment fixtures](judgment-fixtures.md) | The severity and recovery points and how recorded answers are played back |
+| [Examples](https://github.com/david-engelmann/westering/blob/main/examples/README.md) | The committed example traces, the six scenario records, and the script that checks them |
+| [Terminal demo](demo.md) | A captured session from a fresh build |
+| [FAQ](faq.md) | Common questions about scope, input, and output |

@@ -338,7 +338,7 @@ pub fn validate_fixture(data: &Value, source: &str) -> Result<Value, JudgmentErr
 
 /// The deepest container path the fixture player's request key
 /// document carries before its key computation refuses it as
-/// nested too deeply, measured on the Python tool. The key
+/// nested too deeply. The key
 /// document has the point and the request under one root.
 const REQUEST_KEY_MAX_DEPTH: usize = 9991;
 
@@ -357,7 +357,7 @@ fn request_key(point: &str, request: &Value) -> Result<String, ParseError> {
 
 /// The failure of reading one fixture file. A judgment refusal
 /// is answered on the usual error path. A document nested past a
-/// ceiling escapes the Python tool uncaught, so it is its own
+/// ceiling is an internal failure, so it is its own
 /// kind and the command line answers it at status 1.
 #[derive(Debug, thiserror::Error)]
 pub enum FixtureLoadError {
@@ -503,11 +503,11 @@ impl FixturePlayer {
     /// The recorded response for this request, or None to
     /// abstain.
     pub fn judge(&self, point: &str, request: &Value) -> Option<Value> {
-        // A request nested past the key ceiling makes the Python
-        // player raise its recursion error uncaught. Requests at
+        // A request nested past the key ceiling cannot be keyed.
+        // Requests at
         // the command line are built from a detection and a
         // session segment and never approach the ceiling, so the
-        // port answers the library level case as an abstention.
+        // player answers the library level case as an abstention.
         let key = request_key(point, request).ok()?;
         self.answers.get(&key).cloned()
     }

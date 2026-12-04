@@ -1,0 +1,13 @@
+[book]
+title = "westering handbook"
+language = "en"
+src = "src"
+
+[build]
+build-dir = "../target/book"
+create-missing = false
+
+[output.html]
+site-url = "/westering/"
+git-repository-url = "https://github.com/david-engelmann/westering"
+no-section-label = true

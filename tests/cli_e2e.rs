@@ -29,10 +29,9 @@ fn run_with_a_closed_stdout(args: &[&str]) -> (i32, String) {
 fn help_on_a_closed_stdout_answers_120_with_the_error_line() {
     // PR-37. The failed write discipline covers every byte
     // the tool prints to standard output, the help text
-    // included. The Python tool answers 120 when its help
-    // cannot be written, since the help is a small output,
-    // and the port answers the same way in its own one error
-    // line discipline rather than exiting 0.
+    // included. The binary answers 120 when its help cannot
+    // be written, since the help is a small output, in its
+    // own one error line discipline rather than exiting 0.
     for args in [
         &["--help"][..],
         &["detect", "--help"][..],

@@ -1,14 +1,14 @@
 //! The command line surface corpus.
 //!
 //! Every case in cli_corpus.json was classified by construction
-//! against the Python command line of the Round 4 tree and the
-//! port's binary together. A case whose exit code, streams, and
-//! final files all match the Python tool byte for byte is marked
-//! oracle and carries the Python expectation. A case whose exit
-//! code and final files match the Python tool but whose stream
-//! text differs is marked clap and carries the binary's text,
-//! because help text and malformed invocation error text are
-//! clap's presentation by the maintainer's tool choice ruling.
+//! against the reference implementation the binary was checked
+//! against and the binary together. A case whose exit code,
+//! streams, and final files all match the reference byte for
+//! byte is marked oracle and carries the reference expectation.
+//! A case whose exit code and final files match the reference
+//! but whose stream text differs is marked clap and carries the
+//! binary's text, because help text and malformed invocation
+//! error text are clap's presentation.
 //! Nothing else can enter the corpus, since a case that differs
 //! in code or files is a functional divergence and stops the
 //! regeneration. The split is pinned below by count, so a case

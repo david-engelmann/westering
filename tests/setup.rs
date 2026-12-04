@@ -3,10 +3,14 @@
 
 mod common;
 
-use common::root;
+use common::{root, temp_dir};
 
+/// The digest of the canonical block of AGENTS.md. It moved under
+/// PUB-6, when the block was rewritten as guidance for outside
+/// contributors and the gate, review, and sanitization rules the
+/// first rewrite dropped were restored to it.
 const CANONICAL_PREFIX_SHA256: &str =
-    "63d2f04005dc8eb111d3efca1be55c0911f9ad46bc7cf3c74d9f9908f4a86f11";
+    "eeabb0cd89928f0920539b4a9a839f68b6ff71261ac182ad345113e760d60173";
 const EXPECTED_PREFIX: &str = "PR";
 const TEXT_SUFFIXES: [&str; 11] = [
     "md", "yml", "yaml", "py", "toml", "txt", "json", "jsonl", "rs", "sh", "lock",
@@ -74,78 +78,110 @@ fn agents_canonical_block_present() {
     assert!(annex.contains("CONTRACT.md"));
 }
 
+/// The level two headings the README opens with, in order. The
+/// first screen is the mechanism, a run with real output, the
+/// scope table, the sibling tools, and the docs index.
+const README_ORDER: [&str; 4] = [
+    "## Try it",
+    "## Scope",
+    "## Related tools",
+    "## Documentation",
+];
+
 #[test]
-fn readme_status_reports_rounds() {
+fn readme_follows_the_first_screen_order() {
     let text = std::fs::read_to_string(root().join("README.md")).unwrap();
-    // PR-42. The closed round count is a claim the Status
-    // section makes, so the pin counts it there and nowhere
-    // else. The phrase standing in another section does not
-    // satisfy the pin, and a README with no Status section
-    // fails it.
-    let counts = closed_round_counts(&status_section(&text));
-    assert_eq!(
-        counts,
-        vec!["74".to_string()],
-        "README status must report exactly one closed round count"
-    );
+    assert_eq!(readme_order_problems(&text), Vec::<String>::new());
 }
 
 #[test]
-fn the_round_count_is_read_in_the_status_section_only() {
-    let outside = "## What this is\n\nClosed rounds 9 of 100.\n\n## Status\n\nNo count recorded.\n\n## Licence\n\nMIT.\n";
-    assert!(closed_round_counts(&status_section(outside)).is_empty());
-    let inside = "## Status\n\nClosed rounds 9 of 100.\n\n## Licence\n\nMIT.\n";
-    assert_eq!(
-        closed_round_counts(&status_section(inside)),
-        vec!["9".to_string()]
+fn the_readme_order_check_can_fail() {
+    let good = format!(
+        "# westering\n\n{DESCRIPTION}\n\n## Try it\n\n```console\n$ ./target/debug/westering detect --trace x\n{{}}\n```\n\n## Scope\n\n| a | b |\n\n## Related tools\n\n## Documentation\n"
     );
-    let missing = "## What this is\n\nClosed rounds 9 of 100.\n";
-    assert!(closed_round_counts(&status_section(missing)).is_empty());
+    assert!(readme_order_problems(&good).is_empty());
+    // PUB-2. Each negative control breaks one rule and must be
+    // caught by that rule alone, so dropping any single rule from
+    // the check fails this test rather than passing on another
+    // rule's problem. The heading swap moves two sections that
+    // carry no table, so the table rule cannot catch it.
+    let only = |text: &str, expected: &str| {
+        let problems = readme_order_problems(text);
+        assert_eq!(problems.len(), 1, "one problem expected, got {problems:?}");
+        assert!(
+            problems[0].starts_with(expected),
+            "expected {expected:?}, got {problems:?}"
+        );
+    };
+    let swapped = good
+        .replace("## Related tools", "## Tmp")
+        .replace("## Documentation", "## Related tools")
+        .replace("## Tmp", "## Documentation");
+    only(&swapped, "the first headings are");
+    let no_output = good.replace("```console", "```text");
+    only(&no_output, "Try it carries no captured run of the binary");
+    let no_table = good.replace("| a | b |", "a b");
+    only(&no_table, "Scope carries no table");
+    let late_lede = good.replace(&format!("{DESCRIPTION}\n\n"), "").replace(
+        "## Documentation\n",
+        &format!("## Documentation\n\n{DESCRIPTION}\n"),
+    );
+    only(
+        &late_lede,
+        "the mechanism sentence is not the first paragraph",
+    );
+    let ledger = format!("{good}\n## Status\n\nClosed rounds 9 of 100.\n");
+    only(&ledger, "the README carries a rounds count");
+    let landed = format!("{good}\n## Status\n\nRound 9 landed in PR 21.\n");
+    only(&landed, "the README carries a round ledger");
 }
 
-/// The text of the Status section, from its heading to the
-/// next heading of the same level or the end of the text. A
-/// text with no Status heading yields an empty section.
-fn status_section(text: &str) -> String {
-    let mut in_section = false;
-    let mut section = String::new();
-    for line in text.lines() {
-        if line.starts_with("## ") {
-            if line == "## Status" {
-                in_section = true;
-                continue;
-            }
-            if in_section {
-                break;
-            }
-        }
-        if in_section {
-            section.push_str(line);
-            section.push('\n');
-        }
+/// Every way the text departs from the README first screen
+/// order. An empty list is a README in order.
+fn readme_order_problems(text: &str) -> Vec<String> {
+    let mut problems = Vec::new();
+    let paragraphs: Vec<&str> = text
+        .split("\n\n")
+        .map(str::trim)
+        .filter(|block| !block.is_empty())
+        .collect();
+    if paragraphs.get(1).copied() != Some(DESCRIPTION) {
+        problems.push("the mechanism sentence is not the first paragraph".to_string());
     }
-    section
-}
-
-/// Every match of the pinned form, a closed rounds count whose
-/// number is not followed by another digit.
-fn closed_round_counts(text: &str) -> Vec<String> {
-    let mut found = Vec::new();
-    let marker = "Closed rounds ";
-    let mut search = text;
-    while let Some(at) = search.find(marker) {
-        let after = &search[at + marker.len()..];
-        let digits: String = after.chars().take_while(|c| c.is_ascii_digit()).collect();
-        let rest = &after[digits.len()..];
-        if !digits.is_empty() && rest.starts_with(" of 100") {
-            let tail = &rest[" of 100".len()..];
-            if !tail.starts_with(|c: char| c.is_ascii_digit()) {
-                found.push(digits);
-            }
-        }
-        search = &search[at + marker.len()..];
+    let headings: Vec<&str> = text
+        .lines()
+        .filter(|line| line.starts_with("## "))
+        .collect();
+    if headings.len() < README_ORDER.len() || headings[..README_ORDER.len()] != README_ORDER {
+        problems.push(format!("the first headings are {:?}", headings));
     }
-    found
+    let try_it = text
+        .split("## Try it")
+        .nth(1)
+        .and_then(|rest| rest.split("\n## ").next())
+        .unwrap_or("");
+    if !try_it.contains("```console\n$ ./target/debug/westering ") {
+        problems.push("Try it carries no captured run of the binary".to_string());
+    }
+    let scope = text
+        .split("## Scope")
+        .nth(1)
+        .and_then(|rest| rest.split("\n## ").next())
+        .unwrap_or("");
+    if !scope.contains("\n| ") {
+        problems.push("Scope carries no table".to_string());
+    }
+    if text.contains("Closed rounds ") {
+        problems.push("the README carries a rounds count".to_string());
+    }
+    let landed = text.split("Round ").skip(1).any(|rest| {
+        let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
+        !digits.is_empty() && rest[digits.len()..].starts_with(" landed in PR")
+    });
+    if landed {
+        problems.push("the README carries a round ledger".to_string());
+    }
+    problems
 }
 
 #[test]
@@ -222,7 +258,7 @@ fn the_standing_boundary_statements_name_arvin() {
     );
     let agents = std::fs::read_to_string(root().join("AGENTS.md")).unwrap();
     assert!(
-        agents.contains("Arvin, owned by another chat, is the last rung"),
+        agents.contains("Arvin, a separate tool, is the last rung"),
         "the annex boundary statement must name arvin"
     );
     let readme = std::fs::read_to_string(root().join("README.md")).unwrap();
@@ -235,24 +271,23 @@ fn the_standing_boundary_statements_name_arvin() {
         contract.contains("belongs to arvin alone"),
         "the PR-45 boundary statement must name arvin"
     );
+    // The kill rung owner's former working name is assembled
+    // from pieces so this pin does not itself carry it. No
+    // surface carries it, the contract's amendment record
+    // included.
+    let former = concat!("dead", "man");
     for (name, text) in [
         ("README.md", &readme),
         ("ROADMAP.md", &roadmap),
         ("src/ladder.rs", &ladder),
         ("AGENTS.md", &agents),
+        ("CONTRACT.md", &contract),
     ] {
         assert!(
-            !text.to_lowercase().contains("deadman"),
-            "{name} must not name the kill rung's owner deadman"
+            !text.to_lowercase().contains(former),
+            "{name} must not name the kill rung's owner by its former working name"
         );
     }
-    let section = contract
-        .find("## Round 7 obligations")
-        .expect("the Round 7 section exists");
-    assert!(
-        !contract[..section].to_lowercase().contains("deadman"),
-        "deadman may stand only inside the Round 7 amendment record"
-    );
 }
 
 const DESCRIPTION: &str = "An offline policy lab for a graded stall rescue ladder. It reads recorded traces of agent work, detects looping and fixation stalls, and replays scripted scenarios against the ladder, recording which rung clears the stall.";
@@ -282,5 +317,214 @@ fn sha256_matches_a_known_vector() {
     assert_eq!(
         sha256_hex(b""),
         "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    );
+}
+
+/// The link targets of a markdown text, read from inline links
+/// and from reference definitions. An inline target starts after
+/// any spaces that follow the opening parenthesis and runs to the
+/// next space or closing parenthesis, so a title after the target
+/// is set aside. A reference definition with nothing after its
+/// label takes its target from the next line. Angle brackets around
+/// a target are dropped.
+fn link_targets(text: &str) -> Vec<String> {
+    let clean = |raw: &str| {
+        raw.trim_start_matches('<')
+            .trim_end_matches('>')
+            .to_string()
+    };
+    let mut found = Vec::new();
+    for piece in text.split("](").skip(1) {
+        let target: String = piece
+            .trim_start()
+            .chars()
+            .take_while(|ch| *ch != ')' && !ch.is_whitespace())
+            .collect();
+        found.push(clean(&target));
+    }
+    let lines: Vec<&str> = text.lines().collect();
+    for (index, line) in lines.iter().enumerate() {
+        let line = line.trim_start();
+        if let Some(rest) = line.strip_prefix('[')
+            && let Some(close) = rest.find("]:")
+            && !rest[..close].contains(']')
+        {
+            let after = rest[close + 2..].trim();
+            let target = if after.is_empty() {
+                lines.get(index + 1).map(|next| next.trim()).unwrap_or("")
+            } else {
+                after
+            };
+            found.push(clean(target.split_whitespace().next().unwrap_or("")));
+        }
+    }
+    found
+}
+
+/// The link targets in a markdown text that leave the docs
+/// directory, for a page that stands depth directories below it.
+/// A target that starts with a URI scheme, letters then a colon,
+/// stays, as does one that starts with a hash,
+/// a root relative target leaves, and a relative target leaves
+/// when its parent steps climb past the docs directory.
+fn starts_with_scheme(target: &str) -> bool {
+    let Some((scheme, _)) = target.split_once(':') else {
+        return false;
+    };
+    let mut chars = scheme.chars();
+    chars
+        .next()
+        .is_some_and(|first| first.is_ascii_alphabetic())
+        && chars.all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '+' | '-' | '.'))
+}
+
+fn links_leaving_the_directory(text: &str, depth: usize) -> Vec<String> {
+    let mut found = Vec::new();
+    for target in link_targets(text) {
+        if target.is_empty() || target.starts_with('#') || starts_with_scheme(&target) {
+            continue;
+        }
+        if target.starts_with('/') {
+            found.push(target);
+            continue;
+        }
+        let path = target.split(['#', '?']).next().unwrap_or("");
+        let mut level = depth as i64;
+        for segment in path.split('/') {
+            match segment {
+                ".." => level -= 1,
+                "" | "." => {}
+                _ => level += 1,
+            }
+            if level < 0 {
+                found.push(target.clone());
+                break;
+            }
+        }
+    }
+    found
+}
+
+/// Every markdown page under a directory, at any depth, with the
+/// number of directories it stands below that directory.
+fn markdown_pages(dir: &std::path::Path, depth: usize) -> Vec<(std::path::PathBuf, usize)> {
+    let mut pages = Vec::new();
+    let mut entries: Vec<_> = std::fs::read_dir(dir)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .collect();
+    entries.sort();
+    for path in entries {
+        if path.is_dir() {
+            pages.extend(markdown_pages(&path, depth + 1));
+        } else if path.extension().is_some_and(|suffix| suffix == "md") {
+            pages.push((path, depth));
+        }
+    }
+    pages
+}
+
+#[test]
+fn the_page_walk_reaches_nested_pages_with_their_depth() {
+    // PUB-4 covers pages at any depth, so the walk the link test
+    // uses is shown reaching a nested page and counting its depth,
+    // and passing over a file that is not markdown.
+    let dir = temp_dir("page-walk");
+    std::fs::create_dir_all(dir.join("nested/deeper")).unwrap();
+    std::fs::write(dir.join("top.md"), "").unwrap();
+    std::fs::write(dir.join("nested/page.md"), "").unwrap();
+    std::fs::write(dir.join("nested/deeper/leaf.md"), "").unwrap();
+    std::fs::write(dir.join("nested/notes.txt"), "").unwrap();
+    let found: Vec<(String, usize)> = markdown_pages(&dir, 0)
+        .into_iter()
+        .map(|(path, depth)| {
+            let relative = path.strip_prefix(&dir).unwrap();
+            let parts: Vec<String> = relative
+                .components()
+                .map(|part| part.as_os_str().to_string_lossy().into_owned())
+                .collect();
+            (parts.join("/"), depth)
+        })
+        .collect();
+    assert_eq!(
+        found,
+        vec![
+            ("nested/deeper/leaf.md".to_string(), 2),
+            ("nested/page.md".to_string(), 1),
+            ("top.md".to_string(), 0),
+        ]
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn docs_pages_link_outside_docs_by_absolute_url() {
+    // PUB-4. The handbook includes the docs pages, so a relative
+    // link that leaves docs resolves on GitHub but breaks in the
+    // book. Such a link must be an absolute GitHub URL.
+    let docs = root().join("docs");
+    let mut offenders = Vec::new();
+    for (path, depth) in markdown_pages(&docs, 0) {
+        let text = std::fs::read_to_string(&path).unwrap();
+        for target in links_leaving_the_directory(&text, depth) {
+            offenders.push(format!(
+                "{} links to {}",
+                path.strip_prefix(&docs).unwrap().display(),
+                target
+            ));
+        }
+    }
+    assert!(offenders.is_empty(), "{offenders:?}");
+    // The scan must be able to fail, so each form that leaves the
+    // directory is shown caught on its own, and each form that
+    // stays is shown passed.
+    assert_eq!(
+        links_leaving_the_directory("See [x](../CONTRIBUTING.md) and [y](cli.md).", 0),
+        vec!["../CONTRIBUTING.md".to_string()]
+    );
+    assert_eq!(
+        links_leaving_the_directory("See [x](/CONTRIBUTING.md).", 0),
+        vec!["/CONTRIBUTING.md".to_string()]
+    );
+    assert_eq!(
+        links_leaving_the_directory("See [x]( ../CONTRIBUTING.md).", 0),
+        vec!["../CONTRIBUTING.md".to_string()]
+    );
+    assert_eq!(
+        links_leaving_the_directory("See [x][ref].\n\n[ref]:\n  ../CONTRIBUTING.md\n", 0),
+        vec!["../CONTRIBUTING.md".to_string()]
+    );
+    assert_eq!(
+        links_leaving_the_directory("See [x](../README.md?u=https://example.com).", 0),
+        vec!["../README.md?u=https://example.com".to_string()]
+    );
+    assert!(links_leaving_the_directory("Mail [x](mailto:a@example.com).", 0).is_empty());
+    assert_eq!(
+        links_leaving_the_directory("See [x][ref].\n\n[ref]: ../CONTRIBUTING.md\n", 0),
+        vec!["../CONTRIBUTING.md".to_string()]
+    );
+    assert_eq!(
+        links_leaving_the_directory("See [x](../../CONTRIBUTING.md).", 1),
+        vec!["../../CONTRIBUTING.md".to_string()]
+    );
+    assert_eq!(
+        links_leaving_the_directory("See [x](../cli.md \"the cli page\").", 0),
+        vec!["../cli.md".to_string()]
+    );
+    assert!(links_leaving_the_directory("See [x](../cli.md).", 1).is_empty());
+    assert!(links_leaving_the_directory("See [x](cli.md#exit-codes).", 0).is_empty());
+    assert!(
+        links_leaving_the_directory(
+            "[z](https://github.com/david-engelmann/westering/blob/main/README.md)",
+            0
+        )
+        .is_empty()
+    );
+    assert!(
+        links_leaving_the_directory(
+            "[ref]: https://github.com/david-engelmann/westering/blob/main/README.md\n",
+            0
+        )
+        .is_empty()
     );
 }
