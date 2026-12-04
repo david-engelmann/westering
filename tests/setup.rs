@@ -321,10 +321,12 @@ fn sha256_matches_a_known_vector() {
 }
 
 /// The link targets of a markdown text, read from inline links
-/// and from reference definitions. An inline target runs from the
-/// opening parenthesis to the first space or closing parenthesis,
-/// so a title after the target is set aside, and angle brackets
-/// around a target are dropped.
+/// and from reference definitions. An inline target starts after
+/// any spaces that follow the opening parenthesis and runs to the
+/// next space or closing parenthesis, so a title after the target
+/// is set aside. A reference definition with nothing after its
+/// label takes its target from the next line. Angle brackets around
+/// a target are dropped.
 fn link_targets(text: &str) -> Vec<String> {
     let clean = |raw: &str| {
         raw.trim_start_matches('<')
@@ -334,19 +336,26 @@ fn link_targets(text: &str) -> Vec<String> {
     let mut found = Vec::new();
     for piece in text.split("](").skip(1) {
         let target: String = piece
+            .trim_start()
             .chars()
             .take_while(|ch| *ch != ')' && !ch.is_whitespace())
             .collect();
         found.push(clean(&target));
     }
-    for line in text.lines() {
+    let lines: Vec<&str> = text.lines().collect();
+    for (index, line) in lines.iter().enumerate() {
         let line = line.trim_start();
         if let Some(rest) = line.strip_prefix('[')
             && let Some(close) = rest.find("]:")
             && !rest[..close].contains(']')
         {
-            let target = rest[close + 2..].split_whitespace().next().unwrap_or("");
-            found.push(clean(target));
+            let after = rest[close + 2..].trim();
+            let target = if after.is_empty() {
+                lines.get(index + 1).map(|next| next.trim()).unwrap_or("")
+            } else {
+                after
+            };
+            found.push(clean(target.split_whitespace().next().unwrap_or("")));
         }
     }
     found
@@ -354,16 +363,25 @@ fn link_targets(text: &str) -> Vec<String> {
 
 /// The link targets in a markdown text that leave the docs
 /// directory, for a page that stands depth directories below it.
-/// A target with a scheme or one that starts with a hash stays,
+/// A target that starts with a URI scheme, letters then a colon,
+/// stays, as does one that starts with a hash,
 /// a root relative target leaves, and a relative target leaves
 /// when its parent steps climb past the docs directory.
+fn starts_with_scheme(target: &str) -> bool {
+    let Some((scheme, _)) = target.split_once(':') else {
+        return false;
+    };
+    let mut chars = scheme.chars();
+    chars
+        .next()
+        .is_some_and(|first| first.is_ascii_alphabetic())
+        && chars.all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '+' | '-' | '.'))
+}
+
 fn links_leaving_the_directory(text: &str, depth: usize) -> Vec<String> {
     let mut found = Vec::new();
     for target in link_targets(text) {
-        if target.is_empty() || target.starts_with('#') || target.contains("://") {
-            continue;
-        }
-        if target.starts_with("mailto:") {
+        if target.is_empty() || target.starts_with('#') || starts_with_scheme(&target) {
             continue;
         }
         if target.starts_with('/') {
@@ -468,6 +486,19 @@ fn docs_pages_link_outside_docs_by_absolute_url() {
         links_leaving_the_directory("See [x](/CONTRIBUTING.md).", 0),
         vec!["/CONTRIBUTING.md".to_string()]
     );
+    assert_eq!(
+        links_leaving_the_directory("See [x]( ../CONTRIBUTING.md).", 0),
+        vec!["../CONTRIBUTING.md".to_string()]
+    );
+    assert_eq!(
+        links_leaving_the_directory("See [x][ref].\n\n[ref]:\n  ../CONTRIBUTING.md\n", 0),
+        vec!["../CONTRIBUTING.md".to_string()]
+    );
+    assert_eq!(
+        links_leaving_the_directory("See [x](../README.md?u=https://example.com).", 0),
+        vec!["../README.md?u=https://example.com".to_string()]
+    );
+    assert!(links_leaving_the_directory("Mail [x](mailto:a@example.com).", 0).is_empty());
     assert_eq!(
         links_leaving_the_directory("See [x][ref].\n\n[ref]: ../CONTRIBUTING.md\n", 0),
         vec!["../CONTRIBUTING.md".to_string()]

@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
 """Rerun every console block in the docs and compare the output.
 
-A console block is a fence of three or more backticks or three or
-more tildes tagged console, closed by the first later fence of the
-same character that is at least as long. Each line that
+A fence is a line of three or more backticks or three or more
+tildes, indented by at most three spaces, and it closes at the first
+later fence of the same character that is at least as long and
+carries nothing after it. A console block is a fenced block whose
+info string begins with the word console, and its lines lose the
+indentation of the opening fence. Lines inside any other fenced
+block are never commands, so a console fence shown inside an example
+block does not run. Line endings are read as LF. Each line that
 starts with a dollar sign and a space is a command, and the lines
 after it, up to the next command or the end of the block, are the
 text the command printed, standard output and standard error
@@ -12,10 +17,10 @@ with target/debug first on PATH so a bare westering is the binary
 built from this tree. The script exits 1 when any command prints
 text that differs from its block, and 0 when every block matches.
 
-Before it checks the docs, the script proves on a planted
-mismatch in each fence character that it can fail, so a broken
-comparison cannot pass the gate, and that a shorter fence inside a
-block does not close it. The blocks name
+Before it checks the docs, the script proves on planted blocks that
+it catches a mismatch in each fence form it reads and that it reads
+fence lengths, fence characters, nesting and line endings as stated, so a broken
+comparison cannot pass the gate. The blocks name
 ./target/debug/westering, so the script asks Cargo for its target
 directory and refuses to check anything when Cargo builds elsewhere.
 Build the binary first with cargo build.
@@ -35,27 +40,40 @@ FILES = ["README.md", "examples/README.md"] + sorted(
     for name in names
     if name.endswith(".md")
 )
-OPENING = re.compile(r"^(`{3,}|~{3,})console[ \t]*$")
+FENCE = re.compile(r"^( {0,3})(`{3,}|~{3,})(.*)$")
 
 
 def blocks(text):
-    """Each console block of the text, with the line it opens on."""
+    """Each console block of the text, with the line it opens on.
+
+    Every fenced block is scanned so that its lines are skipped, and
+    only a block whose info string begins with console is returned.
+    """
     found = []
-    lines = text.split("\n")
+    lines = text.replace("\r\n", "\n").split("\n")
     i = 0
     while i < len(lines):
-        opening = OPENING.match(lines[i])
+        opening = FENCE.match(lines[i])
         if not opening:
             i += 1
             continue
-        fence = opening.group(1)
-        closing = re.compile("^" + re.escape(fence[0]) + "{" + str(len(fence)) + r",}[ \t]*$")
+        indent, fence, info = opening.groups()
+        if fence[0] == "`" and "`" in info:
+            i += 1
+            continue
+        closing = re.compile(
+            r"^ {0,3}" + re.escape(fence[0]) + "{" + str(len(fence)) + r",}[ \t]*$"
+        )
         body = []
         j = i + 1
         while j < len(lines) and not closing.match(lines[j]):
-            body.append(lines[j])
+            line = lines[j]
+            strip = min(len(indent), len(line) - len(line.lstrip(" ")))
+            body.append(line[strip:])
             j += 1
-        found.append((i + 1, "\n".join(body) + "\n"))
+        words = info.split()
+        if words and words[0] == "console":
+            found.append((i + 1, "\n".join(body) + "\n"))
         i = j + 1
     return found
 
@@ -132,18 +150,40 @@ def main():
         return 2
     env = dict(os.environ)
     env["PATH"] = os.path.dirname(binary) + os.pathsep + env.get("PATH", "")
+    # Each planted block prints real and claims planted, so each one
+    # the reader finds is a mismatch. The four forms must each be found.
     planted = (
         "```console\n$ printf 'real'\nplanted\n```\n"
-        "~~~~console\n$ printf 'real'\n~~~\nplanted\n~~~~\n"
+        "~~~console\n$ printf 'real'\nplanted\n~~~\n"
+        "  ```console\n  $ printf 'real'\n  planted\n  ```\n"
+        "``` console title\n$ printf 'real'\nplanted\n```\n"
     )
-    if len(mismatches(planted, "planted", env)) != 2:
+    if len(mismatches(planted, "planted", env)) != 4:
         print("error: the comparison passed a planted mismatch")
         return 2
-    # A shorter fence inside a block is block text, not its end, so
-    # this block matches only when the closing rule reads lengths.
-    nested = "~~~~console\n$ printf 'real\\n~~~'\nreal\n~~~\n~~~~\n"
-    if mismatches(nested, "nested", env):
-        print("error: a shorter fence closed a console block")
+    # Blocks that match only when a shorter fence and a fence of the
+    # other character stay inside the block as its text.
+    inside = (
+        "~~~~console\n$ printf 'real\\n~~~'\nreal\n~~~\n~~~~\n"
+        "```console\n$ printf 'real\\n~~~'\nreal\n~~~\n```\n"
+    )
+    if mismatches(inside, "inside", env):
+        print("error: a shorter fence or a fence of the other character closed a block")
+        return 2
+    # A block written with CRLF line endings matches only when the
+    # endings are read as LF, since its closing fence ends in CR.
+    crlf = "```console\r\n$ echo real\r\nreal\r\n```\r\n"
+    if mismatches(crlf, "crlf", env):
+        print("error: a block with CRLF line endings did not read as LF")
+        return 2
+    # A run of two backticks opens no block, and a console fence
+    # shown inside another fenced block never runs.
+    inert = (
+        "``console\n$ printf 'real'\nplanted\n``\n"
+        "````markdown\n```console\n$ printf 'real'\nplanted\n```\n````\n"
+    )
+    if mismatches(inert, "inert", env):
+        print("error: a block that is not a console block ran")
         return 2
     total = 0
     failures = []

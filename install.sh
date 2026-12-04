@@ -7,7 +7,7 @@ set -eu
 
 REPO="david-engelmann/westering"
 BIN="westering"
-INSTALL_DIR="${WESTERING_INSTALL_DIR:-$HOME/.local/bin}"
+INSTALL_DIR="${WESTERING_INSTALL_DIR:-}"
 VERSION="${WESTERING_VERSION:-latest}"
 TARGET_OVERRIDE=""
 
@@ -59,6 +59,14 @@ while [ "$#" -gt 0 ]; do
       ;;
   esac
 done
+
+if [ -z "$INSTALL_DIR" ]; then
+  if [ -z "${HOME:-}" ]; then
+    echo "error HOME is not set, pass --to DIR to choose where to install" >&2
+    exit 2
+  fi
+  INSTALL_DIR="$HOME/.local/bin"
+fi
 
 detect_target() {
   if [ -n "$TARGET_OVERRIDE" ]; then

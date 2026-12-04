@@ -1,8 +1,10 @@
 //! PUB-7. The installer, run against stand ins for curl and uname
 //! so no test reaches the network. The curl stand in serves each
 //! release file from a local directory by the last segment of the
-//! URL it is asked for and records every URL in a log, and the
-//! uname stand in answers the system and machine the test names.
+//! URL it is asked for and records every URL in a log. It refuses a
+//! call that lacks any flag PUB-7 requires, and it answers a missing
+//! file the way curl -f does. The uname stand in answers the system
+//! and machine the test names.
 #![cfg(unix)]
 
 mod common;
@@ -19,18 +21,39 @@ const REPO_URL: &str = "https://github.com/david-engelmann/westering";
 const CURL: &str = "#!/bin/sh
 out=''
 url=''
+proto=''
+tls=''
+shorts=''
 while [ \"$#\" -gt 0 ]; do
   case \"$1\" in
     -o) out=\"$2\"; shift 2 ;;
+    --proto) proto=\"$2\"; shift 2 ;;
+    --tlsv1.2) tls=yes; shift ;;
     https://*) url=\"$1\"; shift ;;
+    --*) shift ;;
+    -*) shorts=\"$shorts${1#-}\"; shift ;;
     *) shift ;;
   esac
 done
+missing=''
+[ \"$proto\" = '=https' ] || missing=\"$missing --proto=https\"
+[ \"$tls\" = yes ] || missing=\"$missing --tlsv1.2\"
+for flag in f L s S; do
+  case \"$shorts\" in
+    *\"$flag\"*) ;;
+    *) missing=\"$missing -$flag\" ;;
+  esac
+done
+if [ -n \"$missing\" ]; then
+  echo \"stand in curl: missing$missing\" >&2
+  exit 98
+fi
 printf '%s\\n' \"$url\" >> \"$FAKE_LOG\"
 name=\"${url##*/}\"
 if [ -f \"$FAKE_RELEASE/$name\" ]; then
   cp \"$FAKE_RELEASE/$name\" \"$out\"
 else
+  echo 'curl: (22) The requested URL returned error: 404' >&2
   exit 22
 fi
 ";
@@ -42,8 +65,15 @@ case \"$1\" in
 esac
 ";
 
-/// A binary that answers --help with status 0.
-const RUNS: &str = "#!/bin/sh\necho stand in westering\n";
+/// A binary that answers status 0 to --help alone and status 2 to
+/// anything else, as the real binary does with no arguments.
+const RUNS: &str = "#!/bin/sh
+if [ \"$#\" -eq 1 ] && [ \"$1\" = --help ]; then
+  echo stand in westering
+  exit 0
+fi
+exit 2
+";
 
 /// A binary that cannot run, standing in for one built for
 /// another machine.
@@ -123,6 +153,17 @@ impl Sandbox {
     }
 
     fn run(&self, os: &str, arch: &str, args: &[&str], extra_env: &[(&str, &str)]) -> Run {
+        self.run_with_home(os, arch, args, extra_env, true)
+    }
+
+    fn run_with_home(
+        &self,
+        os: &str,
+        arch: &str,
+        args: &[&str],
+        extra_env: &[(&str, &str)],
+        with_home: bool,
+    ) -> Run {
         let log = self.dir.join("fetched.log");
         std::fs::write(&log, "").unwrap();
         let path = format!(
@@ -136,12 +177,14 @@ impl Sandbox {
             .current_dir(&self.dir)
             .env_clear()
             .env("PATH", &path)
-            .env("HOME", self.home())
             .env("TMPDIR", &self.dir)
             .env("FAKE_LOG", &log)
             .env("FAKE_RELEASE", self.release())
             .env("FAKE_OS", os)
             .env("FAKE_ARCH", arch);
+        if with_home {
+            command.env("HOME", self.home());
+        }
         for (name, value) in extra_env {
             command.env(name, value);
         }
@@ -513,7 +556,8 @@ fn refusals_exit_with_their_own_status() {
     );
     assert!(run.fetched.is_empty(), "{:?}", run.fetched);
 
-    // A release with no archive for the target exits 4.
+    // A release with no archive for the target exits 4, and the
+    // installer's own line follows the line curl prints.
     let run = sandbox.run(
         "Darwin",
         "arm64",
@@ -521,13 +565,160 @@ fn refusals_exit_with_their_own_status() {
         &[],
     );
     assert_eq!(run.code, 4);
-    assert!(
-        run.stderr.ends_with(
-            "error no archive westering-v0.1.0-aarch64-apple-darwin.tar.gz in release v0.1.0, \
-             see https://github.com/david-engelmann/westering/releases\n"
-        ),
-        "{}",
-        run.stderr
+    assert_eq!(
+        run.stderr,
+        "curl: (22) The requested URL returned error: 404\n\
+         error no archive westering-v0.1.0-aarch64-apple-darwin.tar.gz in release v0.1.0, \
+         see https://github.com/david-engelmann/westering/releases\n"
     );
     assert!(!sandbox.dir.join("dest").exists());
+}
+
+#[test]
+fn to_wins_over_the_install_dir_variable() {
+    // PUB-7d.
+    let sandbox = Sandbox::new("install-precedence");
+    let archive = sandbox.publish("v0.1.0", "aarch64-apple-darwin", RUNS);
+    sandbox.sums_for(&[&archive]);
+    let to = sandbox.dir.join("flag");
+    let variable = sandbox.dir.join("variable");
+    let run = sandbox.run(
+        "Darwin",
+        "arm64",
+        &["--version", "v0.1.0", "--to", &to.display().to_string()],
+        &[("WESTERING_INSTALL_DIR", &variable.display().to_string())],
+    );
+    assert_eq!(run.code, 0, "{}", run.stderr);
+    assert!(to.join("westering").exists());
+    assert!(!variable.exists());
+}
+
+#[test]
+fn an_unset_home_needs_to_and_is_refused_without_it() {
+    // PUB-7d. With HOME unset, --to still installs, and with neither
+    // the installer refuses before any download.
+    let sandbox = Sandbox::new("install-no-home");
+    let archive = sandbox.publish("v0.1.0", "aarch64-apple-darwin", RUNS);
+    sandbox.sums_for(&[&archive]);
+    let to = sandbox.dir.join("dest");
+    let to_text = to.display().to_string();
+    let run = sandbox.run_with_home(
+        "Darwin",
+        "arm64",
+        &["--version", "v0.1.0", "--to", &to_text],
+        &[],
+        false,
+    );
+    assert_eq!(run.code, 0, "{}", run.stderr);
+    assert!(to.join("westering").exists());
+    let run = sandbox.run_with_home("Darwin", "arm64", &["--version", "v0.1.0"], &[], false);
+    assert_eq!(run.code, 2);
+    assert_eq!(
+        run.stderr,
+        "error HOME is not set, pass --to DIR to choose where to install\n"
+    );
+    assert!(run.fetched.is_empty(), "{:?}", run.fetched);
+}
+
+#[test]
+fn the_version_comes_from_the_flag_then_the_variable_then_latest() {
+    // PUB-7a. The variable names the version when the flag does not,
+    // the flag wins over the variable, and latest from either source
+    // reads the tag from the release record.
+    let sandbox = Sandbox::new("install-version-sources");
+    std::fs::write(
+        sandbox.release().join("latest"),
+        "{\"tag_name\": \"v0.2.0\"}\n",
+    )
+    .unwrap();
+    let old = sandbox.publish("v0.1.0", "x86_64-unknown-linux-musl", RUNS);
+    let new = sandbox.publish("v0.2.0", "x86_64-unknown-linux-musl", RUNS);
+    sandbox.sums_for(&[&old, &new]);
+    let to = sandbox.dir.join("dest").display().to_string();
+    let api = "https://api.github.com/repos/david-engelmann/westering/releases/latest".to_string();
+
+    let run = sandbox.run(
+        "Linux",
+        "x86_64",
+        &["--to", &to],
+        &[("WESTERING_VERSION", "0.1.0")],
+    );
+    assert_eq!(run.code, 0, "{}", run.stderr);
+    assert_eq!(run.fetched[0], download("v0.1.0", &old));
+
+    let run = sandbox.run(
+        "Linux",
+        "x86_64",
+        &["--version", "0.1.0", "--to", &to],
+        &[("WESTERING_VERSION", "0.2.0")],
+    );
+    assert_eq!(run.code, 0, "{}", run.stderr);
+    assert_eq!(run.fetched[0], download("v0.1.0", &old));
+
+    let run = sandbox.run(
+        "Linux",
+        "x86_64",
+        &["--version", "latest", "--to", &to],
+        &[],
+    );
+    assert_eq!(run.code, 0, "{}", run.stderr);
+    assert_eq!(run.fetched[..2], [api.clone(), download("v0.2.0", &new)]);
+
+    let run = sandbox.run(
+        "Linux",
+        "x86_64",
+        &["--to", &to],
+        &[("WESTERING_VERSION", "latest")],
+    );
+    assert_eq!(run.code, 0, "{}", run.stderr);
+    assert_eq!(run.fetched[..2], [api, download("v0.2.0", &new)]);
+}
+
+#[test]
+fn the_stand_ins_refuse_what_the_real_tools_would_refuse() {
+    // The pins above lean on two stand ins, so each is shown here
+    // refusing what PUB-7 says the installer must never rely on. The
+    // curl stand in refuses a call without one of the required flags,
+    // and the binary stand in answers status 2 to anything but --help.
+    let sandbox = Sandbox::new("install-stand-ins");
+    std::fs::write(sandbox.release().join("file"), "body").unwrap();
+    let log = sandbox.dir.join("fetched.log");
+    let call = |flags: &[&str]| {
+        let out = sandbox.dir.join("out");
+        std::fs::remove_file(&out).ok();
+        let output = Command::new(sandbox.dir.join("bin/curl"))
+            .args(flags)
+            .arg("https://example.invalid/file")
+            .arg("-o")
+            .arg(&out)
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .env("FAKE_LOG", &log)
+            .env("FAKE_RELEASE", sandbox.release())
+            .output()
+            .unwrap();
+        (output.status.code(), out.exists())
+    };
+    assert_eq!(
+        call(&["--proto", "=https", "--tlsv1.2", "-fsSL"]),
+        (Some(0), true)
+    );
+    for dropped in [
+        &["--tlsv1.2", "-fsSL"][..],
+        &["--proto", "=http", "--tlsv1.2", "-fsSL"][..],
+        &["--proto", "=https", "-fsSL"][..],
+        &["--proto", "=https", "--tlsv1.2", "-sSL"][..],
+        &["--proto", "=https", "--tlsv1.2", "-fsS"][..],
+        &["--proto", "=https", "--tlsv1.2", "-fSL"][..],
+        &["--proto", "=https", "--tlsv1.2", "-fsL"][..],
+    ] {
+        assert_eq!(call(dropped), (Some(98), false), "{dropped:?}");
+    }
+    let binary = sandbox.dir.join("probe");
+    write_executable(&binary, RUNS);
+    let status = |args: &[&str]| Command::new(&binary).args(args).status().unwrap().code();
+    assert_eq!(status(&["--help"]), Some(0));
+    assert_eq!(status(&[]), Some(2));
+    assert_eq!(status(&["--version"]), Some(2));
+    assert_eq!(status(&["--help", "extra"]), Some(2));
 }
