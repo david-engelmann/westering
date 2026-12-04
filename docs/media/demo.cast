@@ -1,0 +1,10 @@
+{"version":3,"term":{"cols":100,"rows":30},"timestamp":1796425138,"command":"sh scripts/media/demo.sh","env":{"SHELL":"/bin/sh"}}
+[0.010, "o", "$ westering detect --trace examples/looping_trace.json\r\n"]
+[1.379, "o", "{\r\n  \"detections\": [\r\n    {\r\n      \"detail\": \"call pattern of length 1 repeated 4 times with no progress\",\r\n      \"evidence_span\": {\r\n        \"end_step\": 4,\r\n        \"start_step\": 1\r\n      },\r\n      \"pattern\": [\r\n        \"grep(pattern=config, path=src)\"\r\n      ],\r\n      \"shape\": \"looping\",\r\n      \"trace_id\": \"trace-loop-001\"\r\n    }\r\n  ],\r\n  \"trace_id\": \"trace-loop-001\"\r\n}\r\n"]
+[2.015, "o", "$ westering detect --trace examples/fixation_trace.json | grep -E \"\\\"(detail|shape)\\\"\"\r\n"]
+[1.016, "o", "      \"detail\": \"tool grep made 4 of 4 calls with no progress while read, edit, test, finish went unused\",\r\n      \"shape\": \"tool_fixation\",\r\n"]
+[2.021, "o", "$ westering detect --trace examples/logs/claude_code_session.jsonl --format auto | grep -E \"\\\"(detail|shape)\\\"\"\r\n"]
+[1.030, "o", "      \"detail\": \"tool Grep made 4 of 4 calls with no progress while Glob, Read went unused\",\r\n      \"shape\": \"tool_fixation\",\r\n"]
+[2.018, "o", "$ westering intervene --scenario loop-needs-subtask | grep -E \"\\\"(at_step|rung|cleared_by|outcome)\\\"\"\r\n"]
+[1.017, "o", "  \"cleared_by\": \"smaller_subtask\",\r\n      \"at_step\": 2,\r\n      \"rung\": \"nudge\"\r\n      \"at_step\": 5,\r\n      \"rung\": \"sharper_prompt\"\r\n      \"at_step\": 8,\r\n      \"rung\": \"smaller_subtask\"\r\n  \"outcome\": \"cleared\",\r\n"]
+[2.014, "x", "0"]
