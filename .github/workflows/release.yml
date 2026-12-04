@@ -94,14 +94,26 @@ jobs:
           fi
           cargo build --release --locked --target "$MATRIX_TARGET" --bin westering
       - name: Check the Windows binary needs no C runtime DLL
-        if: contains(matrix.target, 'windows')
+        if: contains(matrix.target, 'windows-msvc')
         shell: bash
         env:
           MATRIX_TARGET: ${{ matrix.target }}
         run: |
           set -euo pipefail
-          if grep -aqi "vcruntime140.dll" "target/${MATRIX_TARGET}/release/westering.exe"; then
-            echo "westering.exe still imports VCRUNTIME140.dll" >&2
+          EXE="target/${MATRIX_TARGET}/release/westering.exe"
+          # Fail closed. A missing binary fails here, and grep exits 2
+          # when it cannot read the file, which fails below as well.
+          if [[ ! -f "$EXE" ]]; then
+            echo "error: $EXE is missing" >&2
+            exit 1
+          fi
+          # A dynamically linked binary names VCRUNTIME140.dll for the
+          # Visual C++ runtime and api-ms-win-crt DLLs for the Universal
+          # C runtime in its import table. A static build names neither.
+          STATUS=0
+          grep -aqiE "vcruntime140\.dll|api-ms-win-crt-" "$EXE" || STATUS=$?
+          if [[ "$STATUS" -ne 1 ]]; then
+            echo "error: westering.exe imports a C runtime DLL or cannot be read, grep status $STATUS" >&2
             exit 1
           fi
       - name: Check the Linux binary is static
