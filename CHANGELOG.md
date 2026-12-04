@@ -20,9 +20,11 @@ All notable changes to westering are listed here. The format follows Keep a Chan
   - `py_repr_str`, `py_str`, `py_path_display`, `parse_with_depth`, and `MAX_DEPTH` in pyjson, `severity_request` and `recovery_request` in judgment, `MAX_STEPS` in sandbox, and the six detector threshold constants in detect are no longer public.
   - The crate root also re-exports `detect_from`, `LoadTraceError`, `RunSessionError`, `FixtureLoadError`, and `JudgmentSource`.
 - `Value::set` returns whether it set the entry, and a value that is not an object is left unchanged where it panicked before. Integer text that is not digits after an optional minus sign now equals no float under the internal value equality, where it could overflow before.
+- The eight workflow actions that ran on Node 20, directly or inside a composite action, move to releases that run on Node 24. Every action is pinned to a commit with its version beside it. Dependabot sends each ecosystem's version updates as one pull request and its security updates as another. A rerun of the publish job now replaces generated release notes, hand edits included, where it used to add a second set.
 
 ### Added
 
+- A manual dispatch of the release workflow runs a dry run job that downloads every archive the way the publish job does, with the download's digest check, writes SHA256SUMS, checks that it lists the five archives, and checks that `sha256sum -c` reads it.
 - Windows support. The crate builds and its suite passes on Windows, CI runs the suite there, and the release workflow builds a Windows zip, which a dry run of that workflow has built and checked. A path that is not valid Unicode shows with one escape per stray byte on Unix, as before, and one escape per unpaired surrogate on Windows. Usage lines name the binary westering on every platform, including a Windows build or a renamed copy. The Windows release binary links the C runtime statically, so it needs no Visual C++ redistributable, and the release workflow refuses a binary that imports a C runtime DLL.
 - An Agent Skill at skills/westering/SKILL.md and a README section on using westering from an AI agent.
 - Documentation pages under docs/, install, command line reference with exit codes, bring your own trace, terminal demo, and FAQ, plus an mdBook handbook under book/ built from the same pages.
