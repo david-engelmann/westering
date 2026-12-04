@@ -22,7 +22,9 @@ This puts `westering` in the cargo bin directory, usually `~/.cargo/bin`.
 
 ## Prebuilt binaries
 
-No release has been published yet. When one is, each release will carry archives for macOS on Apple silicon and Intel, Linux on x86_64 and aarch64, and Windows on x86_64, with a `SHA256SUMS` file beside them. The `install.sh` script at the repository root downloads the archive for the current machine, checks it against `SHA256SUMS`, and installs the binary. `cargo binstall westering` will read the same archives.
+Westering builds on macOS and Linux. It does not build on Windows yet, because two path and file name routines use Unix only APIs.
+
+No release has been published yet. When one is, each release will carry archives for macOS on Apple silicon and Intel and Linux on x86_64 and aarch64, with a `SHA256SUMS` file beside them. The `install.sh` script at the repository root downloads the archive for the current machine, checks it against `SHA256SUMS`, and installs the binary. `cargo binstall westering` will read the same archives.
 
 ## Check the install
 

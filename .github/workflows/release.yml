@@ -38,10 +38,6 @@ jobs:
             os: macos-latest
             archive: tar.gz
             cross: false
-          - target: x86_64-pc-windows-msvc
-            os: windows-latest
-            archive: zip
-            cross: false
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
@@ -57,7 +53,7 @@ jobs:
           MATRIX_TARGET: ${{ matrix.target }}
         run: cargo build --release --locked --target "$MATRIX_TARGET" --bin westering
       - name: Smoke check binary (Unix)
-        if: runner.os != 'Windows' && !matrix.cross
+        if: '!matrix.cross'
         shell: bash
         env:
           MATRIX_TARGET: ${{ matrix.target }}
@@ -65,14 +61,6 @@ jobs:
           set -euo pipefail
           BIN="target/${MATRIX_TARGET}/release/westering"
           "$BIN" detect --trace examples/looping_trace.json | diff -u examples/looping_detections.json -
-      - name: Smoke check binary (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        env:
-          MATRIX_TARGET: ${{ matrix.target }}
-        run: |
-          $bin = "target/$env:MATRIX_TARGET/release/westering.exe"
-          $out = & $bin detect --trace examples/looping_trace.json; if ($LASTEXITCODE -ne 0) { exit 1 }; if (-not ($out -join "`n").Contains('"shape": "looping"')) { exit 1 }; exit 0
       - name: Package archive (Unix)
         if: matrix.archive == 'tar.gz'
         shell: bash
@@ -98,29 +86,6 @@ jobs:
           cp README.md LICENSE CHANGELOG.md "dist/${STEM}/"
           tar -C dist -czf "dist/${STEM}.tar.gz" "${STEM}"
           rm -rf "dist/${STEM}"
-      - name: Package archive (Windows)
-        if: matrix.archive == 'zip'
-        shell: pwsh
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          REF_NAME: ${{ github.ref_name }}
-          INPUT_TAG: ${{ inputs.tag }}
-          MATRIX_TARGET: ${{ matrix.target }}
-        run: |
-          $tag = "$env:REF_NAME"
-          if ("$env:EVENT_NAME" -eq "workflow_dispatch") {
-            $tag = "$env:INPUT_TAG"
-          }
-          if ($tag -notmatch '^[0-9A-Za-z._-]+$') {
-            Write-Error "error invalid release tag label $tag"
-            exit 1
-          }
-          $stem = "westering-$tag-$env:MATRIX_TARGET"
-          New-Item -ItemType Directory -Force -Path "dist/$stem" | Out-Null
-          Copy-Item "target/$env:MATRIX_TARGET/release/westering.exe" "dist/$stem/westering.exe"
-          Copy-Item README.md, LICENSE, CHANGELOG.md "dist/$stem/"
-          Compress-Archive -Path "dist/$stem" -DestinationPath "dist/$stem.zip" -Force
-          Remove-Item -Recurse -Force "dist/$stem"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-${{ matrix.target }}
