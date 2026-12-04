@@ -65,7 +65,47 @@ $ ./target/debug/westering detect --trace examples/looping_trace.json
 - [Judgment fixtures](docs/judgment-fixtures.md), how recorded answers enter a session
 - [Examples](examples/README.md), the committed traces, the six scenario records, and the script that checks them
 - [FAQ](docs/faq.md)
+- [Agent Skill](skills/westering/SKILL.md), for running westering from an AI agent
 - [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md)
+
+## Use with an AI agent
+
+[skills/westering/SKILL.md](skills/westering/SKILL.md) is an Agent Skill, a plain Markdown file with `name` and `description` frontmatter. It teaches an agent to write its own recent tool calls as a trace, run `westering detect` on it, read the detections, and run `westering intervene` on the six scripted scenarios.
+
+Install the binary and the skill from a clone. The second `cp` target is the personal skills folder Claude Code reads. Other clients that read Agent Skills take the same folder in their own skills directory.
+
+```sh
+git clone https://github.com/david-engelmann/westering.git
+cd westering
+cargo install --path . --locked
+mkdir -p ~/.claude/skills
+cp -R skills/westering ~/.claude/skills/
+```
+
+What was tested. The steps above were run from a fresh clone with the skill copied into a temporary skills folder instead of a real one, and every command in SKILL.md was run with the installed binary and printed the output the skill shows. The skill has not yet been loaded and exercised inside an AI client.
+
+The installed binary prints this for the committed looping example, run from the clone.
+
+```console
+$ westering detect --trace examples/looping_trace.json
+{
+  "detections": [
+    {
+      "detail": "call pattern of length 1 repeated 4 times with no progress",
+      "evidence_span": {
+        "end_step": 4,
+        "start_step": 1
+      },
+      "pattern": [
+        "grep(pattern=config, path=src)"
+      ],
+      "shape": "looping",
+      "trace_id": "trace-loop-001"
+    }
+  ],
+  "trace_id": "trace-loop-001"
+}
+```
 
 ## Install
 
