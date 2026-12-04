@@ -5,14 +5,17 @@
 //!
 //! `generate <shape> <events> <path>` writes one synthetic trace.
 //!
-//! `measure [--bin PATH] [--sizes LIST] [--shapes LIST] [--runs N]
+//! `measure [--bin PATH]... [--sizes LIST] [--shapes LIST] [--runs N]
 //! [--cap SECONDS] [--dir PATH] [--keep]` writes every trace in turn,
-//! runs the binary over it, and prints one Markdown table row per
-//! trace with the best wall time of the runs, the peak resident
-//! memory of one more run, the detection count, and a checksum of
-//! the output bytes, so two binaries can be compared byte for byte
-//! at every size. A run past the cap is stopped and the larger sizes
-//! of its shape are skipped.
+//! runs each binary over it, and prints one Markdown table row per
+//! trace with the detection count, the best wall time of the runs and
+//! the peak resident memory of one more run for each binary, and a
+//! checksum of the output bytes, or the word differs with every
+//! checksum when the binaries disagree. Given more than one binary,
+//! the binaries take turns on every run, so a load that comes and
+//! goes on a shared machine falls on all of them alike. A run past
+//! the cap is stopped and the larger sizes of its shape are skipped
+//! for that binary.
 //!
 //! Build the release binary first, then run this example with
 //! `cargo run --release --example perf -- measure`.
@@ -26,7 +29,7 @@ use std::time::{Duration, Instant};
 use shapes::{SHAPES, trace_json};
 
 struct Options {
-    bin: PathBuf,
+    bins: Vec<PathBuf>,
     sizes: Vec<usize>,
     shapes: Vec<String>,
     runs: usize,
@@ -37,7 +40,7 @@ struct Options {
 
 fn usage() -> ! {
     eprintln!(
-        "usage: perf generate <shape> <events> <path>\n       perf measure [--bin PATH] [--sizes LIST] [--shapes LIST] [--runs N] [--cap SECONDS] [--dir PATH] [--keep]\nshapes: {}",
+        "usage: perf generate <shape> <events> <path>\n       perf measure [--bin PATH]... [--sizes LIST] [--shapes LIST] [--runs N] [--cap SECONDS] [--dir PATH] [--keep]\nshapes: {}",
         SHAPES.join(", ")
     );
     std::process::exit(2);
@@ -51,7 +54,7 @@ fn parse_list<T: std::str::FromStr>(text: &str) -> Vec<T> {
 
 fn parse_options(args: &[String]) -> Options {
     let mut options = Options {
-        bin: PathBuf::from("target/release/westering"),
+        bins: Vec::new(),
         sizes: vec![1_000, 10_000, 100_000, 1_000_000],
         shapes: SHAPES.iter().map(|name| name.to_string()).collect(),
         runs: 3,
@@ -69,7 +72,7 @@ fn parse_options(args: &[String]) -> Options {
         }
         let value = args.get(at + 1).unwrap_or_else(|| usage());
         match flag {
-            "--bin" => options.bin = PathBuf::from(value),
+            "--bin" => options.bins.push(PathBuf::from(value)),
             "--sizes" => options.sizes = parse_list(value),
             "--shapes" => options.shapes = parse_list(value),
             "--runs" => options.runs = value.parse().unwrap_or_else(|_| usage()),
@@ -86,6 +89,9 @@ fn parse_options(args: &[String]) -> Options {
     }
     if options.runs == 0 {
         usage();
+    }
+    if options.bins.is_empty() {
+        options.bins.push(PathBuf::from("target/release/westering"));
     }
     options
 }
@@ -194,71 +200,115 @@ fn peak_rss_mib(bin: &Path, trace: &Path) -> Option<f64> {
 }
 
 fn measure(options: &Options) {
-    assert!(
-        options.bin.is_file(),
-        "{} is missing, build it with cargo build --release",
-        options.bin.display()
-    );
+    for bin in &options.bins {
+        assert!(
+            bin.is_file(),
+            "{} is missing, build it with cargo build --release",
+            bin.display()
+        );
+    }
     std::fs::create_dir_all(&options.dir).expect("measurement directory is created");
     print_machine();
+    for (number, bin) in options.bins.iter().enumerate() {
+        println!("binary {}: {}", number + 1, bin.display());
+    }
     println!(
-        "binary: {}, best of {} runs, cap {} s",
-        options.bin.display(),
+        "best of {} runs, the binaries taking turns on each run, cap {} s",
         options.runs,
         options.cap.as_secs()
     );
     println!();
-    println!(
-        "| Shape | Events | Trace MiB | Detections | Best seconds | Peak RSS MiB | Output checksum |"
-    );
-    println!("| --- | ---: | ---: | ---: | ---: | ---: | --- |");
+    let count = options.bins.len();
+    let mut header = "| Shape | Events | Trace MiB | Detections |".to_string();
+    let mut rule = "| --- | ---: | ---: | ---: |".to_string();
+    for number in 1..=count {
+        header.push_str(&format!(" Best s {number} |"));
+        rule.push_str(" ---: |");
+    }
+    for number in 1..=count {
+        header.push_str(&format!(" Peak RSS MiB {number} |"));
+        rule.push_str(" ---: |");
+    }
+    header.push_str(" Output checksum |");
+    rule.push_str(" --- |");
+    println!("{header}");
+    println!("{rule}");
     for name in &options.shapes {
-        let mut capped = false;
+        let mut capped = vec![false; count];
         for &events in &options.sizes {
-            if capped {
-                println!("| {name} | {events} | | | skipped | | |");
+            if capped.iter().all(|held| *held) {
+                println!("| {name} | {events} | | | every binary skipped |");
                 continue;
             }
             let text = trace_json(name, events).expect("shape is known");
             let trace = options.dir.join(format!("{name}-{events}.json"));
-            let out = options.dir.join(format!("{name}-{events}.out.json"));
             std::fs::write(&trace, &text).expect("trace is written");
             let size = text.len() as f64 / (1024.0 * 1024.0);
             drop(text);
-            let mut best: Option<Duration> = None;
+            let outs: Vec<PathBuf> = (1..=count)
+                .map(|number| {
+                    options
+                        .dir
+                        .join(format!("{name}-{events}.out{number}.json"))
+                })
+                .collect();
+            let was_capped = capped.clone();
+            let mut best: Vec<Option<Duration>> = vec![None; count];
             for _ in 0..options.runs {
-                match timed_run(&options.bin, &trace, &out, options.cap) {
-                    Some(elapsed) => {
-                        best = Some(best.map_or(elapsed, |held| held.min(elapsed)));
+                for k in 0..count {
+                    if capped[k] {
+                        continue;
                     }
-                    None => {
-                        capped = true;
-                        break;
+                    match timed_run(&options.bins[k], &trace, &outs[k], options.cap) {
+                        Some(elapsed) => {
+                            best[k] = Some(best[k].map_or(elapsed, |held| held.min(elapsed)));
+                        }
+                        None => capped[k] = true,
                     }
                 }
             }
-            if capped {
-                println!(
-                    "| {name} | {events} | {size:.1} | | over {} | | |",
-                    options.cap.as_secs()
-                );
-            } else {
-                let bytes = std::fs::read(&out).expect("output is read");
-                let detections = String::from_utf8_lossy(&bytes)
-                    .matches("\"shape\": ")
-                    .count();
-                let rss = peak_rss_mib(&options.bin, &trace)
+            let mut detections = String::new();
+            let mut sums: Vec<String> = Vec::new();
+            let mut seconds = String::new();
+            let mut rss = String::new();
+            for k in 0..count {
+                if capped[k] {
+                    let mark = if was_capped[k] {
+                        "skipped".to_string()
+                    } else {
+                        format!("over {}", options.cap.as_secs())
+                    };
+                    seconds.push_str(&format!(" {mark} |"));
+                    rss.push_str(" |");
+                    continue;
+                }
+                let bytes = std::fs::read(&outs[k]).expect("output is read");
+                if detections.is_empty() {
+                    detections = String::from_utf8_lossy(&bytes)
+                        .matches("\"shape\": ")
+                        .count()
+                        .to_string();
+                }
+                sums.push(checksum(&bytes));
+                let held = best[k].expect("every run finished").as_secs_f64();
+                seconds.push_str(&format!(" {held:.4} |"));
+                let peak = peak_rss_mib(&options.bins[k], &trace)
                     .map(|mib| format!("{mib:.1}"))
                     .unwrap_or_else(|| "n/a".to_string());
-                let seconds = best.expect("one run finished").as_secs_f64();
-                println!(
-                    "| {name} | {events} | {size:.1} | {detections} | {seconds:.4} | {rss} | {} |",
-                    checksum(&bytes)
-                );
+                rss.push_str(&format!(" {peak} |"));
             }
+            sums.dedup();
+            let agreed = match sums.len() {
+                0 => String::new(),
+                1 => sums[0].clone(),
+                _ => format!("differs, {}", sums.join(" ")),
+            };
+            println!("| {name} | {events} | {size:.1} | {detections} |{seconds}{rss} {agreed} |");
             if !options.keep {
                 let _ = std::fs::remove_file(&trace);
-                let _ = std::fs::remove_file(&out);
+                for out in &outs {
+                    let _ = std::fs::remove_file(out);
+                }
             }
         }
     }
