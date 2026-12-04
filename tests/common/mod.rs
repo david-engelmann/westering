@@ -204,3 +204,75 @@ pub fn job_lines<'a>(workflow: &'a str, job: &str) -> Vec<&'a str> {
         .chain(lines.take_while(|line| !is_job_line(line)))
         .collect()
 }
+
+/// A string as JSON text, quoted and escaped, so a path holding a
+/// backslash, as every Windows path does, can stand inside a JSON
+/// document a test writes by hand.
+pub fn quoted(text: &str) -> String {
+    westering::json::to_compact_string(&westering::json::Value::Str(text.to_string()))
+}
+
+/// The one error line a write to a pipe with no reader answers
+/// with. The line is the error prefix, the stream name, and the
+/// operating system's own text for the failed write, so the text
+/// after the stream name is the platform's. Unix reports a
+/// broken pipe. Windows reports the pipe closing, error 232, in
+/// the system's display language, so the Windows line takes its
+/// text from the system message for that error rather than from
+/// an English literal.
+#[cfg(unix)]
+pub fn closed_stdout_line() -> String {
+    "error: stdout: Broken pipe (os error 32)\n".to_string()
+}
+#[cfg(windows)]
+pub fn closed_stdout_line() -> String {
+    format!(
+        "error: stdout: {}\n",
+        std::io::Error::from_raw_os_error(232)
+    )
+}
+
+/// Run the binary with the arguments and the standard input given,
+/// its standard output on a pipe whose read end is closed before the
+/// child starts, and answer its exit status and standard error.
+///
+/// On macOS the standard library opens a pipe and marks its two ends
+/// close on exec in a second call, so a child that another test
+/// thread spawns between the two calls inherits the read end and
+/// holds it open while it runs, and a write in that window succeeds.
+/// Such a run ends at status 0 with nothing on standard error, an
+/// answer the race gives and not the binary, so the helper runs
+/// again, at most eight times in all. A binary that ignores the
+/// failed write answers status 0 every time, so the helper still
+/// hands that answer back.
+pub fn run_with_a_closed_stdout(args: &[&str], stdin: &[u8]) -> (i32, String) {
+    use std::io::Write;
+    use std::process::Stdio;
+    let mut last = (0, String::new());
+    for _ in 0..8 {
+        let (reader, writer) = std::io::pipe().expect("pipe opens");
+        drop(reader);
+        let mut child = Command::new(env!("CARGO_BIN_EXE_westering"))
+            .args(args)
+            .current_dir(root())
+            .stdin(Stdio::piped())
+            .stdout(Stdio::from(writer))
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("binary runs");
+        let mut input = child.stdin.take().expect("stdin is piped");
+        // The binary may stop reading after its failed write, so a
+        // write here may meet a closed pipe and is allowed to fail.
+        let _ = input.write_all(stdin);
+        drop(input);
+        let output = child.wait_with_output().expect("binary exits");
+        last = (
+            output.status.code().unwrap_or(-1),
+            String::from_utf8(output.stderr).expect("stderr is UTF-8"),
+        );
+        if last != (0, String::new()) {
+            break;
+        }
+    }
+    last
+}

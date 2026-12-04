@@ -1,11 +1,11 @@
 ---
 name: westering
-description: Check a recorded trace of your own tool calls for looping or tool fixation stalls with the westering command line tool, and run its six scripted rescue scenarios to see which ladder rung clears a stall. Use when you suspect you are repeating the same calls without progress, or when asked to analyse an agent trace for stalls.
+description: Check your own session log, or a recorded trace of your tool calls, for looping or tool fixation stalls with the westering command line tool, and run its six scripted rescue scenarios to see which ladder rung clears a stall. Use when you suspect you are repeating the same calls without progress, or when asked to analyse an agent trace for stalls.
 ---
 
 # westering
 
-westering is an offline command line tool. `westering detect` reads a JSON trace of tool calls and reports looping and tool fixation stalls. `westering intervene` runs one of six scripted sandbox scenarios through a graded rescue ladder (nudge, sharper prompt, smaller subtask, fork). It reads only the files you hand it, makes no network calls, and calls no model.
+westering is an offline command line tool. `westering detect` reads a JSON trace of tool calls, or an OpenAI or Anthropic tool call log, and reports looping and tool fixation stalls. `westering import` prints the trace a log reads as. `westering intervene` runs one of six scripted sandbox scenarios through a graded rescue ladder (nudge, sharper prompt, smaller subtask, fork). It reads only the files you hand it, makes no network calls, and calls no model.
 
 ## Requirements
 
@@ -16,6 +16,22 @@ westering --help
 ```
 
 If it is missing, build it from a clone of https://github.com/david-engelmann/westering with `cargo install --path . --locked` (Rust 1.88 or newer). westering builds on Linux, macOS, and Windows.
+
+## Check your own session log for a stall
+
+If your session is already written as a tool call log, a Claude Code transcript, a Codex session file, or saved OpenAI or Anthropic API messages, run detect on the file and let it pick the format.
+
+```sh
+westering detect --trace session.jsonl --format auto
+```
+
+A log records no progress flag, so westering derives one from the recorded results. Under both rules a call whose result is marked as an error, or that has no result in the log, makes no progress. Otherwise, under the default rule, `--progress tool-result`, a call makes progress when its result differs from every earlier result of the same tool, and under `--progress call-result` it makes progress unless an earlier call with the same call text returned the same result. To see the trace westering built from the log, with the call text and the progress flag of each step, run import.
+
+```sh
+westering import --trace session.jsonl
+```
+
+The output of detect reads as step 3 below describes.
 
 ## Check your own trace for a stall
 
@@ -97,9 +113,13 @@ The output is one JSON session record. Read `interventions` for each rung tried,
 westering intervene --scenario loop-needs-subtask | grep -E '"(at_step|rung|cleared_by|outcome)"'
 ```
 
+## Use the MCP server
+
+`westering mcp` serves detect and intervene as tools over the Model Context Protocol on standard input and output. With the server configured in your client, call the `detect` tool with `path` and `format` set to `auto` to check a log, or with `trace` holding a trace inline.
+
 ## Exit codes
 
 - 0 means the document was printed.
-- 2 means a refusal, such as an unreadable or malformed trace, an unknown scenario, or a bad flag. The first line on standard error starts with `error: ` and names the problem, for example `error: event progress is not a boolean`. Fix the named field and run again.
+- 2 means a refusal, such as an unreadable or malformed trace or log, an unknown scenario, or a bad flag. The first line on standard error starts with `error: ` and names the problem, for example `error: event progress is not a boolean`. Fix the named field and run again.
 - 1 means an internal failure, such as a document nested too deeply.
 - 120 means standard output could not be written.

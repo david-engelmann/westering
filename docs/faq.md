@@ -10,7 +10,7 @@ Not yet. `intervene` takes only the six committed scenario names. The [ladder pa
 
 ## Where does the progress flag come from?
 
-You set it. Each event in a trace carries a `progress` boolean, and the detectors only look inside runs of calls that made no progress. Westering does not decide progress for you.
+In a native trace you set it. Each event carries a `progress` boolean, and the detectors only look inside runs of calls that made no progress. A tool call log records no progress, so when detect reads one it derives the flag from the recorded results under the rule `--progress` names, as the [importing agent logs](import.md) page describes.
 
 ## Why does the ladder stop at fork?
 

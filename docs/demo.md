@@ -40,6 +40,9 @@ $ sh examples/check.sh
 examples/looping_trace.json matches examples/looping_detections.json
 examples/fixation_trace.json matches examples/fixation_detections.json
 examples/bring_your_own_trace.json matches examples/bring_your_own_detections.json
+examples/logs/openai_chat.json matches examples/logs/openai_chat_detections.json
+examples/logs/codex_session.jsonl matches examples/logs/codex_session_detections.json
+examples/logs/claude_code_session.jsonl matches examples/logs/claude_code_session_detections.json
 scenario fixation-clears-on-nudge matches examples/scenarios/fixation-clears-on-nudge.json
 scenario loop-clears-on-nudge matches examples/scenarios/loop-clears-on-nudge.json
 scenario loop-needs-fork matches examples/scenarios/loop-needs-fork.json

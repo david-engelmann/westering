@@ -5,13 +5,15 @@ These pages explain how westering reads a trace, what its detectors catch, how t
 | Page | What it covers |
 | --- | --- |
 | [Install](install.md) | Building from source, cargo install, and the prebuilt archives a release will carry |
-| [Command line reference](cli.md) | Both subcommands, their flags, and the exit codes 0, 1, 2 and 120 |
+| [Command line reference](cli.md) | The four subcommands, their flags, the version flag, and the exit codes 0, 1, 2 and 120 |
+| [MCP server](mcp.md) | Serving detect and intervene as tools to an MCP client, with a client configuration |
+| [Importing agent logs](import.md) | Reading OpenAI and Anthropic tool call logs with detect and import, the formats, and the progress rules |
 | [Bring your own trace](bring-your-own-trace.md) | Writing a trace by hand and running the detectors over it |
 | [Trace format](trace-format.md) | The JSON shape of a recorded trace and the refusals for a malformed one |
 | [Detectors](detectors.md) | Stall windows and the rules behind the looping and tool fixation detections |
 | [Ladder and scenarios](ladder.md) | The four rungs, their fixed order, and the six scripted sandbox scenarios |
 | [Judgment fixtures](judgment-fixtures.md) | The severity and recovery points and how recorded answers are played back |
 | [Performance](performance.md) | How detect scales to a million events, the measured numbers, and the bounds behind them |
-| [Examples](https://github.com/david-engelmann/westering/blob/main/examples/README.md) | The committed example traces, the six scenario records, and the script that checks them |
+| [Examples](https://github.com/david-engelmann/westering/blob/main/examples/README.md) | The committed example traces and logs, the six scenario records, and the script that checks them |
 | [Terminal demo](demo.md) | A captured session from a fresh build |
 | [FAQ](faq.md) | Common questions about scope, input, and output |

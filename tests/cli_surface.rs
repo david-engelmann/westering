@@ -68,6 +68,18 @@
 //! changed, and no case changed sides, so the counts below stand.
 //! The harness reads both forms under CORPUS-1 and CORPUS-2 and
 //! runs the cases on several threads under CORPUS-6.
+//!
+//! Command line wiring regeneration. The root gained the import,
+//! mcp and version lines and detect gained its format and progress
+//! flags, so 1360 clap cases were re-recorded under CLI-11 and
+//! CLI-13 against a base binary built from main at 279ab52, which
+//! reproduces every committed case, and the binary of this branch.
+//! By stream and kind, 264 streams took the new root help, 21 the
+//! new detect help and 1072 the new detect usage line, and three
+//! cases took the one difference CLI-13 names for each. 3133 cases
+//! stand unchanged, no oracle case changed, no case changed its
+//! exit code, its final files or its side, and no case was added
+//! or removed, so the counts below stand.
 
 mod common;
 

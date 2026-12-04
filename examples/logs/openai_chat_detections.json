@@ -1,0 +1,17 @@
+{
+  "detections": [
+    {
+      "detail": "call pattern of length 1 repeated 4 times with no progress",
+      "evidence_span": {
+        "end_step": 5,
+        "start_step": 2
+      },
+      "pattern": [
+        "search_files(path=\"src\", query=\"retry_limit\")"
+      ],
+      "shape": "looping",
+      "trace_id": "openai_chat"
+    }
+  ],
+  "trace_id": "openai_chat"
+}

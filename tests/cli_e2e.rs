@@ -2,28 +2,10 @@
 
 mod common;
 
-use common::{root, run_cli_at_root, temp_dir, text_of};
+use common::{
+    closed_stdout_line, root, run_cli_at_root, run_with_a_closed_stdout, temp_dir, text_of,
+};
 use westering::pyjson;
-
-/// Run the binary with standard output on a pipe whose read
-/// end is closed before the child starts, so the child's
-/// first write to standard output meets a broken pipe with
-/// no timing window in the result.
-fn run_with_a_closed_stdout(args: &[&str]) -> (i32, String) {
-    let (reader, writer) = std::io::pipe().expect("pipe opens");
-    drop(reader);
-    let output = std::process::Command::new(env!("CARGO_BIN_EXE_westering"))
-        .args(args)
-        .current_dir(root())
-        .stdout(std::process::Stdio::from(writer))
-        .stderr(std::process::Stdio::piped())
-        .output()
-        .expect("binary runs");
-    (
-        output.status.code().unwrap_or(-1),
-        String::from_utf8(output.stderr).expect("stderr is UTF-8"),
-    )
-}
 
 #[test]
 fn help_on_a_closed_stdout_answers_120_with_the_error_line() {
@@ -37,30 +19,10 @@ fn help_on_a_closed_stdout_answers_120_with_the_error_line() {
         &["detect", "--help"][..],
         &["intervene", "--help"][..],
     ] {
-        let (code, stderr) = run_with_a_closed_stdout(args);
+        let (code, stderr) = run_with_a_closed_stdout(args, b"");
         assert_eq!(code, 120, "args {:?}", args);
         assert_eq!(stderr, closed_stdout_line(), "args {:?}", args);
     }
-}
-
-/// The one error line a write to a pipe with no reader answers
-/// with. The line is the error prefix, the stream name, and the
-/// operating system's own text for the failed write, so the text
-/// after the stream name is the platform's. Unix reports a
-/// broken pipe. Windows reports the pipe closing, error 232, in
-/// the system's display language, so the Windows line takes its
-/// text from the system message for that error rather than from
-/// an English literal.
-#[cfg(unix)]
-fn closed_stdout_line() -> String {
-    "error: stdout: Broken pipe (os error 32)\n".to_string()
-}
-#[cfg(windows)]
-fn closed_stdout_line() -> String {
-    format!(
-        "error: stdout: {}\n",
-        std::io::Error::from_raw_os_error(232)
-    )
 }
 
 #[test]

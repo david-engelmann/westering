@@ -5,6 +5,9 @@
 //!
 //! - [`trace`] reads a recorded trace file and refuses a malformed
 //!   one with one error line.
+//! - [`import`] reads an OpenAI or Anthropic tool call log as a
+//!   trace, deriving the progress of each call from the recorded
+//!   results.
 //! - [`detect`](mod@detect) finds looping and tool fixation stalls
 //!   inside the runs of calls that made no progress, each with its
 //!   evidence span.
@@ -81,6 +84,7 @@
 )]
 
 pub mod detect;
+pub mod import;
 pub mod json;
 pub mod judgment;
 pub mod ladder;
