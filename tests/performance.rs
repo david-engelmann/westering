@@ -170,7 +170,7 @@ fn every_shape_yields_the_detections_the_page_names() {
     for (name, total, loops) in DETECTIONS_AT_1000 {
         let text = trace_json(name, 1000).expect("the shape is known");
         let trace = Trace::from_dict(&pyjson::parse(&text).unwrap()).unwrap();
-        let found = westering::detect::detect(&trace, 0);
+        let found = westering::detect::detect(&trace);
         let looping = found
             .iter()
             .filter(|item| item.get("shape") == Some(&Value::Str("looping".to_string())))

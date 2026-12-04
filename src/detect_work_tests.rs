@@ -154,7 +154,7 @@ fn detect_work_stays_under_the_bound_on_both_adversarial_traces() {
         ("share_edge", share_edge(LARGE)),
     ] {
         take_work();
-        let found = detect(&trace, 0);
+        let found = detect_from(&trace, 0);
         let spent = take_work();
         assert!(!found.is_empty(), "{name} yields its looping catches");
         let bound = detect_bound(LARGE, trace.tools_available.len());
@@ -212,7 +212,7 @@ fn detect_work_stays_under_the_bound_on_generated_traces() {
         let available: Vec<&str> = (0..seq.below(7)).map(|_| pool[seq.below(6)]).collect();
         let trace = trace_of(&available, list);
         take_work();
-        let found = detect(&trace, 0);
+        let found = detect_from(&trace, 0);
         let spent = take_work();
         let bound = detect_bound(events, available.len());
         assert!(

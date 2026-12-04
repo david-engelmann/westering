@@ -534,7 +534,7 @@ fn unusual_steps_trace(seq: &mut Xorshift) -> (Trace, i64) {
 }
 
 fn assert_identical(trace: &Trace, from: i64, label: &str) -> Vec<Value> {
-    let new = westering::detect::detect(trace, from);
+    let new = westering::detect::detect_from(trace, from);
     let old = reference::detect(trace, from);
     assert_eq!(new, old, "{label} detections differ");
     let new_text = pyjson::dumps_indent2(&Value::List(new.clone()));
