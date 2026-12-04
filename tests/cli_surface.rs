@@ -58,6 +58,16 @@
 //! families on the way to the fork, and no standing case
 //! changed its expectation or its side, so the total and
 //! oracle counts below move by those eight cases alone.
+//!
+//! Compact corpus slice. Every case carried a files map equal to
+//! the setup files overlaid by its own seeds, and the maps were
+//! dropped under CORPUS-4, which took the corpus file from
+//! 47,930,989 bytes to 2,422,657. Re-expanding every compact case
+//! gave back its pre-change case in 4493 of 4493 cases under
+//! CORPUS-5. No case was added or removed, no expectation
+//! changed, and no case changed sides, so the counts below stand.
+//! The harness reads both forms under CORPUS-1 and CORPUS-2 and
+//! runs the cases on several threads under CORPUS-6.
 
 mod common;
 
