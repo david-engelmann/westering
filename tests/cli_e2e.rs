@@ -39,12 +39,40 @@ fn help_on_a_closed_stdout_answers_120_with_the_error_line() {
     ] {
         let (code, stderr) = run_with_a_closed_stdout(args);
         assert_eq!(code, 120, "args {:?}", args);
-        assert_eq!(
-            stderr, "error: stdout: Broken pipe (os error 32)\n",
-            "args {:?}",
-            args
-        );
+        assert_eq!(stderr, CLOSED_STDOUT_LINE, "args {:?}", args);
     }
+}
+
+/// The one error line a write to a pipe with no reader answers
+/// with. The line is the error prefix, the stream name, and the
+/// operating system's own text for the failed write, so the text
+/// after the stream name is the platform's. Unix reports a
+/// broken pipe, and Windows reports the pipe closing.
+#[cfg(unix)]
+const CLOSED_STDOUT_LINE: &str = "error: stdout: Broken pipe (os error 32)\n";
+#[cfg(windows)]
+const CLOSED_STDOUT_LINE: &str = "error: stdout: The pipe is being closed. (os error 232)\n";
+
+#[cfg(unix)]
+#[test]
+fn a_path_that_is_not_utf8_shows_one_escape_per_stray_byte() {
+    // The display rule of the path readers on Unix, pinned at the
+    // binary. The argument holds one byte that is not valid UTF-8,
+    // and the refusal line shows it as its surrogate escape.
+    use std::os::unix::ffi::OsStrExt;
+    let name = std::ffi::OsStr::from_bytes(b"missing-\xff.json");
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_westering"))
+        .arg("detect")
+        .arg("--trace")
+        .arg(name)
+        .current_dir(root())
+        .output()
+        .expect("binary runs");
+    assert_eq!(output.status.code(), Some(2));
+    assert_eq!(
+        String::from_utf8(output.stderr).expect("stderr is UTF-8"),
+        "error: trace file cannot be read, missing-\\udcff.json\n"
+    );
 }
 
 #[test]

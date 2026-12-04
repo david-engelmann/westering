@@ -102,9 +102,15 @@ fn player_refuses_the_fixture_one_container_past_the_ceiling() {
             "the refusal is the nested too deeply kind, got {}",
             err
         );
-        let joined = dir.join("deep.json");
+        // The refusal joins the fixture name onto the directory
+        // with a forward slash on every platform, the pathlib
+        // join of the reader. On Unix this is the text of
+        // dir.join, which this pin compared against before the
+        // Windows build. On Windows dir.join writes a backslash,
+        // so the pin spells the join it means.
+        let joined = format!("{}/deep.json", dir.display());
         assert!(
-            err.to_string().contains(&joined.display().to_string()),
+            err.to_string().contains(&joined),
             "the refusal names the fixture at its joined path, got {}",
             err
         );
