@@ -1872,10 +1872,6 @@ pub fn decimal_digit_value(ch: char) -> Option<u32> {
 /// handler, so an unpaired surrogate shows as the six characters
 /// `\uXXXX` with four lowercase hex digits, and this rendering
 /// produces the same text.
-// Each slice below stands inside the bytes the UTF-8 error
-// reports on, valid_up_to and error_len, which never pass the end
-// of the bytes they describe. Launch slice PANIC-2.
-#[allow(clippy::indexing_slicing)]
 pub(crate) fn py_path_display(path: &std::path::Path) -> String {
     #[cfg(unix)]
     {
@@ -1896,6 +1892,10 @@ pub(crate) fn py_path_display(path: &std::path::Path) -> String {
 
 /// The display text of a path held as bytes, with one `\udcXX`
 /// escape for each byte that is not part of valid UTF-8.
+// Each slice below stands inside the bytes the UTF-8 error
+// reports on, valid_up_to and error_len, which never pass the end
+// of the bytes they describe. Launch slice PANIC-2.
+#[allow(clippy::indexing_slicing)]
 #[cfg_attr(windows, allow(dead_code))]
 fn display_path_bytes(bytes: &[u8]) -> String {
     let mut out = String::new();
