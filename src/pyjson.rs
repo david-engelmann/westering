@@ -1928,15 +1928,44 @@ pub fn decimal_digit_value(ch: char) -> Option<u32> {
 /// The Python str of a filesystem path, the form the file
 /// readers name a path with in their refusal lines.
 ///
-/// Python holds an argument that is not valid UTF-8 as a string
-/// with one surrogate escape per stray byte, and writes that
-/// string to the error stream with the backslash replacement
-/// error handler, so a stray byte shows as the six characters of
-/// its escape. This rendering walks the same path bytes and
+/// A path that is valid Unicode shows as its own text on every
+/// platform. The two platforms differ only in how a path that is
+/// not valid Unicode shows.
+///
+/// On Unix a path is bytes. Python holds an argument that is not
+/// valid UTF-8 as a string with one surrogate escape per stray
+/// byte, and writes that string to the error stream with the
+/// backslash replacement error handler, so a stray byte shows as
+/// the six characters of its escape, `\udcXX`. This rendering
+/// walks the same path bytes and produces the same text.
+///
+/// On Windows a path is UTF-16 code units. Python holds an
+/// unpaired surrogate as itself and writes it with the same
+/// handler, so an unpaired surrogate shows as the six characters
+/// `\uXXXX` with four lowercase hex digits, and this rendering
 /// produces the same text.
 pub fn py_path_display(path: &std::path::Path) -> String {
-    use std::os::unix::ffi::OsStrExt;
-    let bytes = path.as_os_str().as_bytes();
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStrExt;
+        display_path_bytes(path.as_os_str().as_bytes())
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStrExt;
+        let units: Vec<u16> = path.as_os_str().encode_wide().collect();
+        display_path_wide(&units)
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        display_path_bytes(path.as_os_str().as_encoded_bytes())
+    }
+}
+
+/// The display text of a path held as bytes, with one `\udcXX`
+/// escape for each byte that is not part of valid UTF-8.
+#[cfg_attr(windows, allow(dead_code))]
+fn display_path_bytes(bytes: &[u8]) -> String {
     let mut out = String::new();
     let mut rest = bytes;
     while !rest.is_empty() {
@@ -1959,4 +1988,56 @@ pub fn py_path_display(path: &std::path::Path) -> String {
         }
     }
     out
+}
+
+/// The display text of a path held as UTF-16 code units, with
+/// one `\uXXXX` escape for each unpaired surrogate.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn display_path_wide(units: &[u16]) -> String {
+    char::decode_utf16(units.iter().copied())
+        .map(|item| match item {
+            Ok(ch) => ch.to_string(),
+            Err(error) => format!("\\u{:04x}", error.unpaired_surrogate()),
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod path_display_tests {
+    use super::{display_path_bytes, display_path_wide};
+
+    #[test]
+    fn bytes_show_as_text_with_one_escape_per_stray_byte() {
+        assert_eq!(display_path_bytes(b"fx/a.json"), "fx/a.json");
+        assert_eq!(
+            display_path_bytes("caf\u{e9}.json".as_bytes()),
+            "caf\u{e9}.json"
+        );
+        assert_eq!(display_path_bytes(b"a\xffb.json"), "a\\udcffb.json");
+        // A truncated two byte sequence at the end is one stray
+        // byte, and a lone continuation byte is one more.
+        assert_eq!(display_path_bytes(b"x\xc3"), "x\\udcc3");
+        assert_eq!(display_path_bytes(b"\x80\x80y"), "\\udc80\\udc80y");
+        // The escape is lowercase and always two hex digits.
+        assert_eq!(display_path_bytes(b"\xab"), "\\udcab");
+        assert_eq!(display_path_bytes(b""), "");
+    }
+
+    #[test]
+    fn wide_units_show_as_text_with_one_escape_per_unpaired_surrogate() {
+        let text: Vec<u16> = "fx/a.json".encode_utf16().collect();
+        assert_eq!(display_path_wide(&text), "fx/a.json");
+        // A surrogate pair is one character and shows as itself.
+        let pair: Vec<u16> = "a\u{1f600}b".encode_utf16().collect();
+        assert_eq!(display_path_wide(&pair), "a\u{1f600}b");
+        // A lone high surrogate and a lone low surrogate each
+        // show as their own escape, four lowercase hex digits.
+        assert_eq!(display_path_wide(&[0x61, 0xd800, 0x62]), "a\\ud800b");
+        assert_eq!(display_path_wide(&[0xdc0a]), "\\udc0a");
+        assert_eq!(
+            display_path_wide(&[0xdbff, 0xdbff, 0x2e]),
+            "\\udbff\\udbff."
+        );
+        assert_eq!(display_path_wide(&[]), "");
+    }
 }

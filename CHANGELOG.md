@@ -17,6 +17,7 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 
 ### Added
 
+- Windows support. The crate builds and its suite passes on Windows, CI runs the suite there, and the release workflow builds a Windows zip, which a dry run of that workflow has built and checked. A path that is not valid Unicode shows with one escape per stray byte on Unix, as before, and one escape per unpaired surrogate on Windows. Usage lines name the binary westering on every platform, including a Windows build or a renamed copy. The Windows release binary links the C runtime statically, so it needs no Visual C++ redistributable, and the release workflow refuses a binary that imports a C runtime DLL.
 - An Agent Skill at skills/westering/SKILL.md and a README section on using westering from an AI agent.
 - Documentation pages under docs/, install, command line reference with exit codes, bring your own trace, terminal demo, and FAQ, plus an mdBook handbook under book/ built from the same pages.
 - Session records for all six scripted scenarios under examples/scenarios/, checked by examples/check.sh.

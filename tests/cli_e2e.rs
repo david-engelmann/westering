@@ -39,12 +39,74 @@ fn help_on_a_closed_stdout_answers_120_with_the_error_line() {
     ] {
         let (code, stderr) = run_with_a_closed_stdout(args);
         assert_eq!(code, 120, "args {:?}", args);
-        assert_eq!(
-            stderr, "error: stdout: Broken pipe (os error 32)\n",
-            "args {:?}",
-            args
-        );
+        assert_eq!(stderr, closed_stdout_line(), "args {:?}", args);
     }
+}
+
+/// The one error line a write to a pipe with no reader answers
+/// with. The line is the error prefix, the stream name, and the
+/// operating system's own text for the failed write, so the text
+/// after the stream name is the platform's. Unix reports a
+/// broken pipe. Windows reports the pipe closing, error 232, in
+/// the system's display language, so the Windows line takes its
+/// text from the system message for that error rather than from
+/// an English literal.
+#[cfg(unix)]
+fn closed_stdout_line() -> String {
+    "error: stdout: Broken pipe (os error 32)\n".to_string()
+}
+#[cfg(windows)]
+fn closed_stdout_line() -> String {
+    format!(
+        "error: stdout: {}\n",
+        std::io::Error::from_raw_os_error(232)
+    )
+}
+
+#[test]
+fn the_usage_line_names_westering_whatever_the_file_is_called() {
+    // WIN-8. clap takes the program name from the file unless the
+    // command names it, and a Windows build is a file named
+    // westering.exe. A copy of the binary under another name must
+    // still print westering in its usage line, on every platform.
+    let dir = temp_dir("renamed-binary");
+    let copy = dir.join(format!("renamed{}", std::env::consts::EXE_SUFFIX));
+    std::fs::copy(env!("CARGO_BIN_EXE_westering"), &copy).expect("binary copied");
+    let output = std::process::Command::new(&copy)
+        .arg("detect")
+        .current_dir(root())
+        .output()
+        .expect("binary runs");
+    assert_eq!(output.status.code(), Some(2));
+    assert_eq!(
+        String::from_utf8(output.stderr).expect("stderr is UTF-8"),
+        "error: the following required arguments were not provided:\n  \
+         --trace <TRACE>\n\nUsage: westering detect --trace <TRACE>\n\n\
+         For more information, try '--help'.\n"
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[cfg(unix)]
+#[test]
+fn a_path_that_is_not_utf8_shows_one_escape_per_stray_byte() {
+    // The display rule of the path readers on Unix, pinned at the
+    // binary. The argument holds one byte that is not valid UTF-8,
+    // and the refusal line shows it as its surrogate escape.
+    use std::os::unix::ffi::OsStrExt;
+    let name = std::ffi::OsStr::from_bytes(b"missing-\xff.json");
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_westering"))
+        .arg("detect")
+        .arg("--trace")
+        .arg(name)
+        .current_dir(root())
+        .output()
+        .expect("binary runs");
+    assert_eq!(output.status.code(), Some(2));
+    assert_eq!(
+        String::from_utf8(output.stderr).expect("stderr is UTF-8"),
+        "error: trace file cannot be read, missing-\\udcff.json\n"
+    );
 }
 
 #[test]
