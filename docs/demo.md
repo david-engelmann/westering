@@ -2,6 +2,10 @@
 
 A captured session from a fresh build. Every block is the real output of the command above it.
 
+The recording below is rendered by scripts/media/render.sh from scripts/media/demo.sh, and a test replays each command in it against the built binary.
+
+![A terminal recording of westering finding a loop in a trace, a tool fixation in a trace and in a Claude Code log, and the ladder clearing a stall at the smaller subtask rung](https://raw.githubusercontent.com/david-engelmann/westering/main/docs/media/demo.gif)
+
 ```console
 $ ./target/debug/westering detect --trace examples/looping_trace.json
 {
@@ -20,6 +24,27 @@ $ ./target/debug/westering detect --trace examples/looping_trace.json
     }
   ],
   "trace_id": "trace-loop-001"
+}
+```
+
+```console
+$ ./target/debug/westering detect --trace examples/logs/claude_code_session.jsonl --format auto
+{
+  "detections": [
+    {
+      "detail": "tool Grep made 4 of 4 calls with no progress while Glob, Read went unused",
+      "evidence_span": {
+        "end_step": 6,
+        "start_step": 3
+      },
+      "pattern": [
+        "Grep"
+      ],
+      "shape": "tool_fixation",
+      "trace_id": "claude_code_session"
+    }
+  ],
+  "trace_id": "claude_code_session"
 }
 ```
 

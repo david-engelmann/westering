@@ -25,6 +25,8 @@ A client that reads an `mcpServers` configuration takes this entry.
 
 A relative path in a tool call is read from the directory the client starts the server in.
 
+The third session of [An agent uses the skill](agent-session.md) gives Claude Code this server through `--mcp-config`. The client reports the server as connected with both tools, and the agent calls detect and then intervene.
+
 ## Tools
 
 | Tool | Arguments | Result |

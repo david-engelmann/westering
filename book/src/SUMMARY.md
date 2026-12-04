@@ -13,4 +13,6 @@
 - [Judgment fixtures](judgment-fixtures.md)
 - [Performance](performance.md)
 - [Terminal demo](demo.md)
+- [An agent uses the skill](agent-session.md)
 - [FAQ](faq.md)
+- [Reading the contract](contract.md)

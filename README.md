@@ -2,7 +2,9 @@
 
 An offline policy lab for a graded stall rescue ladder. It reads recorded traces of agent work, detects looping and fixation stalls, and replays scripted scenarios against the ladder, recording which rung clears the stall.
 
-[![CI](https://github.com/david-engelmann/westering/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/westering/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![CI](https://github.com/david-engelmann/westering/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/westering/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/david-engelmann/westering/blob/main/LICENSE)
+
+![A terminal recording of westering finding a loop in a trace, a tool fixation in a trace and in a Claude Code log, and the ladder clearing a stall at the smaller subtask rung](https://raw.githubusercontent.com/david-engelmann/westering/main/docs/media/demo.gif)
 
 ## Try it
 
@@ -78,24 +80,28 @@ $ ./target/debug/westering detect --trace examples/logs/claude_code_session.json
 
 ## Documentation
 
-- [Documentation index](docs/README.md)
-- [Install](docs/install.md), from source, with cargo install, or from a release archive
-- [Command line reference](docs/cli.md), the four subcommands, the version flag and the exit codes
-- [MCP server](docs/mcp.md), detect and intervene as tools for an MCP client
-- [Importing agent logs](docs/import.md), detect and import on OpenAI and Anthropic tool call logs
-- [Bring your own trace](docs/bring-your-own-trace.md), writing a trace by hand and running detect on it
-- [Trace format](docs/trace-format.md), the JSON shape detect reads and its refusals
-- [Detectors](docs/detectors.md), the looping and tool fixation rules
-- [Ladder and scenarios](docs/ladder.md), the four rungs and the six scripted scenarios
-- [Judgment fixtures](docs/judgment-fixtures.md), how recorded answers enter a session
-- [Examples](examples/README.md), the committed traces and logs, the six scenario records, and the script that checks them
-- [FAQ](docs/faq.md)
-- [Agent Skill](skills/westering/SKILL.md), for running westering from an AI agent
-- [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md)
+- [Documentation index](https://github.com/david-engelmann/westering/blob/main/docs/README.md)
+- [Install](https://github.com/david-engelmann/westering/blob/main/docs/install.md), from source, with cargo install, or from a release archive
+- [Command line reference](https://github.com/david-engelmann/westering/blob/main/docs/cli.md), the four subcommands, the version flag and the exit codes
+- [MCP server](https://github.com/david-engelmann/westering/blob/main/docs/mcp.md), detect and intervene as tools for an MCP client
+- [Importing agent logs](https://github.com/david-engelmann/westering/blob/main/docs/import.md), detect and import on OpenAI and Anthropic tool call logs
+- [Bring your own trace](https://github.com/david-engelmann/westering/blob/main/docs/bring-your-own-trace.md), writing a trace by hand and running detect on it
+- [Trace format](https://github.com/david-engelmann/westering/blob/main/docs/trace-format.md), the JSON shape detect reads and its refusals
+- [Detectors](https://github.com/david-engelmann/westering/blob/main/docs/detectors.md), the looping and tool fixation rules
+- [Ladder and scenarios](https://github.com/david-engelmann/westering/blob/main/docs/ladder.md), the four rungs and the six scripted scenarios
+- [Judgment fixtures](https://github.com/david-engelmann/westering/blob/main/docs/judgment-fixtures.md), how recorded answers enter a session
+- [Performance](https://github.com/david-engelmann/westering/blob/main/docs/performance.md), how detect scales to a million events and the measured numbers
+- [Terminal demo](https://github.com/david-engelmann/westering/blob/main/docs/demo.md), a captured session from a fresh build
+- [Examples](https://github.com/david-engelmann/westering/blob/main/examples/README.md), the committed traces and logs, the six scenario records, and the script that checks them
+- [FAQ](https://github.com/david-engelmann/westering/blob/main/docs/faq.md)
+- [Agent Skill](https://github.com/david-engelmann/westering/blob/main/skills/westering/SKILL.md), for running westering from an AI agent
+- [An agent uses the skill](https://github.com/david-engelmann/westering/blob/main/docs/agent-session.md), three Claude Code sessions that use the skill and the MCP server, step by step
+- [Reading the contract](https://github.com/david-engelmann/westering/blob/main/docs/contract.md), how CONTRACT.md, the spec, is ordered
+- [Contributing](https://github.com/david-engelmann/westering/blob/main/CONTRIBUTING.md) and [security policy](https://github.com/david-engelmann/westering/blob/main/SECURITY.md)
 
 ## Use with an AI agent
 
-[skills/westering/SKILL.md](skills/westering/SKILL.md) is an Agent Skill, a plain Markdown file with `name` and `description` frontmatter. It teaches an agent to run `westering detect` on its own session log or on a trace of its recent tool calls, read the detections, run `westering intervene` on the six scripted scenarios, and reach the same tools through `westering mcp`.
+[skills/westering/SKILL.md](https://github.com/david-engelmann/westering/blob/main/skills/westering/SKILL.md) is an Agent Skill, a plain Markdown file with `name` and `description` frontmatter. It teaches an agent to run `westering detect` on its own session log or on a trace of its recent tool calls, read the detections, run `westering intervene` on the six scripted scenarios, and reach the same tools through `westering mcp`.
 
 Install the binary and the skill from a clone. The `cp` target is the personal skills folder Claude Code reads. Other clients that read Agent Skills take the same folder in their own skills directory.
 
@@ -107,7 +113,7 @@ mkdir -p ~/.claude/skills
 cp -R skills/westering ~/.claude/skills/
 ```
 
-What was tested. The steps above were run from a fresh clone with the skill copied into a temporary skills folder instead of a real one, and every command in SKILL.md was run with the installed binary and printed the output the skill shows. The skill has not yet been loaded and exercised inside an AI client.
+What was tested. The steps above were run from a fresh clone with the skill copied into a temporary skills folder instead of a real one, and every command in SKILL.md was run with the installed binary and printed the output the skill shows. The skill was then loaded and used inside Claude Code 2.1.326, in two print mode sessions in a synthetic project, and a third session reached the same tools through `westering mcp`. [An agent uses the skill](https://github.com/david-engelmann/westering/blob/main/docs/agent-session.md) shows the three sessions step by step, each westering command and tool call the agent made with what it returned.
 
 The installed binary prints this for the committed looping example, run from the clone.
 
@@ -260,8 +266,8 @@ Every command reads only the files it is handed. A trace or fixture file that is
 
 ## Status
 
-The detectors, the four rung ladder, and the recorded fixture seam are built and tested, and every run happens against scripted agents in a local sandbox. Nothing here touches a live agent. The kill rung is not built here and never will be, because that rung belongs to arvin. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+The detectors, the four rung ladder, and the recorded fixture seam are built and tested, and every run happens against scripted agents in a local sandbox. Nothing here touches a live agent. The kill rung is not built here and never will be, because that rung belongs to arvin. Changes are listed in [CHANGELOG.md](https://github.com/david-engelmann/westering/blob/main/CHANGELOG.md).
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](https://github.com/david-engelmann/westering/blob/main/LICENSE).

@@ -2,6 +2,8 @@
 
 This contract is the executable spec for westering. Every obligation below is stated so it can fail. The full contract is the first build act of this repo and it extends the stub obligations written here.
 
+A reader new to this file can start with the guide at docs/contract.md, which says how the record is ordered and lists every section in order with the obligations it holds. LAUNCH-1 added this paragraph.
+
 ## Stub obligations
 
 PR-S1. A stall detector names the failure shape it caught, and a run that loops without progress is caught as looping rather than reported as healthy.
