@@ -19,6 +19,7 @@ All notable changes to westering are listed here. The format follows Keep a Chan
   - The JSON layer is the `json` module, with `Value`, `ParseError`, `parse`, `to_compact_string`, and `to_pretty_string`. The `pyjson` module is hidden from the documentation and is internal to the test suite and the binary, with no stability promise.
   - `py_repr_str`, `py_str`, `py_path_display`, `parse_with_depth`, and `MAX_DEPTH` in pyjson, `severity_request` and `recovery_request` in judgment, `MAX_STEPS` in sandbox, and the six detector threshold constants in detect are no longer public.
   - The crate root also re-exports `detect_from`, `LoadTraceError`, `RunSessionError`, `FixtureLoadError`, and `JudgmentSource`.
+- `Value::set` returns whether it set the entry, and a value that is not an object is left unchanged where it panicked before. Integer text that is not digits after an optional minus sign now equals no float under the internal value equality, where it could overflow before.
 
 ### Added
 
@@ -29,6 +30,7 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 - Crate level documentation with a runnable example.
 - A doc comment on every public item, enforced by the missing_docs lint, and crate doc tests that load a trace, detect, run a session, and print JSON.
 - Tests that pin the public surface and use it alone, tests/public_api.rs and tests/api_surface.rs.
+- The panic lints `clippy::unwrap_used`, `clippy::expect_used`, `clippy::panic`, `clippy::indexing_slicing`, and `clippy::unreachable` at the library and binary crate roots, with every site rewritten to a checked form or kept under a narrow allow naming its invariant, and tests/panic_surface.rs, a seeded fuzz pass of 20000 inputs over the reader, the trace builder, the detectors, and the trace loader, and runs of the binary over mutated trace files and fixture directories.
 - Package metadata for crates.io and cargo binstall, with the test corpus and contract kept out of the package.
 - CONTRIBUTING.md, SECURITY.md, and issue and pull request templates.
 - Release plumbing drafts, install.sh, a release workflow for macOS and Linux archives with SHA256SUMS and build provenance, a handbook workflow, dependabot, and cargo-deny configuration.
