@@ -1,4 +1,5 @@
-//! Launch slice, MCP server. MCP-1 to MCP-14.
+//! Launch slice, MCP server. MCP-1 to MCP-14, and the review
+//! amendment MCP-16 to MCP-18.
 //!
 //! Every pin here spawns the binary with the mcp subcommand at the
 //! repository root, writes a scripted conversation to its standard
@@ -10,7 +11,9 @@ mod common;
 use std::io::Write;
 use std::process::{Command, Stdio};
 
-use common::{root, run_cli_at_root, temp_dir};
+use common::{
+    closed_stdout_line, quoted, root, run_cli_at_root, run_with_a_closed_stdout, temp_dir,
+};
 use westering::json::{self, Value};
 use westering::scenario_names;
 
@@ -262,7 +265,7 @@ fn a_scripted_conversation_prints_exactly_its_responses() {
         r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#.to_string(),
         r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#.to_string(),
         call(3, "detect", &format!(r#"{{"trace":{looping}}}"#)),
-        call(4, "detect", &format!(r#"{{"path":"{log}","format":"openai"}}"#)),
+        call(4, "detect", &format!(r#"{{"path":{},"format":"openai"}}"#, quoted(&log))),
         call(5, "intervene", r#"{"scenario":"loop-clears-on-nudge"}"#),
         call(6, "detect", r#"{"path":"examples/no_such_trace.json"}"#),
         call(7, "detecter", "{}"),
@@ -499,7 +502,10 @@ fn legacy_methods_answer_and_initialize_echoes_only_legacy_versions() {
             &format!(r#"{{"id": 0, "jsonrpc": "2.0", "result": {{"tools": {TOOLS}}}}}"#),
             &initialized(1, "2025-11-25"),
             &initialized(2, "2025-06-18"),
-            &initialized(3, "2025-03-26"),
+            // MCP-16 altered this expectation. 2025-03-26 requires a
+            // server to accept batches, so it is answered with the
+            // latest legacy version.
+            &initialized(3, "2025-11-25"),
             &initialized(4, "2025-11-25"),
             &initialized(5, "2025-11-25"),
             &initialized(6, "2025-11-25"),
@@ -688,7 +694,11 @@ fn a_refusal_answers_the_text_of_the_command_error_line() {
     };
     let missing = "target/mcp_missing_trace.json";
     assert_eq!(
-        refusal(&call(1, "detect", &format!(r#"{{"path":"{missing}"}}"#))),
+        refusal(&call(
+            1,
+            "detect",
+            &format!(r#"{{"path":{}}}"#, quoted(missing))
+        )),
         cli_refusal(&["detect", "--trace", missing], 2)
     );
     let broken = r#"{"trace_id":"t","tools_available":[],"events":[]}"#;
@@ -703,7 +713,11 @@ fn a_refusal_answers_the_text_of_the_command_error_line() {
         &format!("{}{}", "[".repeat(10000), "]".repeat(10000)),
     );
     assert_eq!(
-        refusal(&call(3, "detect", &format!(r#"{{"path":"{deep_file}"}}"#))),
+        refusal(&call(
+            3,
+            "detect",
+            &format!(r#"{{"path":{}}}"#, quoted(&deep_file))
+        )),
         cli_refusal(&["detect", "--trace", &deep_file], 1)
     );
     let no_dir = "target/mcp_no_fixtures";
@@ -726,7 +740,7 @@ fn a_refusal_answers_the_text_of_the_command_error_line() {
     );
     let served = serve(&format!(
         "{}\n{}\n",
-        call(5, "detect", &format!(r#"{{"path":"{missing}"}}"#)),
+        call(5, "detect", &format!(r#"{{"path":{}}}"#, quoted(missing))),
         r#"{"jsonrpc":"2.0","id":6,"method":"ping"}"#
     ));
     assert!(
@@ -878,17 +892,22 @@ fn the_formats_read_inline_and_by_path_as_the_importer_states() {
         "log holds no tool calls in the anthropic format"
     );
     let log = scratch_file("mcp-formats", "openai-loop.json", &openai_loop_log());
-    let by_openai = detect_document(&format!(r#"{{"path":"{log}","format":"openai"}}"#));
-    let by_auto = detect_document(&format!(r#"{{"path":"{log}","format":"auto"}}"#));
+    let by_openai = detect_document(&format!(r#"{{"path":{},"format":"openai"}}"#, quoted(&log)));
+    let by_auto = detect_document(&format!(r#"{{"path":{},"format":"auto"}}"#, quoted(&log)));
     assert_eq!(trace_id(&by_openai), "openai-loop");
     assert_eq!(by_openai, by_auto);
     let fixation = scratch_file("mcp-formats", "fixation.json", &openai_fixation_log());
-    let tool_result = detect_document(&format!(r#"{{"path":"{fixation}","format":"openai"}}"#));
+    let tool_result = detect_document(&format!(
+        r#"{{"path":{},"format":"openai"}}"#,
+        quoted(&fixation)
+    ));
     let named = detect_document(&format!(
-        r#"{{"path":"{fixation}","format":"openai","progress":"tool-result"}}"#
+        r#"{{"path":{},"format":"openai","progress":"tool-result"}}"#,
+        quoted(&fixation)
     ));
     let call_result = detect_document(&format!(
-        r#"{{"path":"{fixation}","format":"auto","progress":"call-result"}}"#
+        r#"{{"path":{},"format":"auto","progress":"call-result"}}"#,
+        quoted(&fixation)
     ));
     assert_eq!(shapes(&tool_result), vec!["tool_fixation"]);
     assert_eq!(tool_result, named, "tool-result is the default rule");
@@ -909,7 +928,7 @@ fn the_formats_read_inline_and_by_path_as_the_importer_states() {
         refusal(&call(
             1,
             "detect",
-            &format!(r#"{{"path":"{neither}","format":"auto"}}"#)
+            &format!(r#"{{"path":{},"format":"auto"}}"#, quoted(&neither))
         )),
         format!("log file is in no format auto reads, {neither}")
     );
@@ -919,27 +938,12 @@ fn the_formats_read_inline_and_by_path_as_the_importer_states() {
 /// status 1 with one error line.
 #[test]
 fn a_closed_stdout_ends_the_server_at_status_1() {
-    let (reader, writer) = std::io::pipe().expect("pipe opens");
-    drop(reader);
-    let mut child = Command::new(env!("CARGO_BIN_EXE_westering"))
-        .arg("mcp")
-        .current_dir(root())
-        .stdin(Stdio::piped())
-        .stdout(Stdio::from(writer))
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("binary runs");
-    let mut stdin = child.stdin.take().expect("stdin is piped");
-    // The server stops reading after the failed write, so a write
-    // here may meet a closed pipe and is allowed to fail.
-    let _ = stdin.write_all(b"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}\n");
-    drop(stdin);
-    let output = child.wait_with_output().expect("binary exits");
-    assert_eq!(output.status.code(), Some(1));
-    assert_eq!(
-        String::from_utf8(output.stderr).expect("stderr is UTF-8"),
-        "error: stdout: Broken pipe (os error 32)\n"
+    let (code, stderr) = run_with_a_closed_stdout(
+        &["mcp"],
+        b"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}\n",
     );
+    assert_eq!(code, 1);
+    assert_eq!(stderr, closed_stdout_line());
 }
 
 /// MCP-14. The subcommand prints its own help, the root help names
@@ -959,4 +963,142 @@ fn the_subcommand_prints_its_help_and_takes_no_argument() {
     let extra = run_cli_at_root(&["mcp", "extra"]);
     assert_eq!(extra.code, 2);
     assert_eq!(extra.stdout, "");
+}
+
+/// MCP-17. An id is echoed as the value the reader parses it to, in
+/// the printer's form. The float 1E2 comes back as 100.0, the integer
+/// -0 as 0, and an unpaired surrogate escape as U+FFFD, which the
+/// printer writes as the escape \ufffd, alone or inside other text. A
+/// paired surrogate escape stands as the one character it names.
+#[test]
+fn an_id_is_echoed_in_the_printer_form_of_its_parsed_value() {
+    let pong = |id: &str| format!(r#"{{"id": {id}, "jsonrpc": "2.0", "result": {{}}}}"#);
+    expect_lines(
+        &[
+            r#"{"jsonrpc":"2.0","id":1E2,"method":"ping"}"#,
+            r#"{"jsonrpc":"2.0","id":-0,"method":"ping"}"#,
+            r#"{"jsonrpc":"2.0","id":"\ud800","method":"ping"}"#,
+            r#"{"jsonrpc":"2.0","id":"a\udc00b","method":"ping"}"#,
+            r#"{"jsonrpc":"2.0","id":"\ud83d\ude00","method":"ping"}"#,
+        ],
+        &[
+            &pong("100.0"),
+            &pong("0"),
+            &pong(r#""\ufffd""#),
+            &pong(r#""a\ufffdb""#),
+            &pong(r#""\ud83d\ude00""#),
+        ],
+    );
+    let replaced = answer_value(r#"{"jsonrpc":"2.0","id":"\ud800","method":"ping"}"#);
+    assert_eq!(
+        replaced.get("id"),
+        Some(&Value::Str("\u{fffd}".to_string()))
+    );
+    let paired = answer_value(r#"{"jsonrpc":"2.0","id":"\ud83d\ude00","method":"ping"}"#);
+    assert_eq!(paired.get("id"), Some(&Value::Str("\u{1f600}".to_string())));
+}
+
+/// MCP-17. Of the legacy results only the server/discover result
+/// carries resultType, and every modern result carries it.
+#[test]
+fn only_the_legacy_discover_result_carries_a_result_type() {
+    let looping = inline("examples/looping_trace.json");
+    let legacy = [
+        (
+            r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25"}}"#.to_string(),
+            false,
+        ),
+        (r#"{"jsonrpc":"2.0","id":2,"method":"ping"}"#.to_string(), false),
+        (r#"{"jsonrpc":"2.0","id":3,"method":"tools/list"}"#.to_string(), false),
+        (call(4, "detect", &format!(r#"{{"trace":{looping}}}"#)), false),
+        (call(5, "detect", "{}"), false),
+        (call(6, "intervene", r#"{"scenario":"loop-needs-fork"}"#), false),
+        (r#"{"jsonrpc":"2.0","id":7,"method":"server/discover"}"#.to_string(), true),
+    ];
+    let modern = |id: u32, method: &str, rest: &str| {
+        format!(r#"{{"jsonrpc":"2.0","id":{id},"method":"{method}","params":{{{META}{rest}}}}}"#)
+    };
+    let requests: Vec<(String, bool)> = legacy
+        .into_iter()
+        .chain([
+            (modern(8, "server/discover", ""), true),
+            (modern(9, "tools/list", ""), true),
+            (
+                modern(10, "tools/call", r#","name":"detect","arguments":{}"#),
+                true,
+            ),
+        ])
+        .collect();
+    let input: String = requests
+        .iter()
+        .map(|(line, _)| format!("{line}\n"))
+        .collect();
+    let served = serve(&input);
+    assert_eq!((served.code, served.stderr.as_str()), (0, ""));
+    let lines: Vec<&str> = served.stdout.lines().collect();
+    assert_eq!(lines.len(), requests.len());
+    for ((request, carries), line) in requests.iter().zip(lines) {
+        let response = json::parse(line).expect("response parses");
+        let result = response.get("result").expect("a result");
+        assert_eq!(
+            result.get("resultType").and_then(Value::as_str),
+            carries.then_some("complete"),
+            "{request}"
+        );
+    }
+}
+
+/// MCP-18. A byte that is not UTF-8 inside a string member makes the
+/// line no UTF-8, so it is answered with -32700 under the id null, in
+/// params and in the id alike, where a server that decoded the line
+/// with replacement characters would answer the request. The server
+/// serves the next line.
+#[test]
+fn a_non_utf8_byte_inside_a_string_answers_a_parse_error() {
+    let parse_error =
+        r#"{"error": {"code": -32700, "message": "Parse error"}, "id": null, "jsonrpc": "2.0"}"#;
+    let mut input: Vec<u8> = Vec::new();
+    input.extend_from_slice(
+        b"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\",\"params\":{\"x\":\"\xff\"}}\n",
+    );
+    input.extend_from_slice(b"{\"jsonrpc\":\"2.0\",\"id\":\"a\xc3\",\"method\":\"ping\"}\n");
+    input.extend_from_slice(b"{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"ping\"}\n");
+    let served = serve_bytes(&input);
+    assert_eq!(
+        served.stdout,
+        format!(
+            "{parse_error}\n{parse_error}\n{}\n",
+            r#"{"id": 3, "jsonrpc": "2.0", "result": {}}"#
+        )
+    );
+    assert_eq!(served.stderr, "");
+    assert_eq!(served.code, 0);
+}
+
+/// MCP-18. A `_meta` that holds the version member as null is modern
+/// under MCP-4, so it is answered with -32022 and `requested` of
+/// `null` before its method is read, while a `_meta` without the
+/// member leaves the request legacy.
+#[test]
+fn a_null_meta_version_is_modern_and_unsupported() {
+    let unsupported = |id: u32| {
+        format!(
+            r#"{{"error": {{"code": -32022, "data": {{"requested": "null", "supported": ["2026-07-28"]}}, "message": "Unsupported protocol version"}}, "id": {id}, "jsonrpc": "2.0"}}"#
+        )
+    };
+    let null_version = r#""_meta":{"io.modelcontextprotocol/protocolVersion":null}"#;
+    expect_lines(
+        &[
+            &format!(r#"{{"jsonrpc":"2.0","id":1,"method":"ping","params":{{{null_version}}}}}"#),
+            &format!(
+                r#"{{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{{{null_version}}}}}"#
+            ),
+            r#"{"jsonrpc":"2.0","id":3,"method":"ping","params":{"_meta":{}}}"#,
+        ],
+        &[
+            &unsupported(1),
+            &unsupported(2),
+            r#"{"id": 3, "jsonrpc": "2.0", "result": {}}"#,
+        ],
+    );
 }

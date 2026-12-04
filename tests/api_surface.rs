@@ -293,6 +293,79 @@ fn api4_pyjson_keeps_public_only_what_the_tests_and_binary_read() {
     );
 }
 
+/// The public declarations at the top level of a source, each with
+/// whether a `#[doc(hidden)]` line stands among the attribute and doc
+/// comment lines directly above it. Every line passes through
+/// `public_items`, so a form it does not read is still refused.
+fn public_items_with_hidden_marks(source: &str) -> Vec<(String, bool)> {
+    let mut items = Vec::new();
+    let mut hidden = false;
+    for line in source.lines() {
+        let names = public_items(line);
+        if line == "#[doc(hidden)]" {
+            hidden = true;
+            continue;
+        }
+        if names.is_empty() && (line.starts_with("#[") || line.starts_with("///")) {
+            continue;
+        }
+        items.extend(names.into_iter().map(|name| (name, hidden)));
+        hidden = false;
+    }
+    items.sort();
+    items
+}
+
+/// API-16. src/import.rs declares no public item but the nine the
+/// documentation lists and the four only the test suite reads, and
+/// the four carry the hidden mark while the nine do not.
+#[test]
+fn api16_the_import_module_documents_nine_items_and_hides_four() {
+    let marked = |items: &[(&str, bool)]| {
+        let mut items: Vec<(String, bool)> = items
+            .iter()
+            .map(|(name, hidden)| (name.to_string(), *hidden))
+            .collect();
+        items.sort();
+        items
+    };
+    assert_eq!(
+        public_items_with_hidden_marks(&read_text("src/import.rs")),
+        marked(&[
+            ("Format", false),
+            ("ImportError", false),
+            ("LoadLogError", false),
+            ("ProgressRule", false),
+            ("Sniffed", false),
+            ("import_log", false),
+            ("load_log", false),
+            ("no_format_refusal", false),
+            ("sniff_file", false),
+            ("VALUE_SHOWN_WHOLE_MAX", true),
+            ("VALUE_PREFIX_CHARS", true),
+            ("call_text_of", true),
+            ("fnv1a64", true),
+        ])
+    );
+    // Controls. The reader must be able to fail, so it is shown
+    // reading a lost mark, a mark above a doc comment and a derive,
+    // and a mark that does not carry past the item it stands above.
+    assert_eq!(
+        public_items_with_hidden_marks("/// Doc.\npub fn fnv1a64() {}\n"),
+        marked(&[("fnv1a64", false)])
+    );
+    assert_eq!(
+        public_items_with_hidden_marks(
+            "#[doc(hidden)]\n/// Doc.\n#[derive(Debug)]\npub struct A;\npub fn b() {}\n"
+        ),
+        marked(&[("A", true), ("b", false)])
+    );
+    let refused = std::panic::catch_unwind(|| {
+        public_items_with_hidden_marks("#[doc(hidden)]\npub impl X {}\n")
+    });
+    assert!(refused.is_err(), "an unread form was passed over");
+}
+
 /// The committed files under a directory of the repository, as
 /// paths relative to the root with forward slashes, in sorted order.
 fn files_under(relative: &str) -> Vec<String> {

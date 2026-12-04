@@ -15,7 +15,10 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use common::{CliOutput, root, run_cli_at_root, temp_dir};
+use common::{
+    CliOutput, closed_stdout_line, quoted, root, run_cli_at_root, run_with_a_closed_stdout,
+    temp_dir,
+};
 use westering::json::{self, Value};
 
 /// The three committed example logs, each with the format it is
@@ -629,10 +632,6 @@ fn tool_answer(response: &Value) -> (String, bool) {
     (text, is_error)
 }
 
-fn quoted(text: &str) -> String {
-    json::to_compact_string(&Value::Str(text.to_string()))
-}
-
 /// CLI-4. The detect tool by path answers what the detect command
 /// prints for the same input, its text on success and its error
 /// line on refusal, over every reading and every refusal family.
@@ -880,35 +879,14 @@ fn a_valued_or_misplaced_version_token_is_refused() {
     );
 }
 
-/// Run the binary with standard output on a pipe whose read end is
-/// closed before the child starts.
-fn run_with_a_closed_stdout(args: &[&str]) -> (i32, String) {
-    let (reader, writer) = std::io::pipe().expect("pipe opens");
-    drop(reader);
-    let output = Command::new(env!("CARGO_BIN_EXE_westering"))
-        .args(args)
-        .current_dir(root())
-        .stdout(Stdio::from(writer))
-        .stderr(Stdio::piped())
-        .output()
-        .expect("binary runs");
-    (
-        output.status.code().unwrap_or(-1),
-        String::from_utf8(output.stderr).expect("stderr is UTF-8"),
-    )
-}
-
 /// CLI-6. The version text takes the failed write discipline of the
 /// help text, status 120 with the one error line.
 #[test]
 fn version_on_a_closed_stdout_answers_120_as_help_does() {
     for args in [&["--version"][..], &["-V"][..], &["--help"][..]] {
-        let (code, stderr) = run_with_a_closed_stdout(args);
+        let (code, stderr) = run_with_a_closed_stdout(args, b"");
         assert_eq!(code, 120, "args {args:?}");
-        assert_eq!(
-            stderr, "error: stdout: Broken pipe (os error 32)\n",
-            "args {args:?}"
-        );
+        assert_eq!(stderr, closed_stdout_line(), "args {args:?}");
     }
 }
 
