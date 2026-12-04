@@ -21,6 +21,7 @@ All notable changes to westering are listed here. The format follows Keep a Chan
   - The crate root also re-exports `detect_from`, `LoadTraceError`, `RunSessionError`, `FixtureLoadError`, and `JudgmentSource`.
 - `Value::set` returns whether it set the entry, and a value that is not an object is left unchanged where it panicked before. Integer text that is not digits after an optional minus sign now equals no float under the internal value equality, where it could overflow before.
 - The eight workflow actions that ran on Node 20, directly or inside a composite action, move to releases that run on Node 24. Every action is pinned to a commit with its version beside it. Dependabot sends each ecosystem's version updates as one pull request and its security updates as another. A rerun of the publish job now replaces generated release notes, hand edits included, where it used to add a second set.
+- The looping search gathers a stall window's calls once and the fixation search finds each candidate end by a binary search, so `detect` runs in O(n log n) time for a fixed list of available tools where two trace shapes made it quadratic before, and its output is byte identical.
 
 ### Added
 
@@ -42,3 +43,4 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 - scripts/check_console_blocks.py reruns every console block in the README, the docs, and the examples page, and CI runs it on every pull request.
 - Tests for install.sh that run it against stand ins for curl and uname, covering archive selection, the version sources, the curl flags, checksum refusal, the runtime probe and the install directory. install.sh now works without HOME when --to is given, and refuses with one line when neither is set.
 - Release archives for Linux are static musl builds that run on any distribution. A release tag must match the Cargo.toml version, and a tag with a prerelease suffix publishes a prerelease.
+- A performance measurement at examples/perf that writes synthetic traces in eight shapes and times a release binary over them, and a performance page with the numbers from a thousand to a million events and the bounds behind them. Unit tests pin the work the detector does on the two adversarial shapes exactly, and the new detector is checked against the old one on all eight shapes.

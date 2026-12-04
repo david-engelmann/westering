@@ -12,6 +12,7 @@ Synthetic traces, the detection documents a run over them produces, and the sess
 | `bring_your_own_detections.json` | The output of `detect` over that trace |
 | `scenarios/<name>.json` | The output of `intervene --scenario <name>` for each of the six scenarios |
 | `check.sh` | Builds the binary, reruns every trace and scenario, and diffs each output against its committed document |
+| `perf/` | The performance measurement, a Rust example that writes synthetic traces in eight shapes and times a release binary over them, described on the [performance page](../docs/performance.md) |
 
 Run the check from the repository root.
 
