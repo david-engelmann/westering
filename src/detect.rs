@@ -79,16 +79,20 @@ fn detection(
     ])
 }
 
-// The window bounds come from a stall window over the same events,
-// and every slice of the calls is taken only after the loop checks
-// that its end stands at or before the length. Launch slice PANIC-2.
+/// The first looping match in a window at or after the offset
+/// `from`, with `calls` holding the calls of the whole window
+/// and `first` the index of the window's first event. Returns
+/// the detection and the index of the last event of its span.
+// Every slice of the calls is taken only after the loop checks that
+// its end stands at or before the length. Launch slice PANIC-2.
 #[allow(clippy::indexing_slicing)]
-fn first_loop_match(trace: &Trace, first: usize, last: usize) -> Option<(Value, usize)> {
-    let calls: Vec<&str> = trace.events[first..=last]
-        .iter()
-        .map(|event| event.call.as_str())
-        .collect();
-    for offset in 0..calls.len() {
+fn first_loop_match(
+    trace: &Trace,
+    calls: &[&str],
+    first: usize,
+    from: usize,
+) -> Option<(Value, usize)> {
+    for offset in from..calls.len() {
         for length in 1..=CYCLE_MAX_LENGTH {
             if offset + length > calls.len() {
                 break;
@@ -101,7 +105,11 @@ fn first_loop_match(trace: &Trace, first: usize, last: usize) -> Option<(Value, 
             };
             let mut repeats = 0usize;
             let mut pos = offset;
-            while pos + length <= calls.len() && &calls[pos..pos + length] == pattern {
+            while pos + length <= calls.len() {
+                work();
+                if &calls[pos..pos + length] != pattern {
+                    break;
+                }
                 repeats += 1;
                 pos += length;
             }
@@ -129,14 +137,28 @@ fn first_loop_match(trace: &Trace, first: usize, last: usize) -> Option<(Value, 
     None
 }
 
+/// Every looping match in the window, in order. The calls of the
+/// window are gathered once, and after a match the search resumes
+/// at the event after its span, so the walk over a window does
+/// work linear in its length however many matches it holds.
+// The window bounds come from a stall window over the same events.
+// Launch slice PANIC-2.
+#[allow(clippy::indexing_slicing)]
 fn looping_in_window(trace: &Trace, first: usize, last: usize) -> Vec<Value> {
+    let calls: Vec<&str> = trace.events[first..=last]
+        .iter()
+        .map(|event| {
+            work();
+            event.call.as_str()
+        })
+        .collect();
     let mut found = Vec::new();
-    let mut start = first;
-    while start <= last {
-        match first_loop_match(trace, start, last) {
+    let mut from = 0;
+    while from < calls.len() {
+        match first_loop_match(trace, &calls, first, from) {
             Some((found_detection, end)) => {
                 found.push(found_detection);
-                start = end + 1;
+                from = end + 1 - first;
             }
             None => break,
         }
@@ -153,6 +175,7 @@ fn unused_available(
 ) -> Vec<String> {
     let mut unused = Vec::new();
     for tool in &trace.tools_available {
+        work();
         match positions_by_tool.get(tool) {
             None => unused.push(tool.clone()),
             Some(positions) => {
@@ -166,20 +189,59 @@ fn unused_available(
     unused
 }
 
+/// Whether some available tool makes no call inside the index
+/// range, the test unused_available answers without building
+/// its list.
+fn has_unused(
+    trace: &Trace,
+    positions_by_tool: &BTreeMap<String, Vec<usize>>,
+    start: usize,
+    end: usize,
+) -> bool {
+    trace.tools_available.iter().any(|tool| {
+        work();
+        match positions_by_tool.get(tool) {
+            None => true,
+            Some(positions) => {
+                let idx = positions.partition_point(|position| *position < start);
+                positions.get(idx).is_none_or(|position| *position > end)
+            }
+        }
+    })
+}
+
+// The share level search below rests on the level of a call
+// falling by at most one from one call of a tool to the next.
+const _: () = assert!(FIXATION_MIN_SHARE_DEN - FIXATION_MIN_SHARE_NUM == 1);
+
 /// The shortest span in the window where the tool fixates, or
 /// None. A qualifying span holds at least
 /// FIXATION_MIN_DOMINANT_CALLS calls to the tool, the tool makes
 /// at least three quarters of the calls in the span, the calls to
 /// the tool are not all identical, and at least one available
 /// tool goes unused in the span. The shortest qualifying span
-/// starts and ends on a call to the tool, so the search walks the
-/// tool's own call positions inside the window. Returns (length,
-/// start, end, dominant_calls, unused).
-// The positions are indices into the trace events, and calls and
-// differs_at run parallel to them, so every index below is a
-// position index under total, the loops bound i by total less the
-// minimum count and j by total, and i + 1 stands under total in
-// the differs_at pass. Launch slice PANIC-2.
+/// starts and ends on a call to the tool, so the search runs over
+/// the tool's own call positions inside the window. Returns
+/// (length, start, end, dominant_calls, unused).
+///
+/// From each start the search finds the first end that meets the
+/// share and variety conditions by a binary search over the
+/// levels of the tool's calls, so the work per start is
+/// logarithmic and never a walk across the window. That end
+/// closes the shortest span from the start that meets both, and
+/// since a longer span from the same start only uses more tools,
+/// it is the one span from that start the unused test needs to
+/// see. The shortest span over every start wins, the earliest
+/// start breaking a tie.
+// The positions are indices into the trace events, and calls,
+// differs_at, level and by_level each hold one entry per position,
+// total in all. The start i runs under total less the minimum
+// count, i + 1 stands under total in the differs_at pass, from is
+// at most total less one since differs_at holds occurrence indices
+// and i stands at least the minimum count less one under total, the
+// probe mid stands under high, which is at most total, and j is
+// from or an occurrence index read back from by_level. Launch slice
+// PANIC-2.
 #[allow(clippy::indexing_slicing)]
 fn fixation_span_for_tool(
     trace: &Trace,
@@ -193,7 +255,10 @@ fn fixation_span_for_tool(
     let events = &trace.events;
     let calls: Vec<&str> = positions
         .iter()
-        .map(|idx| events[*idx].call.as_str())
+        .map(|idx| {
+            work();
+            events[*idx].call.as_str()
+        })
         .collect();
     let total = positions.len();
     // differs_at[i] is the first occurrence after i whose call
@@ -201,55 +266,81 @@ fn fixation_span_for_tool(
     // is none.
     let mut differs_at: Vec<Option<usize>> = vec![None; total];
     for i in (0..total.saturating_sub(1)).rev() {
+        work();
         if calls[i + 1] != calls[i] {
             differs_at[i] = Some(i + 1);
         } else {
             differs_at[i] = differs_at[i + 1];
         }
     }
-    let mut best: Option<(usize, usize, usize, usize, Vec<String>)> = None;
+    // The span from occurrence i to occurrence j meets the share
+    // when NUM times its length is at most DEN times its count,
+    // which reads level[j] <= level[i] + DEN - NUM with level[k]
+    // equal to NUM times positions[k] less DEN times k. From one
+    // occurrence to the next the level falls by at most DEN less
+    // NUM, which is one, so when the level at the first allowed
+    // end stands above the ceiling, the first end that meets the
+    // share stands exactly on the ceiling, and by_level finds it.
+    let level: Vec<i64> = positions
+        .iter()
+        .enumerate()
+        .map(|(k, position)| {
+            work();
+            *position as i64 * FIXATION_MIN_SHARE_NUM - k as i64 * FIXATION_MIN_SHARE_DEN
+        })
+        .collect();
+    let mut by_level: Vec<(i64, usize)> = level.iter().copied().zip(0..total).collect();
+    by_level.sort_unstable();
+    let mut best: Option<(usize, usize, usize, usize)> = None;
     for i in 0..=(total - FIXATION_MIN_DOMINANT_CALLS) {
-        let mut j = i + FIXATION_MIN_DOMINANT_CALLS - 1;
-        while j < total {
-            let start = positions[i];
-            let end = positions[j];
-            let length = end - start + 1;
-            if let Some(current) = &best
-                && length >= current.0
-            {
-                break;
-            }
-            let count = j - i + 1;
-            let deficit =
-                length as i64 * FIXATION_MIN_SHARE_NUM - count as i64 * FIXATION_MIN_SHARE_DEN;
-            if deficit > 0 {
-                // One more call to this tool can cut the deficit
-                // by at most FIXATION_MIN_SHARE_DEN minus
-                // FIXATION_MIN_SHARE_NUM, which is one, so no
-                // occurrence before j plus the deficit can reach
-                // the share threshold from this start.
-                j += deficit as usize;
-                continue;
-            }
-            match differs_at[i] {
-                None => break,
-                Some(differs) if differs > j => {
-                    j = differs;
-                    continue;
+        work();
+        // A span whose calls to the tool are all identical never
+        // qualifies, so the end stands at or past the first
+        // occurrence that differs from the start.
+        let Some(differs) = differs_at[i] else {
+            continue;
+        };
+        let from = differs.max(i + FIXATION_MIN_DOMINANT_CALLS - 1);
+        let ceiling = level[i] + FIXATION_MIN_SHARE_DEN - FIXATION_MIN_SHARE_NUM;
+        let j = if level[from] <= ceiling {
+            from
+        } else {
+            let key = (ceiling, from);
+            let mut low = 0;
+            let mut high = total;
+            while low < high {
+                work();
+                let mid = low + (high - low) / 2;
+                if by_level[mid] < key {
+                    low = mid + 1;
+                } else {
+                    high = mid;
                 }
-                _ => {}
             }
-            let unused = unused_available(trace, positions_by_tool, start, end);
-            if unused.is_empty() {
-                // A longer span from this start only uses more
-                // tools.
-                break;
+            match by_level.get(low) {
+                Some(&(found_level, found)) if found_level == ceiling => found,
+                _ => continue,
             }
-            best = Some((length, start, end, count, unused));
-            break;
+        };
+        let start = positions[i];
+        let end = positions[j];
+        let length = end - start + 1;
+        if let Some(current) = &best
+            && length >= current.0
+        {
+            continue;
         }
+        if !has_unused(trace, positions_by_tool, start, end) {
+            // A longer span from this start only uses more
+            // tools.
+            continue;
+        }
+        best = Some((length, start, end, j - i + 1));
     }
-    best
+    best.map(|(length, start, end, count)| {
+        let unused = unused_available(trace, positions_by_tool, start, end);
+        (length, start, end, count, unused)
+    })
 }
 
 /// One fixation detection per dominant tool with a qualifying
@@ -262,10 +353,13 @@ fn fixation_span_for_tool(
 fn fixation_in_window(trace: &Trace, first: usize, last: usize) -> Vec<Value> {
     let mut positions_by_tool: BTreeMap<String, Vec<usize>> = BTreeMap::new();
     for (idx, event) in trace.events.iter().enumerate().take(last + 1).skip(first) {
-        positions_by_tool
-            .entry(event.tool.clone())
-            .or_default()
-            .push(idx);
+        work();
+        match positions_by_tool.get_mut(event.tool.as_str()) {
+            Some(positions) => positions.push(idx),
+            None => {
+                positions_by_tool.insert(event.tool.clone(), vec![idx]);
+            }
+        }
     }
     let mut found: Vec<(String, String, Value)> = Vec::new();
     for tool in positions_by_tool.keys() {
@@ -370,4 +464,18 @@ fn shape_of(detection: &Value) -> &str {
         Some(Value::Str(text)) => text,
         _ => "",
     }
+}
+
+#[cfg(test)]
+thread_local! {
+    static WORK: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// Count one unit of search work. The count exists in the test
+/// build alone, where the work bounds of the searches are pinned,
+/// and in every other build this does nothing.
+#[inline(always)]
+fn work() {
+    #[cfg(test)]
+    WORK.with(|count| count.set(count.get() + 1));
 }
