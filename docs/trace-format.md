@@ -16,7 +16,7 @@ Each event carries four fields.
 
 | Field | Type | Rule |
 | --- | --- | --- |
-| `step` | integer | Strictly greater than the step before it |
+| `step` | integer | Strictly greater than the step before it. Detection reads from step 0, so an event at a negative step is accepted and left out of every detection |
 | `tool` | string | The tool that was called |
 | `call` | string | The call signature, compared as exact text by the looping detector |
 | `progress` | boolean | Whether the call advanced the goal |
@@ -31,6 +31,8 @@ $ cat examples/fixation_trace.json
 ## Refusals
 
 A trace that breaks a rule is refused with one error line on standard error and exit status 2. An empty object has no `trace_id`, so it fails at that field.
+
+A file nested past the reader's depth ceiling is refused before any field is read, with the line `error: trace file is nested too deeply,` followed by the path, and exit status 1. That holds even when the file also breaks a field rule.
 
 ```console
 $ printf '{}' > target/empty_trace.json && ./target/debug/westering detect --trace target/empty_trace.json; echo "exit $?"

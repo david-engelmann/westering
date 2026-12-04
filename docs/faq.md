@@ -2,7 +2,7 @@
 
 ## Does westering watch a live agent?
 
-No. It reads recorded trace files and runs scripted test agents in a local sandbox. No code path touches a live agent, the network, the clock, or randomness, and a test in the suite fails if the crate starts to use any of them.
+No. It reads recorded trace files and runs scripted test agents in a local sandbox. No code path touches a live agent, the network, the clock, or randomness. A test in the suite scans the crate source for the usual ways in, sockets, the system clock, spawned processes, environment reads, sleeps and random number sources, and fails when one appears. It is a scan for those markers, so review still matters for a use it does not name.
 
 ## Can I run my own scenario through the ladder?
 
