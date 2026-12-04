@@ -284,41 +284,6 @@ enum Input<'a> {
     Inline(&'a Value),
 }
 
-/// The path as an error line names it, every byte that is not
-/// UTF-8 standing as the six characters of its surrogate escape,
-/// the text the library's readers give the paths they name.
-///
-/// The library keeps its own rendering private to the crate, so
-/// the binary carries this copy for the one refusal it words
-/// itself, and a unit test holds the two equal.
-// Each slice below stands inside the bytes the UTF-8 error reports
-// on, valid_up_to and error_len, which never pass the end of the
-// bytes they describe. Launch slice PANIC-2.
-#[allow(clippy::indexing_slicing)]
-fn path_text(path: &Path) -> String {
-    use std::os::unix::ffi::OsStrExt;
-    let mut out = String::new();
-    let mut rest = path.as_os_str().as_bytes();
-    while !rest.is_empty() {
-        match std::str::from_utf8(rest) {
-            Ok(text) => {
-                out.push_str(text);
-                break;
-            }
-            Err(error) => {
-                let valid = error.valid_up_to();
-                out.push_str(std::str::from_utf8(&rest[..valid]).unwrap_or_default());
-                let bad = error.error_len().unwrap_or(rest.len() - valid);
-                for byte in &rest[valid..valid + bad] {
-                    out.push_str(&format!("\\udc{:02x}", byte));
-                }
-                rest = &rest[valid + bad..];
-            }
-        }
-    }
-    out
-}
-
 /// Answer a log file failure on the error path. A refusal answers
 /// at status 2, and a log nested past the reader ceiling is an
 /// internal failure at status 1, as a trace file nested too deeply
@@ -379,10 +344,7 @@ fn read_trace_input(
                 Some(Sniffed::Log(format)) => {
                     import::load_log(path, format, rule).map_err(log_failure)
                 }
-                None => Err(anyhow::anyhow!(
-                    "log file is in no format auto reads, {}",
-                    path_text(path)
-                )),
+                None => Err(import::no_format_refusal(path).into()),
             }
         }
         (ReadAs::Auto, Input::Inline(_)) => Err(anyhow::anyhow!(AUTO_INLINE)),
@@ -1831,12 +1793,13 @@ mod tests {
         expect_run(&["--", "-V"], &["--", "--", "-V"]);
     }
 
-    /// CLI-3. The binary's rendering of a path equals the trace
-    /// reader's, a stray byte standing as its surrogate escape
-    /// text, over plain text, a lone byte, a truncated sequence,
-    /// and valid text beside stray bytes.
+    /// CLI-3. The refusal of a file of neither kind names its path as
+    /// the trace reader names it, a stray byte standing as its
+    /// surrogate escape text, over plain text, a lone byte, a
+    /// truncated sequence, and valid text beside stray bytes.
+    #[cfg(unix)]
     #[test]
-    fn path_text_renders_a_path_as_the_trace_reader_names_it() {
+    fn the_neither_kind_refusal_names_a_path_as_the_trace_reader_does() {
         use std::os::unix::ffi::OsStrExt;
         let names: [&[u8]; 5] = [
             b"plain.json",
@@ -1845,6 +1808,13 @@ mod tests {
             b"cut\xe2\x82.json",
             b"a\x80b\xc3\xa9\xff",
         ];
+        let named_by = |path: &Path| {
+            import::no_format_refusal(path)
+                .to_string()
+                .strip_prefix("log file is in no format auto reads, ")
+                .map(str::to_string)
+                .expect("the refusal names the path last")
+        };
         for name in names {
             let path = Path::new(std::ffi::OsStr::from_bytes(name));
             let refusal = load_trace(path)
@@ -1854,10 +1824,10 @@ mod tests {
             let named = refusal
                 .strip_prefix("trace file cannot be read, ")
                 .unwrap_or_else(|| panic!("a missing file is refused, got {refusal}"));
-            assert_eq!(path_text(path), named, "name {name:?}");
+            assert_eq!(named_by(path), named, "name {name:?}");
         }
         assert_eq!(
-            path_text(Path::new(std::ffi::OsStr::from_bytes(b"x\xffy"))),
+            named_by(Path::new(std::ffi::OsStr::from_bytes(b"x\xffy"))),
             "x\\udcffy"
         );
     }

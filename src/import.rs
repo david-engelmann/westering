@@ -225,6 +225,16 @@ pub fn sniff_file(path: &Path) -> Result<Option<Sniffed>, LoadLogError> {
     Ok(sniff_documents(&documents))
 }
 
+/// The refusal for a file that [`sniff_file`] reads as neither a
+/// native trace nor a log in a format it knows. The path is named as
+/// the trace reader names it.
+pub fn no_format_refusal(path: &Path) -> ImportError {
+    ImportError(format!(
+        "log file is in no format auto reads, {}",
+        py_path_display(path)
+    ))
+}
+
 fn sniff_documents(documents: &[Value]) -> Option<Sniffed> {
     if let [document] = documents
         && document.get("trace_id").is_some()
