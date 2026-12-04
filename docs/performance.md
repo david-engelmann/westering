@@ -1,6 +1,6 @@
 # Performance
 
-This page reports how `westering detect` scales with the size of a trace, from a thousand events to a million. It names the machine the numbers came from, gives the bounds behind each stage of a run, and shows how to rerun the measurement. Every timing and memory number on it was read from a run of a release build, and every count of work from a run of the unit tests.
+This page reports how `westering detect` scales with the size of a trace, from a thousand events to a million. It names the machine the numbers came from, gives the bounds behind each stage of a run, and shows how to rerun the measurement. Every timing and memory number on it was read from a run of a release build. Every count of work now is a count the unit tests pin, and the counts before this change come from one run of an instrumented copy of the old detector that the tree does not keep.
 
 ## What was measured
 
@@ -23,7 +23,7 @@ The last two shapes are the adversarial ones. `loop_runs` packs as many looping 
 
 The numbers come from an Apple M3 Max with 16 cores and 128 GiB of memory under macOS 14.6. The load average stood near 85 when the run began and near 28 when it ended.
 
-The machine was shared with other work through every run, so the wall times are inflated and move from one run to the next. The two binaries took turns on every run of every trace, so the load fell on both alike, and the growth from one size to the next is the reading that counts.
+The machine was shared with other work through every run, so the wall times are inflated and move from one run to the next. The two binaries took turns on every run of every trace, which spreads a load that comes and goes across both without making it equal for each. The `no_windows` rows show it, since that shape runs no search at all and still came out slower after the change at 1000000 events. The growth from one size to the next is the reading that counts.
 
 ## Results
 
@@ -75,8 +75,8 @@ Write n for the events in a trace, W for the events in one stall window, A for t
 | Reader | Linear in the bytes of the file | The JSON reader visits each byte a bounded number of times and keeps a key index for every object, so a repeated key costs one lookup, and the trace builder reads four fields per event and compares each step with the one before it |
 | Stall windows | O(n) | One pass over the events |
 | Looping search | O(W) per window, at most 10 W counted units | The calls of a window are gathered once and the search resumes after each match, and each offset it tries costs at most nine comparisons of a candidate cycle, a match paying for its own span |
-| Fixation search | O(W log W + W A) per window, at most W (5 + A + the bit length of W) counted units beside the sort | From each start a binary search over the share levels of the tool's calls finds the first end that meets the share and the variety conditions, and each tool's levels are sorted once in O(p log p) |
-| Whole detector | O(n log n + n A), at most n (15 + A + the bit length of n) counted units beside the sorts | The sum of the two searches over every window |
+| Fixation search | O(W log W + W A log W) per window, at most W (5 + A + the bit length of W) counted units beside the sort | From each start a binary search over the share levels of the tool's calls finds the first end that meets the share and the variety conditions, each tool's levels are sorted once in O(p log p), and the variety test looks each available tool up in a sorted map and searches its positions by bisection, which the counted units count as one unit each |
+| Whole detector | O(n log n + n A log n), at most n (15 + A + the bit length of n) counted units beside the sorts | The sum of the two searches over every window |
 | Final sort | O(d log d) | One sort of the detections by span start |
 | Writer | Linear in the bytes printed | Each fixation detection names the available tools it left unused, so the output can hold d times A names |
 | Sandbox | A fixed bound | A scripted session reruns detect over at most 200 steps |
@@ -85,7 +85,7 @@ Before this change two searches were quadratic. After every looping match the lo
 
 ## Counted work
 
-In the test build alone the two searches count one unit for every call they gather, every comparison of a candidate cycle, every call position they gather or level, every start they try, every probe of the binary search, and every available tool they examine. Outside the test build the counter does nothing, and no source file under `src` reads a clock. Unit tests in `src/detect_work_tests.rs` hold the counts under the bounds above, which makes the bounds deterministic pins rather than timings.
+In the test build alone the two searches count one unit for every call they gather, every comparison of a candidate cycle, every call position they gather or level, every start they try, every probe of the binary search, and every available tool they examine. Outside the test build the counter does nothing, and no source file under `src` reads a clock. Unit tests in `src/detect_work_tests.rs` hold the counts under the bounds above and pin each count in the table below exactly, which makes the bounds deterministic pins rather than timings.
 
 | Trace | Counted work | Units now | Bound | Units before this change |
 | --- | --- | ---: | ---: | ---: |
@@ -94,9 +94,9 @@ In the test build alone the two searches count one unit for every call they gath
 | `loop_runs` at 200000 events | The whole detector | 4673302 | 7200000 | 6668954939 |
 | `share_edge` at 200000 events | The whole detector | 3509418 | 7000000 | 627828753 |
 
-The counts before this change come from the old detector with the same counter at the same places, and the old detector fails every one of these pins.
+The units now are the counts the unit tests pin. The units before this change come from one run of an instrumented copy of the old detector, with the same counter at the same places, that the tree does not keep, so that column is a record of that run and cannot be rerun from the tree. The old detector fails every one of these pins.
 
-A test in `tests/detect_reference.rs` keeps a verbatim copy of the detector as it stood before this change and requires the same detections and the same printed bytes from both over 3600 generated traces and six of the shapes above at small sizes.
+A test in `tests/detect_reference.rs` keeps a verbatim copy of the detector as it stood before this change and requires the same detections and the same printed bytes from both over 3600 generated traces, over six shapes of its own built on the model of the shapes above, and over the eight shapes above as the measurement writes them, at sizes up to 1000 events.
 
 ## Memory and the worker stack
 
