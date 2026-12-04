@@ -28,6 +28,9 @@ const LOAD_EVERY: usize = 16;
 const DEEP_EVERY: usize = 400;
 const CEILING: usize = 9994;
 const MIN_ACCEPTED: usize = 500;
+/// The seed of the second generator, which draws the histories of
+/// PANIC-12 so the inputs of PANIC-6 stay as they were.
+const HISTORY_SEED: u64 = 0x4849_5354_4F52_5953;
 
 /// The ten refusals `Trace::from_dict` gives, in its check order.
 const TRACE_REFUSALS: [&str; 10] = [
@@ -396,9 +399,91 @@ struct Tally {
     refusals: BTreeMap<String, usize>,
     accepted: usize,
     loads: BTreeMap<&'static str, usize>,
+    history_rung: usize,
+    history_spent: usize,
+    history_refused: usize,
+    paired_compared: usize,
 }
 
-fn run_in_memory(input: &[u8], rng: &mut SplitMix64, tally: &mut Tally) -> Expected {
+/// Integer text that is not decimal digits after an optional minus
+/// sign, the kind of hand built value the PANIC-4 probe carried.
+const ODD_INTEGER_TEXT: [&str; 8] = ["+1", " 1", "1x", "", "-", "--1", "\u{663}", "1.0"];
+
+/// The interventions each committed scenario record holds, in order.
+fn scenario_histories() -> Vec<Vec<Value>> {
+    json_files("examples/scenarios")
+        .iter()
+        .map(|path| match parse_committed(path).get("interventions") {
+            Some(Value::List(items)) if !items.is_empty() => items.clone(),
+            _ => panic!("{path} records no interventions"),
+        })
+        .collect()
+}
+
+/// PANIC-12. Call `next_rung` three ways with a history drawn from
+/// one committed scenario record, each record mutated with even odds,
+/// and tally what the calls with a history answer.
+fn history_calls(
+    value: &Value,
+    input: &[u8],
+    histories: &[Vec<Value>],
+    hrng: &mut SplitMix64,
+    tally: &mut Tally,
+) {
+    let records = hrng.pick(histories);
+    let mut drawn = records[0].get("fired_by").cloned().expect("fired_by");
+    let mut history: Vec<Value> = records
+        .iter()
+        .map(|record| {
+            let mut record = record.clone();
+            if hrng.chance(1, 2) {
+                mutate_value(&mut record, hrng);
+            }
+            record
+        })
+        .collect();
+    // The pairing of the PANIC-4 probe, a float shape in the drawn
+    // detection against integer text in the first record's detection.
+    let paired = hrng.chance(1, 2);
+    if paired {
+        let float = *hrng.pick(&[1.0, -1.0, 0.5, 1e300]);
+        drawn.set("shape", Value::Float(float));
+        let text = hrng.pick(&ODD_INTEGER_TEXT).to_string();
+        if let Some(mut fired_by) = history[0].get("fired_by").cloned() {
+            fired_by.set("shape", Value::Int(text));
+            history[0].set("fired_by", fired_by);
+        }
+    }
+    let calls = [
+        guard("next_rung with a drawn history", input, || {
+            next_rung(value, &history)
+        }),
+        guard("next_rung with the value as history", input, || {
+            next_rung(&drawn, std::slice::from_ref(value))
+        }),
+        guard("next_rung with the drawn detection", input, || {
+            next_rung(&drawn, &history)
+        }),
+    ];
+    if paired && calls[2].is_ok() {
+        tally.paired_compared += 1;
+    }
+    for answer in calls {
+        match answer {
+            Ok(Some(_)) => tally.history_rung += 1,
+            Ok(None) => tally.history_spent += 1,
+            Err(_) => tally.history_refused += 1,
+        }
+    }
+}
+
+fn run_in_memory(
+    input: &[u8],
+    rng: &mut SplitMix64,
+    histories: &[Vec<Value>],
+    hrng: &mut SplitMix64,
+    tally: &mut Tally,
+) -> Expected {
     let Ok(text) = std::str::from_utf8(input) else {
         return Expected::NotUtf8;
     };
@@ -418,6 +503,7 @@ fn run_in_memory(input: &[u8], rng: &mut SplitMix64, tally: &mut Tally) -> Expec
     })
     .ok();
     guard("next_rung", input, || next_rung(&value, &[])).ok();
+    history_calls(&value, input, histories, hrng, tally);
     let compact = guard("to_compact_string", input, || {
         json::to_compact_string(&value)
     });
@@ -503,11 +589,14 @@ fn fuzz_pass() {
     assert_eq!(fixtures.len(), 13);
     let dir = temp_dir("panic-fuzz");
     let path = dir.join("trace.json");
+    let histories = scenario_histories();
+    assert_eq!(histories.len(), 6);
     let mut rng = SplitMix64(SEED);
+    let mut hrng = SplitMix64(HISTORY_SEED);
     let mut tally = Tally::default();
     for index in 0..BUDGET {
         let input = generate(index, &mut rng, &traces, &fixtures);
-        let expected = run_in_memory(&input, &mut rng, &mut tally);
+        let expected = run_in_memory(&input, &mut rng, &histories, &mut hrng, &mut tally);
         if index.is_multiple_of(LOAD_EVERY) {
             std::fs::write(&path, &input).expect("input written");
             check_load(&path, &input, &expected, &mut tally);
@@ -527,8 +616,33 @@ fn fuzz_pass() {
     }
     std::fs::remove_dir_all(&dir).ok();
     println!(
-        "fuzz tally, syntax {}, too deep {}, accepted {}, refusals {:?}, loads {:?}",
-        tally.syntax, tally.too_deep, tally.accepted, tally.refusals, tally.loads
+        "fuzz tally, syntax {}, too deep {}, accepted {}, refusals {:?}, loads {:?}, \
+         history rung {}, spent {}, refused {}, paired compared {}",
+        tally.syntax,
+        tally.too_deep,
+        tally.accepted,
+        tally.refusals,
+        tally.loads,
+        tally.history_rung,
+        tally.history_spent,
+        tally.history_refused,
+        tally.paired_compared
+    );
+    assert!(
+        tally.history_rung > 0,
+        "no call with a history named a rung"
+    );
+    assert!(
+        tally.history_spent > 0,
+        "no call with a history found the ladder spent"
+    );
+    assert!(
+        tally.history_refused > 0,
+        "no call with a history was refused"
+    );
+    assert!(
+        tally.paired_compared > 0,
+        "no paired history reached the float and integer text comparison"
     );
     assert!(tally.syntax > 0, "no syntax refusal was reached");
     assert!(tally.too_deep > 0, "no nesting refusal was reached");

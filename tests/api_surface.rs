@@ -134,30 +134,106 @@ fn api1_crate_root_declares_exactly_the_documented_surface() {
 }
 
 /// The public declarations at the top level of a source, by name.
+/// Every top level `pub` form is read, and a line of any other form
+/// or an exported macro is refused rather than passed over (API-14).
 fn public_items(source: &str) -> Vec<String> {
     let mut names = Vec::new();
     for line in source.lines() {
-        for prefix in [
-            "pub fn ",
-            "pub const ",
-            "pub static ",
-            "pub struct ",
-            "pub enum ",
-        ] {
-            if let Some(rest) = line.strip_prefix(prefix) {
-                let name: String = rest
-                    .chars()
-                    .take_while(|ch| ch.is_alphanumeric() || *ch == '_')
-                    .collect();
-                names.push(name);
-            }
-        }
+        assert!(
+            !line.starts_with("#[macro_export]"),
+            "public_items does not read an exported macro"
+        );
         if line.starts_with("pub use ") {
             names.extend(reexported_names(line));
+            continue;
         }
+        let Some(rest) = line.strip_prefix("pub ") else {
+            continue;
+        };
+        let mut words = rest.split_whitespace().peekable();
+        let mut keyword = words.next().unwrap_or("");
+        // Function qualifiers, in the order Rust takes them. A const
+        // followed by fn, async, unsafe, or extern qualifies a
+        // function, and otherwise declares a constant.
+        loop {
+            let next = words.peek().copied().unwrap_or("");
+            let qualifies_a_function = matches!(next, "fn" | "async" | "unsafe" | "extern");
+            match keyword {
+                "const" if qualifies_a_function => {}
+                "async" | "unsafe" => {}
+                "extern" => {
+                    if words.peek().is_some_and(|word| word.starts_with('"')) {
+                        words.next();
+                    }
+                }
+                _ => break,
+            }
+            keyword = words.next().unwrap_or("");
+        }
+        if keyword == "static" && words.peek() == Some(&"mut") {
+            words.next();
+        }
+        assert!(
+            matches!(
+                keyword,
+                "fn" | "const" | "static" | "struct" | "enum" | "union" | "trait" | "type" | "mod"
+            ),
+            "public_items does not read the declaration {line:?}"
+        );
+        let name: String = words
+            .next()
+            .unwrap_or("")
+            .chars()
+            .take_while(|ch| ch.is_alphanumeric() || *ch == '_')
+            .collect();
+        assert!(!name.is_empty(), "no name in the declaration {line:?}");
+        names.push(name);
     }
     names.sort();
     names
+}
+
+/// API-14. The declaration reader reads every top level public form
+/// and refuses a form it does not read.
+#[test]
+fn api14_the_declaration_reader_reads_every_public_form() {
+    let forms = "pub fn a() {}\n\
+                 pub const fn b() {}\n\
+                 pub async fn c() {}\n\
+                 pub unsafe fn d() {}\n\
+                 pub const unsafe fn e() {}\n\
+                 pub extern \"C\" fn f() {}\n\
+                 pub const G: u8 = 0;\n\
+                 pub static H: u8 = 0;\n\
+                 pub static mut I: u8 = 0;\n\
+                 pub struct J;\n\
+                 pub enum K {}\n\
+                 pub union L { x: u8 }\n\
+                 pub trait M {}\n\
+                 pub unsafe trait N {}\n\
+                 pub type O = u8;\n\
+                 pub mod p;\n\
+                 pub use q::{R, S};\n\
+                 pub(crate) fn hidden() {}\n\
+                 \x20   pub fn method() {}\n";
+    assert_eq!(
+        public_items(forms),
+        [
+            "G", "H", "I", "J", "K", "L", "M", "N", "O", "R", "S", "a", "b", "c", "d", "e", "f",
+            "p"
+        ]
+        .iter()
+        .map(|name| name.to_string())
+        .collect::<Vec<_>>()
+    );
+    for unread in [
+        "pub impl X {}\n",
+        "pub macro m() {}\n",
+        "#[macro_export]\nmacro_rules! m { () => {} }\n",
+    ] {
+        let refused = std::panic::catch_unwind(|| public_items(unread));
+        assert!(refused.is_err(), "the form {unread:?} was passed over");
+    }
 }
 
 /// API-4. The internal pyjson module keeps public only the facade
@@ -373,4 +449,48 @@ fn api12_package_carries_every_file_a_doc_test_opens_and_no_other() {
         ),
         vec!["a/b.json".to_string(), "c.json".to_string()]
     );
+}
+
+/// The doc comment directly above the first line of a source that
+/// starts with the given text once trimmed, as one line of prose.
+fn doc_above(source: &str, signature: &str) -> String {
+    let lines: Vec<&str> = source.lines().collect();
+    let at = lines
+        .iter()
+        .position(|line| line.trim_start().starts_with(signature))
+        .unwrap_or_else(|| panic!("no line starts with {signature:?}"));
+    let mut doc: Vec<&str> = lines[..at]
+        .iter()
+        .rev()
+        .take_while(|line| line.trim_start().starts_with("///"))
+        .map(|line| line.trim_start().trim_start_matches("///").trim())
+        .collect();
+    doc.reverse();
+    doc.join(" ")
+}
+
+/// PANIC-13. The three file readers state the stack their recursion
+/// needs.
+#[test]
+fn panic13_the_file_readers_state_their_stack_need() {
+    for (file, signature) in [
+        ("src/trace.rs", "pub fn load_trace("),
+        ("src/judgment.rs", "pub fn load_fixture_file("),
+        ("src/judgment.rs", "pub fn new(directory: &Path)"),
+    ] {
+        let doc = doc_above(&read_text(file), signature);
+        for statement in [
+            "Reading recurses once per container on the deepest path",
+            "a document near the ceiling needs a thread stack far larger than the default",
+            "The command line runs on a thread with a stack of 512 MiB",
+        ] {
+            assert!(
+                doc.contains(statement),
+                "{file} {signature} lost {statement:?}, {doc:?}"
+            );
+        }
+    }
+    // Control. A doc comment without the statement is read as such.
+    let bare = "/// Read one file.\npub fn load_trace(path: &Path) {}\n";
+    assert_eq!(doc_above(bare, "pub fn load_trace("), "Read one file.");
 }

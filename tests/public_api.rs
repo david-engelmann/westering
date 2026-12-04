@@ -90,6 +90,25 @@ fn api2_printers_print_the_documented_forms() {
     );
 }
 
+/// API-13. The compact printer writes the escapes its doc states.
+/// A quote and a backslash take a backslash, the five named control
+/// characters print as two character escapes, and every other
+/// character outside printable ASCII prints in lowercase hex, with a
+/// surrogate pair beyond the basic plane.
+#[test]
+fn api13_compact_printer_writes_the_escapes_its_doc_states() {
+    let value =
+        Value::Str("a\"b\\c\nd\re\tf\u{8}g\u{c}h\u{1}i\u{7f}j\u{e9}k\u{1F600}~".to_string());
+    assert_eq!(
+        json::to_compact_string(&value),
+        r#""a\"b\\c\nd\re\tf\bg\fh\u0001i\u007fj\u00e9k\ud83d\ude00~""#
+    );
+    assert_eq!(
+        json::to_pretty_string(&value),
+        json::to_compact_string(&value)
+    );
+}
+
 /// API-2. The reader keeps integers exact, keeps a repeated key at
 /// its first position with its last value, and refuses a text that
 /// is not one document with the syntax error.
