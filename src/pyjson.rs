@@ -32,11 +32,12 @@ fn set_key_indexed(
     key: String,
     value: Value,
 ) {
-    if let Some(&at) = index.get(&key) {
-        entries[at].1 = value;
-    } else {
-        index.insert(key.clone(), entries.len());
-        entries.push((key, value));
+    match index.get(&key).and_then(|&at| entries.get_mut(at)) {
+        Some(entry) => entry.1 = value,
+        None => {
+            index.insert(key.clone(), entries.len());
+            entries.push((key, value));
+        }
     }
 }
 
@@ -81,6 +82,9 @@ fn int_text_is_bool(text: &str, flag: bool) -> bool {
 
 /// Whether the integer the text names equals the float, decided
 /// exactly. A non finite float equals no integer, as in Python.
+/// Text that is not decimal digits after an optional minus sign
+/// names no integer and equals no float, so a hand built value
+/// cannot drive the digit arithmetic below past its range.
 fn int_float_eq(text: &str, value: f64) -> bool {
     if !value.is_finite() {
         return false;
@@ -95,7 +99,13 @@ fn int_float_eq(text: &str, value: f64) -> bool {
     if negative != (value < 0.0) {
         return false;
     }
-    let digit_values: Vec<u8> = digits.bytes().map(|byte| byte - b'0').collect();
+    let mut digit_values: Vec<u8> = Vec::with_capacity(digits.len());
+    for byte in digits.bytes() {
+        if !byte.is_ascii_digit() {
+            return false;
+        }
+        digit_values.push(byte - b'0');
+    }
     cmp_decimal_to_double(&digit_values, 0, value.abs()) == Ordering::Equal
 }
 
@@ -947,7 +957,7 @@ struct BigUint(Vec<u32>);
 impl BigUint {
     fn from_u64(value: u64) -> BigUint {
         let mut limbs = vec![value as u32, (value >> 32) as u32];
-        while limbs.len() > 1 && *limbs.last().unwrap() == 0 {
+        while limbs.len() > 1 && limbs.last() == Some(&0) {
             limbs.pop();
         }
         BigUint(limbs)
@@ -981,15 +991,18 @@ impl BigUint {
 
     fn add_small(&mut self, value: u32) {
         let mut carry = value as u64;
-        let mut index = 0;
-        while carry > 0 {
-            if index == self.0.len() {
-                self.0.push(0);
+        for limb in self.0.iter_mut() {
+            if carry == 0 {
+                break;
             }
-            let step = self.0[index] as u64 + carry;
-            self.0[index] = step as u32;
+            let step = *limb as u64 + carry;
+            *limb = step as u32;
             carry = step >> 32;
-            index += 1;
+        }
+        // A carry left past the top limb is below two to the 32,
+        // so it is one new limb.
+        if carry > 0 {
+            self.0.push(carry as u32);
         }
     }
 
@@ -1024,7 +1037,7 @@ impl BigUint {
             *limb = (step / divisor as u64) as u32;
             remainder = step % divisor as u64;
         }
-        while self.0.len() > 1 && *self.0.last().unwrap() == 0 {
+        while self.0.len() > 1 && self.0.last() == Some(&0) {
             self.0.pop();
         }
         remainder as u32
@@ -1043,26 +1056,27 @@ impl BigUint {
         digits
     }
 
+    /// Compare by the count of significant limbs, then limb by
+    /// limb from the most significant.
     fn cmp_big(&self, other: &BigUint) -> Ordering {
-        let a = self.trimmed_len();
-        let b = other.trimmed_len();
-        if a != b {
-            return a.cmp(&b);
-        }
-        for index in (0..a).rev() {
-            if self.0[index] != other.0[index] {
-                return self.0[index].cmp(&other.0[index]);
-            }
-        }
-        Ordering::Equal
+        let a = self.trimmed();
+        let b = other.trimmed();
+        a.len()
+            .cmp(&b.len())
+            .then_with(|| a.iter().rev().cmp(b.iter().rev()))
     }
 
-    fn trimmed_len(&self) -> usize {
-        let mut len = self.0.len();
-        while len > 1 && self.0[len - 1] == 0 {
-            len -= 1;
+    /// The limbs without the zero limbs at the top, keeping at
+    /// least one.
+    fn trimmed(&self) -> &[u32] {
+        let mut limbs = self.0.as_slice();
+        while let [rest @ .., 0] = limbs {
+            if rest.is_empty() {
+                break;
+            }
+            limbs = rest;
         }
-        len
+        limbs
     }
 }
 
@@ -1105,40 +1119,42 @@ fn shift_digit_string(digits: &[u8], delta: i32) -> Option<Vec<u8>> {
     let mut out = digits.to_vec();
     if delta > 0 {
         let mut carry = delta as u32;
-        let mut index = out.len();
-        while carry > 0 {
-            if index == 0 {
-                return None;
+        for digit in out.iter_mut().rev() {
+            if carry == 0 {
+                break;
             }
-            index -= 1;
-            let step = out[index] as u32 + carry;
-            out[index] = (step % 10) as u8;
+            let step = *digit as u32 + carry;
+            *digit = (step % 10) as u8;
             carry = step / 10;
+        }
+        if carry > 0 {
+            return None;
         }
     } else if delta < 0 {
         let mut borrow = (-delta) as u32;
-        let mut index = out.len();
-        while borrow > 0 {
-            if index == 0 {
-                return None;
+        for digit in out.iter_mut().rev() {
+            if borrow == 0 {
+                break;
             }
-            index -= 1;
-            if out[index] as u32 >= borrow {
-                out[index] -= borrow as u8;
+            if *digit as u32 >= borrow {
+                *digit -= borrow as u8;
                 borrow = 0;
             } else {
-                out[index] = out[index] + 10 - borrow as u8;
+                *digit = *digit + 10 - borrow as u8;
                 borrow = 1;
             }
         }
+        if borrow > 0 {
+            return None;
+        }
     }
-    if out[0] == 0 {
-        return None;
+    match out.first() {
+        Some(0) | None => None,
+        Some(_) => Some(out),
     }
-    Some(out)
 }
 
-fn parse_candidate(digits: &[u8], exponent: i32) -> f64 {
+fn parse_candidate(digits: &[u8], exponent: i32) -> Option<f64> {
     let mut text = String::new();
     for (index, digit) in digits.iter().enumerate() {
         if index == 1 {
@@ -1148,7 +1164,7 @@ fn parse_candidate(digits: &[u8], exponent: i32) -> f64 {
     }
     text.push('e');
     text.push_str(&exponent.to_string());
-    text.parse().expect("candidate parses")
+    text.parse().ok()
 }
 
 /// The shortest digits Python repr would print for a positive
@@ -1164,7 +1180,13 @@ fn parse_candidate(digits: &[u8], exponent: i32) -> f64 {
 /// the even rule on an exact tie, all decided exactly.
 fn python_shortest_digits(magnitude: f64) -> (Vec<u8>, i32) {
     let scientific = format!("{:e}", magnitude);
+    // The standard exponent formatting of a finite float writes its
+    // digits, the letter e, and a decimal exponent of at most three
+    // digits after an optional minus sign, so both reads below
+    // always succeed.
+    #[allow(clippy::expect_used)]
     let (mantissa, exponent) = scientific.split_once('e').expect("exponent form");
+    #[allow(clippy::expect_used)]
     let exponent: i32 = exponent.parse().expect("integer exponent");
     let digits: Vec<u8> = mantissa
         .bytes()
@@ -1176,7 +1198,7 @@ fn python_shortest_digits(magnitude: f64) -> (Vec<u8>, i32) {
     let mut pool: Vec<Vec<u8>> = vec![digits.clone()];
     for delta in [-2, -1, 1, 2] {
         if let Some(candidate) = shift_digit_string(&digits, delta)
-            && parse_candidate(&candidate, exponent) == magnitude
+            && parse_candidate(&candidate, exponent) == Some(magnitude)
         {
             pool.push(candidate);
         }
@@ -1201,8 +1223,8 @@ fn python_shortest_digits(magnitude: f64) -> (Vec<u8>, i32) {
     }
     let (low, high) = match (below, above) {
         (Some(low), Some(high)) => (low.clone(), high.clone()),
-        (Some(_), None) => return (pool[pool.len() - 1].clone(), exponent),
-        (None, Some(_)) => return (pool[0].clone(), exponent),
+        (Some(_), None) => return (pool.last().cloned().unwrap_or(digits), exponent),
+        (None, Some(_)) => return (pool.first().cloned().unwrap_or(digits), exponent),
         (None, None) => return (digits, exponent),
     };
     // The winner is decided by which side of the midpoint of the
@@ -1214,7 +1236,7 @@ fn python_shortest_digits(magnitude: f64) -> (Vec<u8>, i32) {
     let midpoint = doubled.decimal_digits();
     match cmp_decimal_to_double(&midpoint, scale - 1, magnitude) {
         Ordering::Equal => {
-            if low[low.len() - 1] % 2 == 0 {
+            if low.last().is_some_and(|digit| digit % 2 == 0) {
                 (low, exponent)
             } else {
                 (high, exponent)
@@ -1850,6 +1872,10 @@ pub fn decimal_digit_value(ch: char) -> Option<u32> {
 /// handler, so an unpaired surrogate shows as the six characters
 /// `\uXXXX` with four lowercase hex digits, and this rendering
 /// produces the same text.
+// Each slice below stands inside the bytes the UTF-8 error
+// reports on, valid_up_to and error_len, which never pass the end
+// of the bytes they describe. Launch slice PANIC-2.
+#[allow(clippy::indexing_slicing)]
 pub(crate) fn py_path_display(path: &std::path::Path) -> String {
     #[cfg(unix)]
     {

@@ -142,7 +142,9 @@ impl Trace {
             });
         }
         for pair in events.windows(2) {
-            if int_text_cmp(&pair[1].step, &pair[0].step) != Ordering::Greater {
+            if let [earlier, later] = pair
+                && int_text_cmp(&later.step, &earlier.step) != Ordering::Greater
+            {
                 return Err(fail("event steps are not strictly increasing"));
             }
         }

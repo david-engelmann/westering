@@ -47,6 +47,9 @@ fn stall_windows(events: &[Event]) -> Vec<(usize, usize)> {
     windows
 }
 
+// The first and last indices come from a stall window over the
+// same events, so both stand inside them. Launch slice PANIC-2.
+#[allow(clippy::indexing_slicing)]
 fn detection(
     trace: &Trace,
     shape: &str,
@@ -76,6 +79,10 @@ fn detection(
     ])
 }
 
+// The window bounds come from a stall window over the same events,
+// and every slice of the calls is taken only after the loop checks
+// that its end stands at or before the length. Launch slice PANIC-2.
+#[allow(clippy::indexing_slicing)]
 fn first_loop_match(trace: &Trace, first: usize, last: usize) -> Option<(Value, usize)> {
     let calls: Vec<&str> = trace.events[first..=last]
         .iter()
@@ -150,7 +157,7 @@ fn unused_available(
             None => unused.push(tool.clone()),
             Some(positions) => {
                 let idx = positions.partition_point(|position| *position < start);
-                if idx >= positions.len() || positions[idx] > end {
+                if positions.get(idx).is_none_or(|position| *position > end) {
                     unused.push(tool.clone());
                 }
             }
@@ -168,6 +175,12 @@ fn unused_available(
 /// starts and ends on a call to the tool, so the search walks the
 /// tool's own call positions inside the window. Returns (length,
 /// start, end, dominant_calls, unused).
+// The positions are indices into the trace events, and calls and
+// differs_at run parallel to them, so every index below is a
+// position index under total, the loops bound i by total less the
+// minimum count and j by total, and i + 1 stands under total in
+// the differs_at pass. Launch slice PANIC-2.
+#[allow(clippy::indexing_slicing)]
 fn fixation_span_for_tool(
     trace: &Trace,
     positions_by_tool: &BTreeMap<String, Vec<usize>>,
@@ -243,6 +256,9 @@ fn fixation_span_for_tool(
 /// span. Detections are ordered by the start step of their
 /// evidence spans, with the tool name breaking a tie between
 /// spans that start at the same step.
+// The start of a qualifying span is a call position of its tool,
+// an index into the trace events. Launch slice PANIC-2.
+#[allow(clippy::indexing_slicing)]
 fn fixation_in_window(trace: &Trace, first: usize, last: usize) -> Vec<Value> {
     let mut positions_by_tool: BTreeMap<String, Vec<usize>> = BTreeMap::new();
     for (idx, event) in trace.events.iter().enumerate().take(last + 1).skip(first) {

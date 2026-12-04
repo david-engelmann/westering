@@ -488,14 +488,20 @@ impl FixturePlayer {
         let mut answers: BTreeMap<String, Value> = BTreeMap::new();
         for (joined, path, name) in &entries {
             let pair = load_fixture_file_rendered(path, joined, name)?;
+            // A pair that passed validation carries its point, its
+            // request, and its response, so the three refusals below
+            // are never reached, and each repeats the text the
+            // validation gives for the same defect. Launch slice
+            // PANIC-5.
+            let source = format!("fixture {}", name);
             let point = match pair.get("judgment_point") {
                 Some(Value::Str(text)) => text.clone(),
-                _ => unreachable!("a validated fixture carries its point"),
+                _ => fail(&source, "field 'judgment_point' is not a judgment point")?,
             };
-            let request = pair
-                .get("request")
-                .expect("a validated fixture carries its request")
-                .clone();
+            let request = match pair.get("request") {
+                Some(request) => request.clone(),
+                None => fail(&source, "field 'request' is not an object")?,
+            };
             let key = request_key(&point, &request)
                 .map_err(|_| FixtureLoadError::TooDeep(joined.clone()))?;
             if answers.contains_key(&key) {
@@ -504,10 +510,10 @@ impl FixturePlayer {
                     name
                 ))));
             }
-            let response = pair
-                .get("response")
-                .expect("a validated fixture carries its response")
-                .clone();
+            let response = match pair.get("response") {
+                Some(response) => response.clone(),
+                None => fail(&source, "carries no response")?,
+            };
             answers.insert(key, response);
         }
         Ok(FixturePlayer { answers })

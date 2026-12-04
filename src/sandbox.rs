@@ -199,13 +199,17 @@ impl ScriptedAgent {
 
     fn next_event(&mut self) -> Option<RawEvent> {
         let raw = if self.recovering {
-            if self.index >= self.recovery.len() {
+            let Some(raw) = self.recovery.get(self.index).copied() else {
                 self.finished = true;
                 return None;
-            }
-            self.recovery[self.index]
+            };
+            raw
         } else {
-            self.stall[self.index % self.stall.len()]
+            // Every scripted scenario carries stall events, so the
+            // remainder is defined. A script without them would
+            // emit nothing, and the session would end there.
+            let at = self.index.checked_rem(self.stall.len())?;
+            self.stall.get(at).copied()?
         };
         self.index += 1;
         if raw.tool == "finish" {
@@ -256,7 +260,9 @@ fn assess_recovery(
     let Some(source) = judgments else {
         return;
     };
-    let record = interventions[index].clone();
+    let Some(record) = interventions.get(index).cloned() else {
+        return;
+    };
     let at_step = int_of(record.get("at_step"));
     let segment: Vec<Value> = events
         .iter()
@@ -275,7 +281,9 @@ fn assess_recovery(
         let choice = answer
             .and_then(|response| response.get("choice").cloned())
             .unwrap_or(Value::Null);
-        interventions[index].set("recovery", choice);
+        if let Some(target) = interventions.get_mut(index) {
+            target.set("recovery", choice);
+        }
     }
 }
 
@@ -349,7 +357,9 @@ pub fn run_session(
         if fresh.is_empty() {
             continue;
         }
-        let detection = fresh.into_iter().next().expect("a detection stands");
+        let Some(detection) = fresh.into_iter().next() else {
+            continue;
+        };
         let rung = next_rung(&detection, &interventions)?;
         let Some(rung) = rung else {
             assess_recovery(judgments, &mut pending, &events, &mut interventions, step);

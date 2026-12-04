@@ -66,6 +66,18 @@
 //! ```
 
 #![warn(missing_docs)]
+// A refusal is an error and never a panic, so the panic lints are
+// on for every build but the test harness. Launch slice PANIC-1.
+#![cfg_attr(
+    not(test),
+    warn(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::indexing_slicing,
+        clippy::unreachable
+    )
+)]
 
 pub mod detect;
 pub mod json;

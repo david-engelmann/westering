@@ -81,17 +81,17 @@ impl Value {
         }
     }
 
-    /// Set a key of an object. A key already present keeps its
-    /// position and takes the new value, and a new key is added at
-    /// the end.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the value is not an object.
-    pub fn set(&mut self, key: &str, value: Value) {
+    /// Set a key of an object and return true. A key already present
+    /// keeps its position and takes the new value, and a new key is
+    /// added at the end. A value that is not an object is left
+    /// unchanged, the new value is dropped, and the answer is false.
+    pub fn set(&mut self, key: &str, value: Value) -> bool {
         match self {
-            Value::Object(entries) => set_key(entries, key.to_string(), value),
-            _ => panic!("set called on a value that is not an object"),
+            Value::Object(entries) => {
+                set_key(entries, key.to_string(), value);
+                true
+            }
+            _ => false,
         }
     }
 
