@@ -257,6 +257,26 @@ fn an_error_result_counts_as_seen_for_the_next_call() {
 }
 
 #[test]
+fn a_name_that_is_not_plain_stands_as_its_json_text() {
+    // IMPORT-13. Two different argument objects whose bare names
+    // would read the same read differently, a plain name with a
+    // hyphen or a full stop stands bare, and the empty name and a
+    // name with a space or a quote stand as JSON text.
+    let two = pyjson::parse(r#"{"a": 1, "b": 2}"#).unwrap();
+    let one = pyjson::parse(r#"{"a=1, b": 2}"#).unwrap();
+    assert_eq!(call_text_of("t", &two), "t(a=1, b=2)");
+    assert_eq!(call_text_of("t", &one), r#"t("a=1, b"=2)"#);
+    assert_ne!(call_text_of("t", &two), call_text_of("t", &one));
+    let plain = pyjson::parse(r#"{"file-path": 1, "v1.x_y": 2, "Z9": 3}"#).unwrap();
+    assert_eq!(call_text_of("t", &plain), "t(Z9=3, file-path=1, v1.x_y=2)");
+    let quoted = pyjson::parse(r#"{"": 1, "a b": 2, "q\"": 3, "\u00e9": 4}"#).unwrap();
+    assert_eq!(
+        call_text_of("t", &quoted),
+        "t(\"\"=1, \"a b\"=2, \"q\\\"\"=3, \"\u{e9}\"=4)"
+    );
+}
+
+#[test]
 fn call_text_sorts_names_and_shortens_long_values_with_a_digest() {
     let arguments =
         pyjson::parse(r#"{"b": 1, "a": [true, null, 1.5], "c": {"y": "é", "x": "q\"\n"}}"#)
