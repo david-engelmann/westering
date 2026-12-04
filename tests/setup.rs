@@ -6,7 +6,7 @@ mod common;
 use common::root;
 
 const CANONICAL_PREFIX_SHA256: &str =
-    "63d2f04005dc8eb111d3efca1be55c0911f9ad46bc7cf3c74d9f9908f4a86f11";
+    "7d382627e57e6d5b1aed5b4785fe99f5d8e5fb3a78b86574589522445c6608a7";
 const EXPECTED_PREFIX: &str = "PR";
 const TEXT_SUFFIXES: [&str; 11] = [
     "md", "yml", "yaml", "py", "toml", "txt", "json", "jsonl", "rs", "sh", "lock",
@@ -74,78 +74,92 @@ fn agents_canonical_block_present() {
     assert!(annex.contains("CONTRACT.md"));
 }
 
+/// The level two headings the README opens with, in order. The
+/// first screen is the mechanism, a run with real output, the
+/// scope table, the sibling tools, and the docs index.
+const README_ORDER: [&str; 4] = [
+    "## Try it",
+    "## Scope",
+    "## Related tools",
+    "## Documentation",
+];
+
 #[test]
-fn readme_status_reports_rounds() {
+fn readme_follows_the_first_screen_order() {
     let text = std::fs::read_to_string(root().join("README.md")).unwrap();
-    // PR-42. The closed round count is a claim the Status
-    // section makes, so the pin counts it there and nowhere
-    // else. The phrase standing in another section does not
-    // satisfy the pin, and a README with no Status section
-    // fails it.
-    let counts = closed_round_counts(&status_section(&text));
-    assert_eq!(
-        counts,
-        vec!["74".to_string()],
-        "README status must report exactly one closed round count"
-    );
+    assert_eq!(readme_order_problems(&text), Vec::<String>::new());
 }
 
 #[test]
-fn the_round_count_is_read_in_the_status_section_only() {
-    let outside = "## What this is\n\nClosed rounds 9 of 100.\n\n## Status\n\nNo count recorded.\n\n## Licence\n\nMIT.\n";
-    assert!(closed_round_counts(&status_section(outside)).is_empty());
-    let inside = "## Status\n\nClosed rounds 9 of 100.\n\n## Licence\n\nMIT.\n";
-    assert_eq!(
-        closed_round_counts(&status_section(inside)),
-        vec!["9".to_string()]
+fn the_readme_order_check_can_fail() {
+    let good = format!(
+        "# westering\n\n{DESCRIPTION}\n\n## Try it\n\n```console\n$ ./target/debug/westering detect --trace x\n{{}}\n```\n\n## Scope\n\n| a | b |\n\n## Related tools\n\n## Documentation\n"
     );
-    let missing = "## What this is\n\nClosed rounds 9 of 100.\n";
-    assert!(closed_round_counts(&status_section(missing)).is_empty());
+    assert!(readme_order_problems(&good).is_empty());
+    let swapped = good
+        .replace("## Scope", "## Tmp")
+        .replace("## Related tools", "## Scope")
+        .replace("## Tmp", "## Related tools");
+    assert!(!readme_order_problems(&swapped).is_empty());
+    let no_output = good.replace("```console", "```text");
+    assert!(!readme_order_problems(&no_output).is_empty());
+    let late_lede = good.replace(&format!("{DESCRIPTION}\n\n"), "").replace(
+        "## Documentation\n",
+        &format!("## Documentation\n\n{DESCRIPTION}\n"),
+    );
+    assert!(!readme_order_problems(&late_lede).is_empty());
+    let ledger = format!("{good}\n## Status\n\nClosed rounds 9 of 100.\n");
+    assert!(!readme_order_problems(&ledger).is_empty());
+    let landed = format!("{good}\n## Status\n\nRound 9 landed in PR 21.\n");
+    assert!(!readme_order_problems(&landed).is_empty());
 }
 
-/// The text of the Status section, from its heading to the
-/// next heading of the same level or the end of the text. A
-/// text with no Status heading yields an empty section.
-fn status_section(text: &str) -> String {
-    let mut in_section = false;
-    let mut section = String::new();
-    for line in text.lines() {
-        if line.starts_with("## ") {
-            if line == "## Status" {
-                in_section = true;
-                continue;
-            }
-            if in_section {
-                break;
-            }
-        }
-        if in_section {
-            section.push_str(line);
-            section.push('\n');
-        }
+/// Every way the text departs from the README first screen
+/// order. An empty list is a README in order.
+fn readme_order_problems(text: &str) -> Vec<String> {
+    let mut problems = Vec::new();
+    let paragraphs: Vec<&str> = text
+        .split("\n\n")
+        .map(str::trim)
+        .filter(|block| !block.is_empty())
+        .collect();
+    if paragraphs.get(1).copied() != Some(DESCRIPTION) {
+        problems.push("the mechanism sentence is not the first paragraph".to_string());
     }
-    section
-}
-
-/// Every match of the pinned form, a closed rounds count whose
-/// number is not followed by another digit.
-fn closed_round_counts(text: &str) -> Vec<String> {
-    let mut found = Vec::new();
-    let marker = "Closed rounds ";
-    let mut search = text;
-    while let Some(at) = search.find(marker) {
-        let after = &search[at + marker.len()..];
-        let digits: String = after.chars().take_while(|c| c.is_ascii_digit()).collect();
-        let rest = &after[digits.len()..];
-        if !digits.is_empty() && rest.starts_with(" of 100") {
-            let tail = &rest[" of 100".len()..];
-            if !tail.starts_with(|c: char| c.is_ascii_digit()) {
-                found.push(digits);
-            }
-        }
-        search = &search[at + marker.len()..];
+    let headings: Vec<&str> = text
+        .lines()
+        .filter(|line| line.starts_with("## "))
+        .collect();
+    if headings.len() < README_ORDER.len() || headings[..README_ORDER.len()] != README_ORDER {
+        problems.push(format!("the first headings are {:?}", headings));
     }
-    found
+    let try_it = text
+        .split("## Try it")
+        .nth(1)
+        .and_then(|rest| rest.split("\n## ").next())
+        .unwrap_or("");
+    if !try_it.contains("```console\n$ ./target/debug/westering ") {
+        problems.push("Try it carries no captured run of the binary".to_string());
+    }
+    let scope = text
+        .split("## Scope")
+        .nth(1)
+        .and_then(|rest| rest.split("\n## ").next())
+        .unwrap_or("");
+    if !scope.contains("\n| ") {
+        problems.push("Scope carries no table".to_string());
+    }
+    if text.contains("Closed rounds ") {
+        problems.push("the README carries a rounds count".to_string());
+    }
+    let landed = text.split("Round ").skip(1).any(|rest| {
+        let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
+        !digits.is_empty() && rest[digits.len()..].starts_with(" landed in PR")
+    });
+    if landed {
+        problems.push("the README carries a round ledger".to_string());
+    }
+    problems
 }
 
 #[test]
@@ -222,7 +236,7 @@ fn the_standing_boundary_statements_name_arvin() {
     );
     let agents = std::fs::read_to_string(root().join("AGENTS.md")).unwrap();
     assert!(
-        agents.contains("Arvin, owned by another chat, is the last rung"),
+        agents.contains("Arvin, a separate tool, is the last rung"),
         "the annex boundary statement must name arvin"
     );
     let readme = std::fs::read_to_string(root().join("README.md")).unwrap();
@@ -235,24 +249,23 @@ fn the_standing_boundary_statements_name_arvin() {
         contract.contains("belongs to arvin alone"),
         "the PR-45 boundary statement must name arvin"
     );
+    // The kill rung owner's former working name is assembled
+    // from pieces so this pin does not itself carry it. No
+    // surface carries it, the contract's amendment record
+    // included.
+    let former = concat!("dead", "man");
     for (name, text) in [
         ("README.md", &readme),
         ("ROADMAP.md", &roadmap),
         ("src/ladder.rs", &ladder),
         ("AGENTS.md", &agents),
+        ("CONTRACT.md", &contract),
     ] {
         assert!(
-            !text.to_lowercase().contains("deadman"),
-            "{name} must not name the kill rung's owner deadman"
+            !text.to_lowercase().contains(former),
+            "{name} must not name the kill rung's owner by its former working name"
         );
     }
-    let section = contract
-        .find("## Round 7 obligations")
-        .expect("the Round 7 section exists");
-    assert!(
-        !contract[..section].to_lowercase().contains("deadman"),
-        "deadman may stand only inside the Round 7 amendment record"
-    );
 }
 
 const DESCRIPTION: &str = "An offline policy lab for a graded stall rescue ladder. It reads recorded traces of agent work, detects looping and fixation stalls, and replays scripted scenarios against the ladder, recording which rung clears the stall.";

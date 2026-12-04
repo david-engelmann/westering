@@ -1,6 +1,5 @@
 //! A JSON value model, reader, and writer that mirror the Python json
-//! module closely enough for byte parity with the implementation the
-//! earlier rounds pinned.
+//! module closely enough for byte parity with its output.
 //!
 //! The reader accepts what Python json.loads accepts, including
 //! integers of any length (kept exact as their canonical decimal
@@ -284,7 +283,7 @@ fn py_printable(ch: char) -> bool {
 
 /// The code point ranges Python's str.isprintable calls not
 /// printable. The table was generated from the unicodedata of
-/// the Python the behavioral spec runs on, Python 3.12.3 with
+/// Python 3.12.3 with
 /// Unicode 15.0.0, by taking every code point whose general
 /// category is one of the Other categories or the Separator
 /// categories, the categories the isprintable rule rests on,
@@ -1518,7 +1517,7 @@ struct Parser<'a> {
 
 /// The deepest container path the reader of this crate accepts
 /// before refusing a document as nested too deeply, measured on
-/// the Python reader the port mirrors. The trace and fixture
+/// Python's json reader, which this reader mirrors. The trace and fixture
 /// surfaces both reach a path of 9994 containers.
 pub const MAX_DEPTH: usize = 9994;
 
@@ -1531,7 +1530,7 @@ pub fn parse(text: &str) -> Result<Value, ParseError> {
 ///
 /// The Python reader recurses once per container on the deepest
 /// path of a document and stops with an uncaught recursion error
-/// past its ceiling, so the port refuses a document whose deepest
+/// past its ceiling, so this reader refuses a document whose deepest
 /// container path passes max_depth with the too deep failure
 /// instead of exhausting its own stack the same way.
 pub fn parse_with_depth(text: &str, max_depth: usize) -> Result<Value, ParseError> {

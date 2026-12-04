@@ -4,19 +4,17 @@
 //!   detect     run the stall detectors over a trace file
 //!   intervene  run a scripted sandbox session
 //!
-//! The argument parsing is clap, adopted under the maintainer's
-//! tool choice ruling. Before clap sees the arguments, a
-//! preprocess walks them the way the Python parser's own scan
-//! walked them. It joins onto their flags the values that scan
-//! would have taken, fires help where that scan fired it, and
-//! duplicates a separator token that scan refused, so the
-//! functional outcomes of the two command lines agree, the same
-//! subcommands and flags, misuse at exit status 2, help at exit
-//! status 0, and unambiguous long flag abbreviations still
-//! executing. Help text and malformed invocation error text are
+//! The argument parsing is clap. Before clap sees the arguments,
+//! a preprocess walks them with the argparse scan rules the
+//! command line keeps. It joins onto their flags the values that
+//! scan takes, fires help where that scan fires it, and
+//! duplicates a separator token that scan refuses, so the
+//! command line keeps one behaviour, the same subcommands and
+//! flags, misuse at exit status 2, help at exit status 0, and
+//! unambiguous long flag abbreviations still executing. Help text and malformed invocation error text are
 //! clap's own forms. The documents the tool emits and the one
-//! error line discipline for its own refusals are unchanged. A
-//! failure the Python tool lets escape uncaught answers at
+//! error line discipline for its own refusals are unchanged. An
+//! internal failure outside the tool's own refusals answers at
 //! status 1, and a standard output failure that surfaces only at
 //! its exit flush answers at status 120. Errors in main ride on
 //! anyhow. The library's error types derive thiserror.
@@ -77,7 +75,8 @@ fn scenario_value_parser() -> clap::builder::PossibleValuesParser {
     clap::builder::PossibleValuesParser::new(scenario_names())
 }
 
-/// A failure the Python tool lets escape uncaught.
+/// An internal failure outside the tool's own refusals, such as a
+/// document nested past a reader ceiling.
 ///
 /// The binary carries the failure in its own type and main
 /// answers it with status 1 and one error line, where every
@@ -93,16 +92,14 @@ impl std::fmt::Display for Uncaught {
 
 impl std::error::Error for Uncaught {}
 
-/// A standard output failure the Python tool discovers only
-/// when its buffer is flushed as the tool exits.
+/// A standard output failure discovered only when the output
+/// buffer is flushed as the tool exits.
 ///
-/// The Python tool holds its printed output in a buffer of
-/// 8192 bytes, so a failure under a smaller output is never
-/// discovered during the run. It surfaces at the shutdown
-/// flush, where the Python tool reports it as an exception
-/// ignored and exits with status 120 and no traceback, so
-/// the binary carries the failure in its own type and main
-/// answers it with status 120 and one error line.
+/// The tool holds printed output in a buffer of 8192 bytes, so
+/// a failure under a smaller output is never discovered during
+/// the run. It surfaces at the shutdown flush, so the binary
+/// carries the failure in its own type and main answers it with
+/// status 120 and one error line.
 #[derive(Debug)]
 struct FailedFlush(String);
 
@@ -114,7 +111,7 @@ impl std::fmt::Display for FailedFlush {
 
 impl std::error::Error for FailedFlush {}
 
-/// The size of the buffer the Python tool holds its printed
+/// The size of the buffer the tool holds its printed
 /// output in, in bytes. A printed output of this size or more
 /// is written through as it is printed, so a failure under it
 /// surfaces during the run, and a smaller output is flushed
@@ -180,11 +177,9 @@ fn cmd_intervene(args: &InterveneArgs) -> anyhow::Result<i32> {
 
 /// The exit status an error from a command answers with.
 ///
-/// A failure the Python tool lets escape uncaught answers at
-/// status 1. A standard output failure discovered only at the
-/// exit flush answers with status 120, the status the Python
-/// tool exits with when it reports that failure as an exception
-/// ignored. Every other refusal the tool makes answers with
+/// An internal failure outside the tool's own refusals answers
+/// at status 1. A standard output failure discovered only at the
+/// exit flush answers with status 120. Every other refusal the tool makes answers with
 /// status 2.
 fn refusal_status(error: &anyhow::Error) -> u8 {
     if error.downcast_ref::<FailedFlush>().is_some() {
@@ -199,7 +194,7 @@ fn refusal_status(error: &anyhow::Error) -> u8 {
 /// Whether the token after its dash reads as a negative number
 /// under the argparse pattern, one run of decimal digits, or a
 /// run of digits, a point, and another run. The digit set is the
-/// full Unicode decimal set, as it is in a Python text pattern.
+/// full Unicode decimal set, as argparse's pattern reads it.
 fn is_negative_number(token: &str) -> bool {
     let Some(body) = token.strip_prefix('-') else {
         return false;
@@ -218,18 +213,18 @@ fn is_negative_number(token: &str) -> bool {
 
 /// Whether the negative number pattern matches the token, where
 /// the pattern's end anchor also matches just before one
-/// trailing newline, as a Python text pattern's does.
+/// trailing newline, as argparse's pattern does.
 fn negative_number_matches(token: &str) -> bool {
     is_negative_number(token) || token.strip_suffix('\n').is_some_and(is_negative_number)
 }
 
 /// Whether a token reads as a positional string rather than as
-/// an option, the classification the Python parser makes when it
+/// an option, the classification argparse makes when it
 /// meets the token. A bare word and a lone dash are positional.
 /// A dash token carrying a space reads as positional whatever
 /// its prefix, the one exception being the short help family,
 /// whose letter after the dash decides ahead of the space rule,
-/// as the Python parser refuses a help token with a trailing
+/// as argparse refuses a help token with a trailing
 /// word in a value position rather than consuming it. A dash
 /// token without a space is positional only when it matches
 /// the negative number pattern. Any long token without a space
@@ -266,7 +261,7 @@ struct SubcommandSpec {
     longs: Vec<String>,
     /// The value flags that declare a fixed set of possible
     /// values, with the values clap's own model declares for
-    /// them. The Python parser validates such a value when it
+    /// them. argparse validates such a value when it
     /// consumes it, so the walk below validates it at the same
     /// moment rather than after a later help token has fired.
     choices: Vec<(String, Vec<String>)>,
@@ -315,7 +310,7 @@ fn subcommand_specs() -> Vec<SubcommandSpec> {
 /// Whether a value handed to one of a subcommand's flags
 /// violates the fixed set that flag declares. A flag outside
 /// the choices table declares no set and takes any value, as
-/// the Python parser takes it.
+/// argparse takes it.
 fn choice_violation(spec: &SubcommandSpec, flag: &str, value: &str) -> bool {
     spec.choices
         .iter()
@@ -336,7 +331,7 @@ enum HelpRead {
 }
 
 /// Read a token as a help token against the long flags of the
-/// parser the scan stands on. The Python parser fires help when
+/// parser the scan stands on. argparse fires help when
 /// its scan reaches the token, ahead of extra tokens it has
 /// already collected, and it refuses a help token that carries an
 /// explicit value, ahead of any help token that follows. A short
@@ -390,10 +385,10 @@ fn root_longs() -> Vec<String> {
     vec!["--help".to_string()]
 }
 
-/// Walk the arguments the way the Python parser's scan walked
-/// them and prepare them for clap.
+/// Walk the arguments with argparse's scan rules and prepare
+/// them for clap.
 ///
-/// The Python parser consumes its arguments from the left. A
+/// argparse consumes its arguments from the left. A
 /// value flag takes the next token when that token reads as a
 /// positional string, and this walk joins such a value onto its
 /// flag in the equals form. A flag that declares a fixed set of
@@ -409,7 +404,7 @@ fn root_longs() -> Vec<String> {
 /// refuses the same invocation in its own voice. Help fires
 /// where the scan reaches it, ahead of extra tokens already
 /// collected, and this walk answers a fired help token itself.
-/// A separator token ends the scan. The Python parser refuses
+/// A separator token ends the scan. argparse refuses
 /// a separator that follows an otherwise complete invocation,
 /// where clap accepts it silently, so this walk duplicates the
 /// separator and clap refuses the copy as an unexpected
@@ -519,9 +514,8 @@ fn preprocess(tokens: &[OsString]) -> Preprocess {
 /// invocation, is printed there and answered with its own exit
 /// code. An error clap prints to standard output is the help
 /// text, and help output takes the failed write discipline of
-/// every document the tool prints, because the Python tool's
-/// help goes to the same buffered standard output its documents
-/// do. The help is rendered and passed through print_out, so a
+/// every document the tool prints, because help goes to the
+/// same buffered standard output the documents do. The help is rendered and passed through print_out, so a
 /// standard output that cannot take the bytes answers at the
 /// status the failure family carries, 120 under a small output
 /// and 1 under a larger one, with the tool's one error line,
@@ -544,10 +538,10 @@ fn answer_clap_error(error: clap::Error) -> ExitCode {
 }
 
 fn main() -> ExitCode {
-    // The Python reader reaches documents nested thousands of
+    // The reader accepts documents nested thousands of
     // containers deep before its own ceiling refuses them, and
-    // the port's reader, writer, and value walks recurse once per
-    // container on the deepest path, as the Python tool's do. The
+    // the reader, writer, and value walks recurse once per
+    // container on the deepest path. The
     // binary therefore runs on a worker thread with a stack sized
     // for that depth, so a document at the ceiling is refused or
     // carried on the tool's own terms and never on the stack's.
@@ -760,7 +754,7 @@ mod tests {
     }
 
     /// An abbreviated long naming the one root long uniquely
-    /// fires the root help, as the Python parser's scan fires
+    /// fires the root help, as argparse's scan fires
     /// an unambiguous abbreviation.
     #[test]
     fn walk_fires_root_help_on_an_abbreviated_long() {
@@ -778,8 +772,7 @@ mod tests {
     /// token carried as written and the walk handing it to clap,
     /// and the block it sets keeps the help token behind it from
     /// firing, which separates the refusal from a no reading on
-    /// this pin's own stream, the repair the Round 11 red team
-    /// named as its first Minor.
+    /// this pin's own stream.
     #[test]
     fn walk_refuses_root_help_carrying_a_value() {
         expect_run(&["--help=x", "--help"], &["--help=x", "--help"]);
@@ -1268,7 +1261,7 @@ mod tests {
     /// dashes alone, and that name prefixes the one value flag
     /// detect carries, so its attached arm runs and the token
     /// stands unblocked as written. This pin is the check on
-    /// that reading of the census.
+    /// that reading.
     #[test]
     fn walk_passes_the_degenerate_attached_token_behind_detect() {
         expect_fires(&["detect", "--=x", "--help"], Some("detect"));
