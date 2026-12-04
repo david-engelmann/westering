@@ -20,6 +20,7 @@ All notable changes to westering are listed here. The format follows Keep a Chan
   - `py_repr_str`, `py_str`, `py_path_display`, `parse_with_depth`, and `MAX_DEPTH` in pyjson, `severity_request` and `recovery_request` in judgment, `MAX_STEPS` in sandbox, and the six detector threshold constants in detect are no longer public.
   - The crate root also re-exports `detect_from`, `LoadTraceError`, `RunSessionError`, `FixtureLoadError`, and `JudgmentSource`.
 - `Value::set` returns whether it set the entry, and a value that is not an object is left unchanged where it panicked before. Integer text that is not digits after an optional minus sign now equals no float under the internal value equality, where it could overflow before.
+- The looping search gathers a stall window's calls once and the fixation search finds each candidate end by a binary search, so `detect` runs in O(n log n) time for a fixed list of available tools where two trace shapes made it quadratic before, and its output is byte identical.
 
 ### Added
 
@@ -40,3 +41,4 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 - scripts/check_console_blocks.py reruns every console block in the README, the docs, and the examples page, and CI runs it on every pull request.
 - Tests for install.sh that run it against stand ins for curl and uname, covering archive selection, the version sources, the curl flags, checksum refusal, the runtime probe and the install directory. install.sh now works without HOME when --to is given, and refuses with one line when neither is set.
 - Release archives for Linux are static musl builds that run on any distribution. A release tag must match the Cargo.toml version, and a tag with a prerelease suffix publishes a prerelease.
+- A performance measurement at examples/perf that writes synthetic traces in eight shapes and times a release binary over them, and a performance page with the numbers from a thousand to a million events and the bounds behind them.
