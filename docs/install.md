@@ -35,7 +35,7 @@ An offline policy lab for a graded stall rescue ladder. It reads recorded traces
 Usage: westering <COMMAND>
 
 Commands:
-  detect     Run the stall detectors over a trace file
+  detect     Run the stall detectors over a trace file or a tool call log
   import     Print the native trace a tool call log imports to
   intervene  Run a scripted sandbox session
   mcp        Serve the Model Context Protocol over standard input and output

@@ -51,7 +51,7 @@ $ printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protoc
 
 The server answers clients of both protocol eras from one process and keeps no state between lines.
 
-A legacy client opens with `initialize`. The server answers with the version the client asked for when it is `2025-11-25`, `2025-06-18` or `2025-03-26`, and with `2025-11-25` otherwise. Legacy clients also get `ping`.
+A legacy client opens with `initialize`. The server answers with the version the client asked for when it is `2025-11-25` or `2025-06-18`, and with `2025-11-25` otherwise. It does not echo `2025-03-26`, since that revision requires a server to accept JSON-RPC batches and this server answers a batch as an invalid request. Legacy clients also get `ping`.
 
 A modern client names the revision `2026-07-28` on every request under `io.modelcontextprotocol/protocolVersion` in the request's `_meta`, and may first ask `server/discover`. Every modern result carries `resultType` set to `complete` and names the server under `io.modelcontextprotocol/serverInfo` in its `_meta`. A request that names any other version under that member is refused with the error -32022 and the versions the server supports.
 

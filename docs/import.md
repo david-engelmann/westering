@@ -67,7 +67,9 @@ $ ./target/debug/westering import --trace examples/logs/codex_session.jsonl | he
     },
 ```
 
-The call text is the tool name followed by its arguments in parentheses. Named arguments stand as `name=value` in sorted name order with each value as JSON text, and arguments that are not a JSON object stand as one value. A value whose JSON text runs past 80 characters shows its first 60 characters, three dots, and in brackets its length and its 64 bit FNV-1a digest, so two different long values never read the same.
+The call text is the tool name followed by its arguments in parentheses. Named arguments stand as `name=value` in sorted name order with each value as JSON text, and arguments that are not a JSON object stand as one value. A value whose JSON text runs past 80 characters shows its first 60 characters, three dots, and in brackets its length and its 64 bit FNV-1a digest, so two different long values read differently unless their digests collide. A float that is not finite shows as `NaN`, `Infinity` or `-Infinity`.
+
+Each call id is read once. A record that names a call id seen earlier in the file, the shape of a streamed message written once per content block, adds no second call, so a log that gives one id to two different calls reads as one call. A call whose id is empty has no id, so it adds its own call and matches no result.
 
 The goal of the imported trace is the first user message that carries words of its own, and its available tools are the tools the log declares, or every tool it calls when it declares none. Detect reads the output of import back to the same detections it gives on the log.
 
@@ -78,7 +80,7 @@ The goal of the imported trace is the first user message that carries words of i
 | `trace` | The native trace format, the detect default |
 | `openai` | Chat Completions `tool_calls` and `tool` messages, and Responses `function_call`, `custom_tool_call` and their output items, in one JSON document or in JSON Lines |
 | `anthropic` | `tool_use` blocks in assistant messages and `tool_result` blocks in user messages, with `is_error` read as a failed call, in one JSON document or in JSON Lines |
-| `auto` | A native trace when the file is one object holding `trace_id` and `events`, then anthropic, then openai, the import default |
+| `auto` | A native trace when the file is one object holding `trace_id` and `events`, then anthropic when the anthropic reader finds a tool call in it, then openai when the openai reader finds one, the import default |
 
 A JSON Lines record wrapped under `message`, as Claude Code transcripts write it, or under `payload` with the type `response_item`, as Codex session files write it, is unwrapped first.
 
