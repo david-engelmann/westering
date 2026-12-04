@@ -6,6 +6,7 @@ description = "An offline policy lab for a graded stall rescue ladder. It reads 
 license = "MIT"
 rust-version = "1.88"
 repository = "https://github.com/david-engelmann/westering"
+homepage = "https://david-engelmann.github.io/westering/"
 documentation = "https://docs.rs/westering"
 readme = "README.md"
 keywords = ["agents", "cli", "stall-detection", "llm", "testing"]
