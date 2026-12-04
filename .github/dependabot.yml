@@ -5,8 +5,19 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # Every Cargo update arrives as one pull request.
+    groups:
+      cargo:
+        patterns:
+          - "*"
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # Every action update arrives as one pull request, so a change to the
+    # release path can be checked by one release dry run.
+    groups:
+      actions:
+        patterns:
+          - "*"
