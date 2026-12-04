@@ -957,3 +957,7 @@ WIN-5. The committed text files check out with LF line endings on every platform
 WIN-6. The test of a write to a standard output with no reader pins the whole error line on each platform. The Unix line stands unchanged, and the Windows line carries the text Windows gives for the failed write, after the same error prefix and stream name, at the same exit status 120.
 
 WIN-7. The release workflow builds a Windows archive for the x86_64-pc-windows-msvc target as a zip that holds westering.exe, runs that binary over the committed looping example and compares its output to the committed detections byte for byte before it packages it, and the install docs and the binstall metadata name the zip.
+
+WIN-8. The usage line and every help and error text clap prints name the binary westering on every platform, whatever name the binary file carries, so a Windows build prints westering and not westering.exe. The probe behind this obligation is the first Windows run of the gate, where clap took the name from the file and printed westering.exe in the usage line of every root help case. A test copies the binary to a file of another name and pins the usage line it prints.
+
+WIN-9. Each test job of the gate workflow runs the suite with --no-fail-fast, so a failing test binary does not hide the result of another.
