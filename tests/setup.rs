@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::root;
+use common::{root, temp_dir};
 
 /// The digest of the canonical block of AGENTS.md. It moved under
 /// PUB-6, when the block was rewritten as guidance for outside
@@ -320,17 +320,123 @@ fn sha256_matches_a_known_vector() {
     );
 }
 
-/// The relative link targets in a markdown text that leave the
-/// directory the text stands in.
-fn links_leaving_the_directory(text: &str) -> Vec<String> {
+/// The link targets of a markdown text, read from inline links
+/// and from reference definitions. An inline target runs from the
+/// opening parenthesis to the first space or closing parenthesis,
+/// so a title after the target is set aside, and angle brackets
+/// around a target are dropped.
+fn link_targets(text: &str) -> Vec<String> {
+    let clean = |raw: &str| {
+        raw.trim_start_matches('<')
+            .trim_end_matches('>')
+            .to_string()
+    };
     let mut found = Vec::new();
     for piece in text.split("](").skip(1) {
-        let target: String = piece.chars().take_while(|ch| *ch != ')').collect();
-        if target.starts_with("../") || target == ".." {
-            found.push(target);
+        let target: String = piece
+            .chars()
+            .take_while(|ch| *ch != ')' && !ch.is_whitespace())
+            .collect();
+        found.push(clean(&target));
+    }
+    for line in text.lines() {
+        let line = line.trim_start();
+        if let Some(rest) = line.strip_prefix('[')
+            && let Some(close) = rest.find("]:")
+            && !rest[..close].contains(']')
+        {
+            let target = rest[close + 2..].split_whitespace().next().unwrap_or("");
+            found.push(clean(target));
         }
     }
     found
+}
+
+/// The link targets in a markdown text that leave the docs
+/// directory, for a page that stands depth directories below it.
+/// A target with a scheme or one that starts with a hash stays,
+/// a root relative target leaves, and a relative target leaves
+/// when its parent steps climb past the docs directory.
+fn links_leaving_the_directory(text: &str, depth: usize) -> Vec<String> {
+    let mut found = Vec::new();
+    for target in link_targets(text) {
+        if target.is_empty() || target.starts_with('#') || target.contains("://") {
+            continue;
+        }
+        if target.starts_with("mailto:") {
+            continue;
+        }
+        if target.starts_with('/') {
+            found.push(target);
+            continue;
+        }
+        let path = target.split(['#', '?']).next().unwrap_or("");
+        let mut level = depth as i64;
+        for segment in path.split('/') {
+            match segment {
+                ".." => level -= 1,
+                "" | "." => {}
+                _ => level += 1,
+            }
+            if level < 0 {
+                found.push(target.clone());
+                break;
+            }
+        }
+    }
+    found
+}
+
+/// Every markdown page under a directory, at any depth, with the
+/// number of directories it stands below that directory.
+fn markdown_pages(dir: &std::path::Path, depth: usize) -> Vec<(std::path::PathBuf, usize)> {
+    let mut pages = Vec::new();
+    let mut entries: Vec<_> = std::fs::read_dir(dir)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .collect();
+    entries.sort();
+    for path in entries {
+        if path.is_dir() {
+            pages.extend(markdown_pages(&path, depth + 1));
+        } else if path.extension().is_some_and(|suffix| suffix == "md") {
+            pages.push((path, depth));
+        }
+    }
+    pages
+}
+
+#[test]
+fn the_page_walk_reaches_nested_pages_with_their_depth() {
+    // PUB-4 covers pages at any depth, so the walk the link test
+    // uses is shown reaching a nested page and counting its depth,
+    // and passing over a file that is not markdown.
+    let dir = temp_dir("page-walk");
+    std::fs::create_dir_all(dir.join("nested/deeper")).unwrap();
+    std::fs::write(dir.join("top.md"), "").unwrap();
+    std::fs::write(dir.join("nested/page.md"), "").unwrap();
+    std::fs::write(dir.join("nested/deeper/leaf.md"), "").unwrap();
+    std::fs::write(dir.join("nested/notes.txt"), "").unwrap();
+    let found: Vec<(String, usize)> = markdown_pages(&dir, 0)
+        .into_iter()
+        .map(|(path, depth)| {
+            let relative = path.strip_prefix(&dir).unwrap();
+            let parts: Vec<String> = relative
+                .components()
+                .map(|part| part.as_os_str().to_string_lossy().into_owned())
+                .collect();
+            (parts.join("/"), depth)
+        })
+        .collect();
+    assert_eq!(
+        found,
+        vec![
+            ("nested/deeper/leaf.md".to_string(), 2),
+            ("nested/page.md".to_string(), 1),
+            ("top.md".to_string(), 0),
+        ]
+    );
+    std::fs::remove_dir_all(&dir).ok();
 }
 
 #[test]
@@ -338,31 +444,55 @@ fn docs_pages_link_outside_docs_by_absolute_url() {
     // PUB-4. The handbook includes the docs pages, so a relative
     // link that leaves docs resolves on GitHub but breaks in the
     // book. Such a link must be an absolute GitHub URL.
+    let docs = root().join("docs");
     let mut offenders = Vec::new();
-    for entry in std::fs::read_dir(root().join("docs")).unwrap() {
-        let path = entry.unwrap().path();
-        if path.extension().is_some_and(|suffix| suffix == "md") {
-            let text = std::fs::read_to_string(&path).unwrap();
-            for target in links_leaving_the_directory(&text) {
-                offenders.push(format!(
-                    "{} links to {}",
-                    path.file_name().unwrap().to_string_lossy(),
-                    target
-                ));
-            }
+    for (path, depth) in markdown_pages(&docs, 0) {
+        let text = std::fs::read_to_string(&path).unwrap();
+        for target in links_leaving_the_directory(&text, depth) {
+            offenders.push(format!(
+                "{} links to {}",
+                path.strip_prefix(&docs).unwrap().display(),
+                target
+            ));
         }
     }
     assert!(offenders.is_empty(), "{offenders:?}");
-    // The scan must be able to fail, so it is shown catching a
-    // relative link that leaves the directory and passing an
-    // absolute link and a link within the directory.
+    // The scan must be able to fail, so each form that leaves the
+    // directory is shown caught on its own, and each form that
+    // stays is shown passed.
     assert_eq!(
-        links_leaving_the_directory("See [x](../CONTRIBUTING.md) and [y](cli.md)."),
+        links_leaving_the_directory("See [x](../CONTRIBUTING.md) and [y](cli.md).", 0),
         vec!["../CONTRIBUTING.md".to_string()]
+    );
+    assert_eq!(
+        links_leaving_the_directory("See [x](/CONTRIBUTING.md).", 0),
+        vec!["/CONTRIBUTING.md".to_string()]
+    );
+    assert_eq!(
+        links_leaving_the_directory("See [x][ref].\n\n[ref]: ../CONTRIBUTING.md\n", 0),
+        vec!["../CONTRIBUTING.md".to_string()]
+    );
+    assert_eq!(
+        links_leaving_the_directory("See [x](../../CONTRIBUTING.md).", 1),
+        vec!["../../CONTRIBUTING.md".to_string()]
+    );
+    assert_eq!(
+        links_leaving_the_directory("See [x](../cli.md \"the cli page\").", 0),
+        vec!["../cli.md".to_string()]
+    );
+    assert!(links_leaving_the_directory("See [x](../cli.md).", 1).is_empty());
+    assert!(links_leaving_the_directory("See [x](cli.md#exit-codes).", 0).is_empty());
+    assert!(
+        links_leaving_the_directory(
+            "[z](https://github.com/david-engelmann/westering/blob/main/README.md)",
+            0
+        )
+        .is_empty()
     );
     assert!(
         links_leaving_the_directory(
-            "[z](https://github.com/david-engelmann/westering/blob/main/README.md)"
+            "[ref]: https://github.com/david-engelmann/westering/blob/main/README.md\n",
+            0
         )
         .is_empty()
     );
