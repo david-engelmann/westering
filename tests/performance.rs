@@ -1,5 +1,6 @@
-//! PERF-1 and PERF-6. The inputs of the performance measurement
-//! and the work counter.
+//! PERF-1, PERF-6 and PERF-7. The inputs of the performance
+//! measurement, the work counter, and the page that reports the
+//! measurement.
 //!
 //! The measurement example writes its traces through the shapes
 //! module, and this test reads the same module, so the bytes the
@@ -180,6 +181,26 @@ fn every_shape_yields_the_detections_the_page_names() {
             "{name} at 1000 events"
         );
     }
+}
+
+#[test]
+fn the_performance_page_stands_in_the_index_and_the_book() {
+    let read = |path: &str| std::fs::read_to_string(root().join(path)).unwrap();
+    let page = read("docs/performance.md");
+    assert!(page.starts_with("# Performance\n"));
+    assert!(
+        page.contains("cargo run --release --example perf -- measure"),
+        "the page names the command that reruns the measurement"
+    );
+    for name in SHAPES {
+        assert!(page.contains(&format!("`{name}`")), "the page names {name}");
+    }
+    assert!(read("docs/README.md").contains("| [Performance](performance.md) |"));
+    assert_eq!(
+        read("book/src/performance.md"),
+        "{{#include ../../docs/performance.md}}\n"
+    );
+    assert!(read("book/src/SUMMARY.md").contains("\n- [Performance](performance.md)\n"));
 }
 
 #[test]

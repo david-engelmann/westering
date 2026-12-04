@@ -9,5 +9,6 @@
 - [Detectors](detectors.md)
 - [Ladder and scenarios](ladder.md)
 - [Judgment fixtures](judgment-fixtures.md)
+- [Performance](performance.md)
 - [Terminal demo](demo.md)
 - [FAQ](faq.md)
