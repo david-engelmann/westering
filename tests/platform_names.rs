@@ -4,9 +4,15 @@
 
 mod common;
 
-use common::{assert_py_eq, root, temp_dir, value};
+use common::root;
+// The fixture helpers serve the platforms that can hold a name that
+// is not valid Unicode, so other platforms leave them out.
+#[cfg(any(target_os = "linux", windows))]
+use common::{assert_py_eq, temp_dir, value};
+#[cfg(any(target_os = "linux", windows))]
 use westering::judgment::FixturePlayer;
 
+#[cfg(any(target_os = "linux", windows))]
 const FIXTURE: &str = "{\"synthetic\": true, \"judgment_point\": \"severity\", \
      \"request\": {\"trace_id\": \"odd-name\", \"shape\": \"loop\", \"pattern\": [], \
      \"evidence_span\": {\"start_step\": 0, \"end_step\": 0}}, \
@@ -15,6 +21,7 @@ const FIXTURE: &str = "{\"synthetic\": true, \"judgment_point\": \"severity\", \
 /// Load a fixtures directory that holds one fixture under the given
 /// name and ask it the fixture's own request. A loader that reads
 /// the name as text skips the file and abstains.
+#[cfg(any(target_os = "linux", windows))]
 fn answer_for_a_fixture_named(name: &std::ffi::OsStr) -> Option<westering::pyjson::Value> {
     let dir = temp_dir("odd-fixture-name");
     std::fs::write(dir.join(name), FIXTURE).expect("fixture written");
