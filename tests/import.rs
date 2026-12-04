@@ -537,6 +537,18 @@ fn an_empty_call_id_merges_no_call_and_matches_no_result() {
     };
     assert_eq!(rows(&chat(&|_| String::new())), expected(false));
     assert_eq!(rows(&chat(&|n| format!("c{n}"))), expected(true));
+    // IMPORT-14. Only the empty string is no id, so five calls under
+    // the id of one space merge into the first, which matches the
+    // first result recorded under that id and makes progress.
+    assert_eq!(
+        rows(&chat(&|_| " ".to_string())),
+        vec![(
+            "0".to_string(),
+            "grep".to_string(),
+            "grep(q=0)".to_string(),
+            true
+        )]
+    );
     let blocks: Vec<String> = (0..5)
         .map(|n| {
             tool_use(

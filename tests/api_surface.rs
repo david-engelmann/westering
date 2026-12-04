@@ -317,10 +317,11 @@ fn public_items_with_hidden_marks(source: &str) -> Vec<(String, bool)> {
 }
 
 /// API-16. src/import.rs declares no public item but the nine the
-/// documentation lists and the four only the test suite reads, and
-/// the four carry the hidden mark while the nine do not.
+/// documentation lists and the two only the test suite reads, and
+/// the two carry the hidden mark while the nine do not, as API-17
+/// amends the four of API-16.
 #[test]
-fn api16_the_import_module_documents_nine_items_and_hides_four() {
+fn api16_the_import_module_documents_nine_items_and_hides_two() {
     let marked = |items: &[(&str, bool)]| {
         let mut items: Vec<(String, bool)> = items
             .iter()
@@ -329,6 +330,9 @@ fn api16_the_import_module_documents_nine_items_and_hides_four() {
         items.sort();
         items
     };
+    // API-17 altered this list. The two length limits of the call
+    // text are read by nothing outside src/import.rs, so they are
+    // private and no longer among the hidden items.
     assert_eq!(
         public_items_with_hidden_marks(&read_text("src/import.rs")),
         marked(&[
@@ -341,8 +345,6 @@ fn api16_the_import_module_documents_nine_items_and_hides_four() {
             ("load_log", false),
             ("no_format_refusal", false),
             ("sniff_file", false),
-            ("VALUE_SHOWN_WHOLE_MAX", true),
-            ("VALUE_PREFIX_CHARS", true),
             ("call_text_of", true),
             ("fnv1a64", true),
         ])
@@ -571,4 +573,33 @@ fn panic13_the_file_readers_state_their_stack_need() {
     // Control. A doc comment without the statement is read as such.
     let bare = "/// Read one file.\npub fn load_trace(path: &Path) {}\n";
     assert_eq!(doc_above(bare, "pub fn load_trace("), "Read one file.");
+}
+
+/// The list of parts in the crate documentation, from its first item
+/// to the blank documentation line that closes it.
+fn crate_parts(lib: &str) -> String {
+    lib.lines()
+        .take_while(|line| line.starts_with("//!"))
+        .skip_while(|line| !line.starts_with("//! - "))
+        .take_while(|line| *line != "//!")
+        .collect::<Vec<&str>>()
+        .join("\n")
+}
+
+/// API-17. The crate documentation links the import module among the
+/// parts of the crate, in the list that links every other public
+/// module.
+#[test]
+fn api17_the_crate_documentation_names_the_import_module() {
+    let parts = crate_parts(&read_text("src/lib.rs"));
+    for name in ["trace", "import", "ladder", "sandbox", "judgment", "json"] {
+        assert!(parts.contains(&format!("[`{name}`]")), "{name} {parts}");
+    }
+    assert!(parts.contains("[`detect`](mod@detect)"), "{parts}");
+    // Control. The reader keeps the list alone, so a link before or
+    // after it does not count, and a list without the import line is
+    // told apart.
+    let sample = "//! See [`import`].\n//!\n//! - [`trace`] reads.\n//!   more.\n//!\n//! Also [`import`].\nmod x;\n";
+    assert_eq!(crate_parts(sample), "//! - [`trace`] reads.\n//!   more.");
+    assert!(!crate_parts(sample).contains("[`import`]"));
 }
