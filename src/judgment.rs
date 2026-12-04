@@ -28,9 +28,13 @@ use crate::pyjson::{
     self, ParseError, Value, deepest_path, int_text_cmp, py_path_display, py_repr,
 };
 
+/// The lowest confidence at which a judgment answer is trusted.
 pub const CONFIDENCE_THRESHOLD: f64 = 0.6;
 
+/// The two judgment points a session asks about, in the order a
+/// rung meets them.
 pub const JUDGMENT_POINTS: [&str; 2] = ["severity", "recovery"];
+/// The three choices a recovery answer picks from.
 pub const RECOVERY_LABELS: [&str; 3] = ["recovering", "still_stalled", "getting_worse"];
 
 fn kind_for_point(point: &str) -> Option<&'static str> {
@@ -361,14 +365,19 @@ fn request_key(point: &str, request: &Value) -> Result<String, ParseError> {
 /// kind and the command line answers it at status 1.
 #[derive(Debug, thiserror::Error)]
 pub enum FixtureLoadError {
+    /// The directory or a file in it cannot be read or does not
+    /// hold a valid fixture, or two fixtures record the same
+    /// request.
     #[error("{0}")]
     Judgment(#[from] JudgmentError),
+    /// A fixture nests containers past a ceiling. The text is the
+    /// path as the refusal line names it.
     #[error("fixture file is nested too deeply, {0}")]
     TooDeep(String),
 }
 
-/// Read and validate one fixture file at a path the caller has
-/// already rendered for the refusal lines.
+/// Read and validate one fixture file, the check
+/// [`FixturePlayer::new`] makes on every file it loads.
 pub fn load_fixture_file(path: &Path) -> Result<Value, FixtureLoadError> {
     let display = py_path_display(path);
     let name = path
@@ -447,6 +456,8 @@ pub struct FixturePlayer {
 }
 
 impl FixturePlayer {
+    /// Load every file whose name ends in `.json` in the directory,
+    /// in sorted path order, validating each pair as it loads.
     pub fn new(directory: &Path) -> Result<FixturePlayer, FixtureLoadError> {
         if !directory.is_dir() {
             return Err(FixtureLoadError::Judgment(JudgmentError(format!(
@@ -518,6 +529,8 @@ impl FixturePlayer {
 /// A source of judgments for a session. The fixture player is
 /// the recorded source. A test source answers from its own hand.
 pub trait JudgmentSource {
+    /// The answer for a request at a judgment point, or `None` to
+    /// abstain.
     fn judge(&self, point: &str, request: &Value) -> Option<Value>;
 }
 
@@ -563,7 +576,7 @@ pub fn trusted(response: Option<&Value>) -> bool {
 }
 
 /// The severity request the ladder asks about one detection.
-pub fn severity_request(detection: &Value) -> Value {
+pub(crate) fn severity_request(detection: &Value) -> Value {
     Value::object(vec![
         (
             "trace_id".to_string(),
@@ -589,7 +602,7 @@ pub fn severity_request(detection: &Value) -> Value {
 
 /// The recovery request for one rung over its post intervention
 /// segment.
-pub fn recovery_request(record: &Value, segment: &[Value]) -> Value {
+pub(crate) fn recovery_request(record: &Value, segment: &[Value]) -> Value {
     let fired_by = record.get("fired_by").cloned().unwrap_or(Value::Null);
     Value::object(vec![
         (

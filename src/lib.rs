@@ -1,6 +1,6 @@
 //! An offline policy lab for a graded stall rescue ladder. It reads recorded traces of agent work, detects looping and fixation stalls, and replays scripted scenarios against the ladder, recording which rung clears the stall.
 //!
-//! The crate behind the `westering` command line tool. It has three
+//! The crate behind the `westering` command line tool. It has these
 //! parts.
 //!
 //! - [`trace`] reads a recorded trace file and refuses a malformed
@@ -11,32 +11,77 @@
 //! - [`ladder`] and [`sandbox`] answer a stall with the next rung of
 //!   the graded ladder and run the six scripted scenarios, and
 //!   [`judgment`] plays back recorded severity and recovery answers.
+//! - [`json`] holds the JSON value every document is made of, its
+//!   reader, and the two printers the command line prints with.
 //!
-//! Everything is deterministic and offline. Documents are values of
-//! [`pyjson::Value`] and print with sorted keys.
+//! Everything is deterministic and offline.
 //!
-//! # Example
+//! # Examples
+//!
+//! Load the committed looping example and run the detectors over
+//! it. The run of four identical calls from step 1 to step 4 is
+//! caught as looping.
+//!
+//! ```
+//! use std::path::Path;
+//!
+//! use westering::json::Value;
+//!
+//! let trace = westering::load_trace(Path::new("examples/looping_trace.json")).unwrap();
+//! let detections = westering::detect(&trace);
+//! assert_eq!(detections.len(), 1);
+//! let found = &detections[0];
+//! assert_eq!(found.get("shape"), Some(&Value::Str("looping".to_string())));
+//! let span = found.get("evidence_span").unwrap();
+//! assert_eq!(span.get("start_step"), Some(&Value::int(1)));
+//! assert_eq!(span.get("end_step"), Some(&Value::int(4)));
+//! ```
 //!
 //! Run the nudge scenario and read which rung cleared the stall.
 //!
 //! ```
+//! use westering::json::Value;
+//!
 //! let record = westering::run_session("loop-clears-on-nudge", None).unwrap();
 //! let cleared_by = record.get("cleared_by").unwrap();
-//! assert_eq!(cleared_by, &westering::pyjson::Value::Str("nudge".to_string()));
+//! assert_eq!(cleared_by, &Value::Str("nudge".to_string()));
 //! assert_eq!(westering::scenario_names().len(), 6);
 //! ```
+//!
+//! Parse a document and print it with both printers. Keys print in
+//! sorted order.
+//!
+//! ```
+//! use westering::json;
+//!
+//! let value = json::parse(r#"{"pattern": ["grep"], "end_step": 4}"#).unwrap();
+//! assert_eq!(
+//!     json::to_compact_string(&value),
+//!     r#"{"end_step": 4, "pattern": ["grep"]}"#
+//! );
+//! assert_eq!(
+//!     json::to_pretty_string(&value),
+//!     "{\n  \"end_step\": 4,\n  \"pattern\": [\n    \"grep\"\n  ]\n}"
+//! );
+//! ```
+
+#![warn(missing_docs)]
 
 pub mod detect;
+pub mod json;
 pub mod judgment;
 pub mod ladder;
-pub mod pyjson;
 pub mod sandbox;
 pub mod trace;
 
-pub use detect::detect;
+#[doc(hidden)]
+pub mod pyjson;
+
+pub use detect::{detect, detect_from};
 pub use judgment::{
-    CONFIDENCE_THRESHOLD, FixturePlayer, JudgmentError, check_answer, trusted, validate_fixture,
+    CONFIDENCE_THRESHOLD, FixtureLoadError, FixturePlayer, JudgmentError, JudgmentSource,
+    check_answer, trusted, validate_fixture,
 };
 pub use ladder::{LadderError, apply_rung, build_intervention, next_rung};
-pub use sandbox::{Scenario, run_session, scenario_names, scenarios};
-pub use trace::{Event, Trace, TraceError, load_trace};
+pub use sandbox::{RunSessionError, Scenario, run_session, scenario_names, scenarios};
+pub use trace::{Event, LoadTraceError, Trace, TraceError, load_trace};

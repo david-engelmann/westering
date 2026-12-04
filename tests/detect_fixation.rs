@@ -19,7 +19,8 @@ fn fixation_events() -> Vec<Value> {
 }
 
 fn fixation_in(trace: &Trace) -> Vec<Value> {
-    detections_of(&detect::detect(trace, 0), "tool_fixation")
+    // Launch slice API-9. The two argument form of detect is detect_from, a rename alone.
+    detections_of(&detect::detect_from(trace, 0), "tool_fixation")
 }
 
 #[test]
@@ -40,7 +41,8 @@ fn identical_calls_to_one_tool_are_looping_not_fixation() {
     let events: Vec<Value> = (0..5)
         .map(|step| ev(step, "grep", "grep(pattern=config, path=src)", false))
         .collect();
-    let found = detect::detect(&common::make_trace(&events), 0);
+    // Launch slice API-9. The two argument form of detect is detect_from, a rename alone.
+    let found = detect::detect_from(&common::make_trace(&events), 0);
     let shapes: Vec<&str> = found.iter().map(|item| text_of(item, "shape")).collect();
     assert!(!shapes.contains(&"tool_fixation"));
     assert!(shapes.contains(&"looping"));
@@ -104,7 +106,8 @@ fn dominant_tool_below_the_share_threshold_is_not_fixation() {
 #[test]
 fn fixation_needs_an_unused_available_tool() {
     let trace = make_trace_full(&fixation_events(), "trace-test", &["grep"], GOAL);
-    let found = detect::detect(&trace, 0);
+    // Launch slice API-9. The two argument form of detect is detect_from, a rename alone.
+    let found = detect::detect_from(&trace, 0);
     assert!(detections_of(&found, "tool_fixation").is_empty());
 }
 

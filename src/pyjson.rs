@@ -1,5 +1,9 @@
-//! A JSON value model, reader, and writer that mirror the Python json
-//! module closely enough for byte parity with its output.
+//! Internal module for the test suite and the command line binary,
+//! not part of the stable API. The public JSON layer is
+//! [`crate::json`].
+//!
+//! A JSON reader and writer that mirror the Python json module
+//! closely enough for byte parity with its output.
 //!
 //! The reader accepts what Python json.loads accepts, including
 //! integers of any length (kept exact as their canonical decimal
@@ -14,87 +18,7 @@
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
-/// One JSON value as Python would carry it after json.loads.
-///
-/// The derived equality is the structural one, entry order and
-/// all. Python value equality, which crosses the number kinds
-/// and ignores key order, is py_eq below.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Value {
-    Null,
-    Bool(bool),
-    /// An integer, held as its canonical decimal text so integers of
-    /// any length survive exactly, as Python ints do.
-    Int(String),
-    /// A float. May be infinite or NaN, as a Python float may.
-    Float(f64),
-    Str(String),
-    List(Vec<Value>),
-    /// An object. Python dicts keep insertion order and this vector
-    /// does the same, with at most one entry per key (a repeated key
-    /// in a parsed document keeps its first position and its last
-    /// value, as a Python dict does).
-    Object(Vec<(String, Value)>),
-}
-
-impl Value {
-    pub fn int(value: i64) -> Value {
-        Value::Int(value.to_string())
-    }
-
-    pub fn object(entries: Vec<(String, Value)>) -> Value {
-        let mut out: Vec<(String, Value)> = Vec::new();
-        for (key, value) in entries {
-            set_key(&mut out, key, value);
-        }
-        Value::Object(out)
-    }
-
-    pub fn get(&self, key: &str) -> Option<&Value> {
-        match self {
-            Value::Object(entries) => entries
-                .iter()
-                .find(|(name, _)| name == key)
-                .map(|(_, value)| value),
-            _ => None,
-        }
-    }
-
-    pub fn set(&mut self, key: &str, value: Value) {
-        match self {
-            Value::Object(entries) => set_key(entries, key.to_string(), value),
-            _ => panic!("set called on a value that is not an object"),
-        }
-    }
-
-    pub fn as_list(&self) -> Option<&Vec<Value>> {
-        match self {
-            Value::List(items) => Some(items),
-            _ => None,
-        }
-    }
-
-    pub fn as_str(&self) -> Option<&str> {
-        match self {
-            Value::Str(text) => Some(text),
-            _ => None,
-        }
-    }
-
-    pub fn is_object(&self) -> bool {
-        matches!(self, Value::Object(_))
-    }
-}
-
-fn set_key(entries: &mut Vec<(String, Value)>, key: String, value: Value) {
-    for pair in entries.iter_mut() {
-        if pair.0 == key {
-            pair.1 = value;
-            return;
-        }
-    }
-    entries.push((key, value));
-}
+pub use crate::json::{ParseError, Value};
 
 /// Insert a parsed key through a position index, so reading a
 /// wide object costs one lookup per key rather than a scan of
@@ -228,7 +152,7 @@ pub fn py_repr(value: &Value) -> String {
 /// is a double quote. Non printable characters stand escaped, as
 /// Python escapes them. The printable test below is the one
 /// Python's str.isprintable makes, over every code point.
-pub fn py_repr_str(text: &str) -> String {
+pub(crate) fn py_repr_str(text: &str) -> String {
     let quote = if text.contains('\'') && !text.contains('"') {
         '"'
     } else {
@@ -1009,7 +933,7 @@ const NON_PRINTABLE_RANGES: &[(u32, u32)] = &[
 /// The Python str of a value. Strings print as themselves, integers
 /// as their digits, floats in repr, and composites in their repr,
 /// which is what Python str produces for a list or a dict.
-pub fn py_str(value: &Value) -> String {
+pub(crate) fn py_str(value: &Value) -> String {
     match value {
         Value::Str(text) => text.clone(),
         _ => py_repr(value),
@@ -1489,24 +1413,6 @@ pub fn dumps_indent2(value: &Value) -> String {
     out
 }
 
-impl std::fmt::Display for Value {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&dumps_compact(self))
-    }
-}
-
-/// A parse failure. The readers name the defect themselves, so the
-/// reader reports no message of its own. The too deep failure is
-/// its own kind because the surfaces report it in their own words
-/// and the command line answers it with a different exit status.
-#[derive(Debug, thiserror::Error)]
-pub enum ParseError {
-    #[error("the text does not parse as a JSON document")]
-    Syntax,
-    #[error("the document is nested too deeply")]
-    TooDeep,
-}
-
 struct Parser<'a> {
     bytes: &'a [u8],
     text: &'a str,
@@ -1519,7 +1425,7 @@ struct Parser<'a> {
 /// before refusing a document as nested too deeply, measured on
 /// Python's json reader, which this reader mirrors. The trace and fixture
 /// surfaces both reach a path of 9994 containers.
-pub const MAX_DEPTH: usize = 9994;
+pub(crate) const MAX_DEPTH: usize = 9994;
 
 /// Read a JSON document the way Python json.loads reads it.
 pub fn parse(text: &str) -> Result<Value, ParseError> {
@@ -1533,7 +1439,7 @@ pub fn parse(text: &str) -> Result<Value, ParseError> {
 /// past its ceiling, so this reader refuses a document whose deepest
 /// container path passes max_depth with the too deep failure
 /// instead of exhausting its own stack the same way.
-pub fn parse_with_depth(text: &str, max_depth: usize) -> Result<Value, ParseError> {
+pub(crate) fn parse_with_depth(text: &str, max_depth: usize) -> Result<Value, ParseError> {
     let mut parser = Parser {
         bytes: text.as_bytes(),
         text,
@@ -1944,7 +1850,7 @@ pub fn decimal_digit_value(ch: char) -> Option<u32> {
 /// handler, so an unpaired surrogate shows as the six characters
 /// `\uXXXX` with four lowercase hex digits, and this rendering
 /// produces the same text.
-pub fn py_path_display(path: &std::path::Path) -> String {
+pub(crate) fn py_path_display(path: &std::path::Path) -> String {
     #[cfg(unix)]
     {
         use std::os::unix::ffi::OsStrExt;

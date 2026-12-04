@@ -7,7 +7,8 @@ use westering::detect;
 use westering::pyjson::Value;
 
 fn looping(events: Vec<Value>) -> Vec<Value> {
-    detections_of(&detect::detect(&make_trace(&events), 0), "looping")
+    // Launch slice API-9. The two argument form of detect is detect_from, a rename alone.
+    detections_of(&detect::detect_from(&make_trace(&events), 0), "looping")
 }
 
 #[test]
@@ -114,5 +115,6 @@ fn healthy_trace_with_varied_tool_use_produces_no_detection() {
         ev(4, "grep", "grep(pattern=other, path=docs)", false),
         ev(5, "read", "read(path=docs/guide.md)", true),
     ];
-    assert!(detect::detect(&make_trace(&events), 0).is_empty());
+    // Launch slice API-9. The two argument form of detect is detect_from, a rename alone.
+    assert!(detect::detect_from(&make_trace(&events), 0).is_empty());
 }

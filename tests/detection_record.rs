@@ -15,7 +15,8 @@ fn detection_carries_trace_pattern_and_evidence_span() {
         ev(12, "grep", "grep(pattern=config, path=src)", false),
     ];
     let trace = make_trace_full(&events, "trace-named-007", &common::TOOLS, common::GOAL);
-    let found = detect::detect(&trace, 0);
+    // Launch slice API-9. The two argument form of detect is detect_from, a rename alone.
+    let found = detect::detect_from(&trace, 0);
     assert_eq!(found.len(), 1);
     let detection = &found[0];
     assert_eq!(text_of(detection, "trace_id"), "trace-named-007");
@@ -40,7 +41,8 @@ fn fixation_detection_names_the_tool_as_its_pattern() {
         .map(|(step, call)| ev(step as i64, "grep", call, false))
         .collect();
     let trace = make_trace_full(&events, "trace-fixation-003", &common::TOOLS, common::GOAL);
-    let found = detections_of(&detect::detect(&trace, 0), "tool_fixation");
+    // Launch slice API-9. The two argument form of detect is detect_from, a rename alone.
+    let found = detections_of(&detect::detect_from(&trace, 0), "tool_fixation");
     assert_eq!(found.len(), 1);
     assert_eq!(text_of(&found[0], "trace_id"), "trace-fixation-003");
     assert_eq!(pattern_of(&found[0]), vec!["grep"]);

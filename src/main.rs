@@ -26,11 +26,12 @@ use std::process::ExitCode;
 
 use clap::{Args, CommandFactory, Parser, Subcommand};
 
-use westering::detect;
-use westering::judgment::{FixtureLoadError, FixturePlayer, JudgmentSource};
-use westering::pyjson::{self, Value, decimal_digit_value};
-use westering::sandbox::{RunSessionError, run_session, scenario_names};
-use westering::trace::{LoadTraceError, load_trace};
+use westering::json::{self, Value};
+use westering::pyjson::decimal_digit_value;
+use westering::{
+    FixtureLoadError, FixturePlayer, JudgmentSource, LoadTraceError, RunSessionError, detect,
+    load_trace, run_session, scenario_names,
+};
 
 #[derive(Parser)]
 #[command(
@@ -144,12 +145,9 @@ fn cmd_detect(args: &DetectArgs) -> anyhow::Result<i32> {
     })?;
     let payload = Value::object(vec![
         ("trace_id".to_string(), Value::Str(trace.trace_id.clone())),
-        (
-            "detections".to_string(),
-            Value::List(detect::detect(&trace, 0)),
-        ),
+        ("detections".to_string(), Value::List(detect(&trace))),
     ]);
-    print_out(&(pyjson::dumps_indent2(&payload) + "\n"))?;
+    print_out(&(json::to_pretty_string(&payload) + "\n"))?;
     Ok(0)
 }
 
@@ -172,7 +170,7 @@ fn cmd_intervene(args: &InterveneArgs) -> anyhow::Result<i32> {
         }
         RunSessionError::Ladder(refusal) => anyhow::Error::new(Uncaught(refusal.0.clone())),
     })?;
-    print_out(&(pyjson::dumps_indent2(&record) + "\n"))?;
+    print_out(&(json::to_pretty_string(&record) + "\n"))?;
     Ok(0)
 }
 

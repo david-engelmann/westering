@@ -21,12 +21,12 @@ use std::collections::BTreeMap;
 use crate::pyjson::{Value, int_text_cmp};
 use crate::trace::{Event, Trace};
 
-pub const LOOP_MIN_RUN: usize = 3;
-pub const CYCLE_MIN_REPEATS: usize = 2;
-pub const CYCLE_MAX_LENGTH: usize = 4;
-pub const FIXATION_MIN_DOMINANT_CALLS: usize = 4;
-pub const FIXATION_MIN_SHARE_NUM: i64 = 3;
-pub const FIXATION_MIN_SHARE_DEN: i64 = 4;
+const LOOP_MIN_RUN: usize = 3;
+const CYCLE_MIN_REPEATS: usize = 2;
+const CYCLE_MAX_LENGTH: usize = 4;
+const FIXATION_MIN_DOMINANT_CALLS: usize = 4;
+const FIXATION_MIN_SHARE_NUM: i64 = 3;
+const FIXATION_MIN_SHARE_DEN: i64 = 4;
 
 /// Maximal index ranges of consecutive events with no progress.
 fn stall_windows(events: &[Event]) -> Vec<(usize, usize)> {
@@ -286,9 +286,35 @@ fn fixation_in_window(trace: &Trace, first: usize, last: usize) -> Vec<Value> {
         .collect()
 }
 
-/// Every detection in the trace at or after from_step, in span
+/// Every detection in the trace, in span order, the detections the
+/// detect command prints for the same trace.
+///
+/// The detectors read the events at step zero and after, so a stall
+/// recorded wholly below step zero is not reported. This is
+/// [`detect_from`] with a from step of zero.
+///
+/// Each detection is an object with five fields. `trace_id` names
+/// the trace, `shape` is `"looping"` or `"tool_fixation"`, `pattern`
+/// is the list of repeated calls for looping or a list holding the
+/// one fixated tool for fixation, `evidence_span` holds the `start_step` and
+/// `end_step` of the span the detection rests on, and `detail`
+/// describes the catch in one sentence. Detections are ordered by
+/// the start step of their spans, with the shape name breaking a
+/// tie.
+pub fn detect(trace: &Trace) -> Vec<Value> {
+    detect_from(trace, 0)
+}
+
+/// Every detection over the events at or after `from_step`, in span
 /// order.
-pub fn detect(trace: &Trace, from_step: i64) -> Vec<Value> {
+///
+/// Events whose step is below the from step are dropped before the
+/// stall windows form, so a stall that starts below it is judged
+/// only by its part at or after it. The sandbox harness passes the
+/// step after its last intervention, so a stall already answered by
+/// a rung is not reported again. The detections have the shape and
+/// order [`detect`] describes.
+pub fn detect_from(trace: &Trace, from_step: i64) -> Vec<Value> {
     let from = from_step.to_string();
     let events: Vec<Event> = trace
         .events

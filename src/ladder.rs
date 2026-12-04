@@ -19,6 +19,7 @@
 
 use crate::pyjson::{Value, py_eq, py_str};
 
+/// The four rungs of the ladder as implemented, in escalation order.
 pub const RUNGS: [&str; 4] = ["nudge", "sharper_prompt", "smaller_subtask", "fork"];
 
 const DETECTION_FIELDS: [&str; 4] = ["trace_id", "shape", "pattern", "evidence_span"];
