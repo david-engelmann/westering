@@ -1,0 +1,17 @@
+{
+  "detections": [
+    {
+      "detail": "tool Grep made 4 of 4 calls with no progress while Glob, Read went unused",
+      "evidence_span": {
+        "end_step": 6,
+        "start_step": 3
+      },
+      "pattern": [
+        "Grep"
+      ],
+      "shape": "tool_fixation",
+      "trace_id": "claude_code_session"
+    }
+  ],
+  "trace_id": "claude_code_session"
+}

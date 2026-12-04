@@ -1,0 +1,18 @@
+{
+  "detections": [
+    {
+      "detail": "call pattern of length 2 repeated 2 times with no progress",
+      "evidence_span": {
+        "end_step": 7,
+        "start_step": 4
+      },
+      "pattern": [
+        "shell(command=[\"cargo\", \"test\", \"parser\"])",
+        "apply_patch(\"*** Begin Patch\\n*** Update File: src/parser.rs\\n@@ fn read...[138 chars 69fb0db10061b1d6])"
+      ],
+      "shape": "looping",
+      "trace_id": "codex_session"
+    }
+  ],
+  "trace_id": "codex_session"
+}

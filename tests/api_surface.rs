@@ -77,8 +77,13 @@ fn declared_surface(source: &str) -> (Vec<(String, bool)>, Vec<String>) {
 #[test]
 fn api1_crate_root_declares_exactly_the_documented_surface() {
     let (modules, names) = declared_surface(&read_text("src/lib.rs"));
+    // Altered by the launch slice command line wiring, CLI-7, the
+    // amendment to API-1. The importing agent logs slice declared
+    // pub mod import in src/lib.rs, so the documented module list
+    // gained import in its sorted place.
     let expected_modules: Vec<(String, bool)> = [
         ("detect", false),
+        ("import", false),
         ("json", false),
         ("judgment", false),
         ("ladder", false),

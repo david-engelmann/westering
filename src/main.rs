@@ -995,19 +995,25 @@ mod tests {
         longs
     }
 
-    /// The root command declares no long but --help, and the hand
-    /// set the walk reads on the root holds that long alone. A
-    /// long added to the root command breaks the first assertion,
+    /// The root command declares no long but --help and --version,
+    /// and the hand set the walk reads on the root holds those two.
+    /// A long added to the root command breaks the first assertion,
     /// and an edit to the hand set alone breaks the second, so
     /// neither change leaves the hand set standing behind the
     /// parser in silence. The derivation completes the set with
     /// the help long where it stands absent, so the guard runs
     /// one way and the help long's own presence on the root stands
     /// pinned by the corpus help cases rather than by this pin.
+    //
+    // Altered by the launch slice command line wiring, CLI-5. The
+    // root command gained the version flag, so the derived set and
+    // the expected list gained the version long after the help
+    // long, and the pin's name, which said the set held the help
+    // long alone, moved with it. The guard is otherwise unchanged.
     #[test]
-    fn root_long_set_is_the_one_help_long() {
+    fn root_long_set_is_the_help_and_version_longs() {
         let derived = derived_root_longs();
-        assert_eq!(derived, vec!["--help".to_string()]);
+        assert_eq!(derived, vec!["--help".to_string(), "--version".to_string()]);
         assert_eq!(root_longs(), derived);
     }
 
@@ -1040,8 +1046,10 @@ mod tests {
         collect_help_shorts(&command, &mut shorts);
         // The count moved from three to four when the launch slice
         // MCP server added the mcp subcommand, MCP-14, the root and
-        // the three subcommands.
-        assert_eq!(shorts.len(), 4, "the count of the commands in the tree");
+        // the three subcommands. It moved from four to five when the
+        // launch slice command line wiring added the import
+        // subcommand, CLI-5, the root and the four subcommands.
+        assert_eq!(shorts.len(), 5, "the count of the commands in the tree");
         assert!(
             shorts.iter().all(|short| *short == Some('h')),
             "every help short is the letter h, got {shorts:?}"
@@ -1645,10 +1653,15 @@ mod tests {
     }
 
     /// The degenerate attached token carries the name of two
-    /// dashes alone, and that name prefixes the one value flag
-    /// detect carries, so its attached arm runs and the token
-    /// stands unblocked as written. This pin is the check on
-    /// that reading.
+    /// dashes alone, and that name prefixes all three value flags
+    /// detect carries, so the match is not unique and the token
+    /// falls through unblocked as written, as it does behind
+    /// intervene. This pin is the check on that reading.
+    //
+    // Comment corrected by the launch slice command line wiring,
+    // CLI-5. It said the name prefixes the one value flag detect
+    // carries and its attached arm runs, which held while detect
+    // carried --trace alone. The assertion is unchanged.
     #[test]
     fn walk_passes_the_degenerate_attached_token_behind_detect() {
         expect_fires(&["detect", "--=x", "--help"], Some("detect"));
@@ -1660,5 +1673,217 @@ mod tests {
     #[test]
     fn walk_passes_the_degenerate_attached_token_behind_intervene() {
         expect_fires(&["intervene", "--=x", "--help"], Some("intervene"));
+    }
+
+    /// Assert the walk fires the version.
+    fn expect_version(tokens: &[&str]) {
+        let owned: Vec<OsString> = tokens.iter().map(OsString::from).collect();
+        match preprocess(&owned) {
+            Preprocess::FireVersion => {}
+            Preprocess::FireHelp(name) => {
+                panic!("expected fired version and the walk fired help for {name:?}")
+            }
+            Preprocess::Run(out) => panic!("expected fired version and the walk ran {out:?}"),
+        }
+    }
+
+    /// CLI-5. A long token that prefixes the format flag alone
+    /// behind detect reads as that flag and takes its value.
+    #[test]
+    fn walk_reads_the_format_prefix_behind_detect_as_the_flag() {
+        expect_run(&["detect", "--f", "openai"], &["detect", "--f=openai"]);
+    }
+
+    /// CLI-5. A long token that prefixes the progress flag alone
+    /// behind detect reads as that flag and takes its value.
+    #[test]
+    fn walk_reads_the_progress_prefix_behind_detect_as_the_flag() {
+        expect_run(
+            &["detect", "--p", "call-result"],
+            &["detect", "--p=call-result"],
+        );
+    }
+
+    /// CLI-5. A format value outside the declared set is
+    /// validated as it is consumed and blocks the walk, so the
+    /// help token behind it does not fire.
+    #[test]
+    fn walk_blocks_on_a_format_value_outside_the_set() {
+        expect_run(
+            &["detect", "--format", "json", "--help"],
+            &["detect", "--format", "json", "--help"],
+        );
+    }
+
+    /// CLI-5. The attached form of an abbreviated progress flag is
+    /// validated against its set the same way.
+    #[test]
+    fn walk_blocks_on_an_attached_progress_value_outside_the_set() {
+        expect_run(
+            &["detect", "--p=tool_result", "--help"],
+            &["detect", "--p=tool_result", "--help"],
+        );
+    }
+
+    /// CLI-5. A format value inside the set behind import joins
+    /// onto its flag and leaves the walk open, so the help token
+    /// behind it fires the import help under its name.
+    #[test]
+    fn walk_fires_import_help_behind_a_format_value_inside_the_set() {
+        expect_fires(&["import", "--f", "anthropic", "--help"], Some("import"));
+    }
+
+    /// CLI-5. Behind import a format value outside the set blocks
+    /// as it does behind detect.
+    #[test]
+    fn walk_blocks_on_a_format_value_outside_the_set_behind_import() {
+        expect_run(
+            &["import", "--format", "nope", "-h"],
+            &["import", "--format", "nope", "-h"],
+        );
+    }
+
+    /// CLI-5. The long version spelling at the root fires version.
+    #[test]
+    fn walk_fires_version_on_the_long_spelling() {
+        expect_version(&["--version"]);
+    }
+
+    /// CLI-5. The shortest abbreviation of the version long names
+    /// it uniquely on the root and fires.
+    #[test]
+    fn walk_fires_version_on_the_shortest_abbreviation() {
+        expect_version(&["--v"]);
+    }
+
+    /// CLI-5. The short version spelling fires, and so does a
+    /// bundle continuing past the V with a letter or a space.
+    #[test]
+    fn walk_fires_version_on_the_short_spelling_and_its_bundles() {
+        expect_version(&["-V"]);
+        expect_version(&["-Vx"]);
+        expect_version(&["-V x"]);
+    }
+
+    /// CLI-5. Version fires where the scan reaches it, ahead of
+    /// extra tokens the scan already collected and ahead of a
+    /// subcommand word standing later in the stream.
+    #[test]
+    fn walk_fires_version_ahead_of_collected_extras_and_a_later_subcommand() {
+        expect_version(&["-x", "--bogus", "-V"]);
+        expect_version(&["-V", "detect", "--trace", "t.json"]);
+    }
+
+    /// CLI-5. The help read runs first, so a bundle fires the
+    /// action of its first letter.
+    #[test]
+    fn walk_fires_the_first_action_of_a_bundle() {
+        expect_fires(&["-hV"], None);
+        expect_version(&["-Vh"]);
+    }
+
+    /// CLI-5. A bundle whose later letter carries a value fires on
+    /// its first letter, the reading the help read gives -hh=x,
+    /// where argparse refuses both. The contract records the
+    /// difference, and this pin holds the walk to the reading it
+    /// states.
+    #[test]
+    fn walk_fires_a_bundle_whose_later_letter_carries_a_value() {
+        expect_version(&["-Vh=x"]);
+        expect_fires(&["-hh=x"], None);
+    }
+
+    /// CLI-5. A short version token carrying a value after an
+    /// equals sign or a dash is refused, carried in the long form,
+    /// and the block keeps a later help token from firing.
+    #[test]
+    fn walk_refuses_a_valued_short_version_token() {
+        expect_run(&["-V=x", "--help"], &["--version=x", "--help"]);
+        expect_run(&["-V-x", "-V"], &["--version=-x", "-V"]);
+    }
+
+    /// CLI-5. A long version token carrying a value is refused as
+    /// written, in every abbreviation, under the same block.
+    #[test]
+    fn walk_refuses_a_valued_long_version_token() {
+        expect_run(&["--v=x", "--help"], &["--v=x", "--help"]);
+        expect_run(&["--version=", "-V"], &["--version=", "-V"]);
+    }
+
+    /// CLI-5. Behind a subcommand no token is a version token, so
+    /// the walk passes it on for clap to refuse and blocks
+    /// nothing.
+    #[test]
+    fn walk_reads_no_version_behind_a_subcommand() {
+        expect_run(&["detect", "-V"], &["detect", "-V"]);
+        expect_run(
+            &["detect", "--version", "--trace", "t.json"],
+            &["detect", "--version", "--trace=t.json"],
+        );
+        expect_fires(&["intervene", "--version", "--help"], Some("intervene"));
+    }
+
+    /// CLI-5. A version token after a block or after a separator
+    /// never fires.
+    #[test]
+    fn walk_reads_no_version_after_a_block_or_a_separator() {
+        expect_run(&["word", "-V"], &["word", "-V"]);
+        expect_run(&["--", "-V"], &["--", "--", "-V"]);
+    }
+
+    /// CLI-3. The binary's rendering of a path equals the trace
+    /// reader's, a stray byte standing as its surrogate escape
+    /// text, over plain text, a lone byte, a truncated sequence,
+    /// and valid text beside stray bytes.
+    #[test]
+    fn path_text_renders_a_path_as_the_trace_reader_names_it() {
+        use std::os::unix::ffi::OsStrExt;
+        let names: [&[u8]; 5] = [
+            b"plain.json",
+            b"missing/\xff\xfe.json",
+            b"caf\xc3\xa9.json",
+            b"cut\xe2\x82.json",
+            b"a\x80b\xc3\xa9\xff",
+        ];
+        for name in names {
+            let path = Path::new(std::ffi::OsStr::from_bytes(name));
+            let refusal = load_trace(path)
+                .err()
+                .map(|error| error.to_string())
+                .unwrap_or_default();
+            let named = refusal
+                .strip_prefix("trace file cannot be read, ")
+                .unwrap_or_else(|| panic!("a missing file is refused, got {refusal}"));
+            assert_eq!(path_text(path), named, "name {name:?}");
+        }
+        assert_eq!(
+            path_text(Path::new(std::ffi::OsStr::from_bytes(b"x\xffy"))),
+            "x\\udcffy"
+        );
+    }
+
+    /// CLI-4. The two tables name each reading and rule once, in
+    /// the order the help and the tool schema list them.
+    #[test]
+    fn the_tables_name_each_reading_and_rule_once() {
+        assert_eq!(format_names(), vec!["trace", "openai", "anthropic", "auto"]);
+        assert_eq!(progress_names(), vec!["tool-result", "call-result"]);
+        assert_eq!(read_as_named("trace"), Some(ReadAs::Native));
+        assert_eq!(read_as_named("openai"), Some(ReadAs::Log(Format::Openai)));
+        assert_eq!(
+            read_as_named("anthropic"),
+            Some(ReadAs::Log(Format::Anthropic))
+        );
+        assert_eq!(read_as_named("auto"), Some(ReadAs::Auto));
+        assert_eq!(read_as_named("Trace"), None);
+        assert_eq!(
+            progress_named("call-result"),
+            Some(ProgressRule::CallResult)
+        );
+        assert_eq!(progress_named("tool_result"), None);
+        assert_eq!(
+            spoken_list(&format_names()),
+            "trace, openai, anthropic and auto"
+        );
     }
 }
