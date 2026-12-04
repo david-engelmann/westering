@@ -70,8 +70,8 @@ detect_target() {
   case "$os_name" in
     Linux)
       case "$arch_name" in
-        x86_64|amd64) printf 'x86_64-unknown-linux-gnu\n' ;;
-        aarch64|arm64) printf 'aarch64-unknown-linux-gnu\n' ;;
+        x86_64|amd64) printf 'x86_64-unknown-linux-musl\n' ;;
+        aarch64|arm64) printf 'aarch64-unknown-linux-musl\n' ;;
         *) echo "error unsupported Linux architecture $arch_name" >&2; exit 1 ;;
       esac
       ;;
@@ -158,7 +158,9 @@ verify_sha256() {
 }
 
 WORK_DIR="$(mktemp -d)"
-trap 'rm -rf "$WORK_DIR"' EXIT INT TERM
+trap 'rm -rf "$WORK_DIR"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 TARGET="$(detect_target)"
 TAG="$(resolve_tag)"
@@ -166,7 +168,10 @@ STEM="${BIN}-${TAG}-${TARGET}"
 ARCHIVE="${STEM}.tar.gz"
 BASE_URL="https://github.com/${REPO}/releases/download/${TAG}"
 
-fetch "${BASE_URL}/${ARCHIVE}" "${WORK_DIR}/${ARCHIVE}" || exit 4
+if ! fetch "${BASE_URL}/${ARCHIVE}" "${WORK_DIR}/${ARCHIVE}"; then
+  echo "error no archive ${ARCHIVE} in release ${TAG}, see https://github.com/${REPO}/releases" >&2
+  exit 4
+fi
 fetch "${BASE_URL}/SHA256SUMS" "${WORK_DIR}/SHA256SUMS" || exit 3
 verify_sha256 "${WORK_DIR}/${ARCHIVE}" "${WORK_DIR}/SHA256SUMS"
 
@@ -181,3 +186,7 @@ fi
 mkdir -p "$INSTALL_DIR"
 install -m 0755 "$CANDIDATE" "${INSTALL_DIR}/${BIN}"
 echo "installed ${BIN} (${TAG}) to ${INSTALL_DIR}/${BIN}"
+case ":${PATH}:" in
+  *":${INSTALL_DIR}:"*) ;;
+  *) echo "note ${INSTALL_DIR} is not on PATH, add it to run ${BIN} by name" ;;
+esac
