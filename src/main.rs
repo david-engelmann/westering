@@ -35,6 +35,7 @@ use westering::trace::{LoadTraceError, load_trace};
 #[derive(Parser)]
 #[command(
     about = "An offline policy lab for a graded stall rescue ladder. It reads recorded traces of agent work, detects looping and fixation stalls, and replays scripted scenarios against the ladder, recording which rung clears the stall.",
+    bin_name = "westering",
     subcommand_required = true,
     infer_long_args = true,
     disable_help_subcommand = true
