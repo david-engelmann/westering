@@ -459,11 +459,13 @@ impl FixturePlayer {
         if let Ok(read) = std::fs::read_dir(directory) {
             for entry in read.flatten() {
                 let name = entry.file_name();
-                let name_bytes = {
-                    use std::os::unix::ffi::OsStrExt;
-                    name.as_bytes().to_vec()
-                };
-                if !name_bytes.ends_with(b".json") {
+                // The suffix test reads the name's platform
+                // encoding, the raw bytes on Unix and a UTF-8
+                // superset on Windows. Both spell the ASCII
+                // suffix the same way, so a name passes here
+                // exactly when its last five characters are the
+                // ASCII text of the suffix.
+                if !name.as_encoded_bytes().ends_with(b".json") {
                     continue;
                 }
                 let name_display = py_path_display(Path::new(&name));
