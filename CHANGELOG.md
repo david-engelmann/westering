@@ -38,6 +38,7 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 - docs/agent-session.md, three Claude Code sessions, two that load the Agent Skill and one that reaches the tools through `westering mcp`, rendered step by step from the client's own output, with the trace the agent wrote and the log it read committed under docs/media and a test that reruns each westering command the page shows.
 - docs/contract.md, a guide to reading CONTRACT.md with a table of every section and the obligations it holds, which a test derives from the contract.
 - The homepage field names the handbook, and docs/media holds social preview cards in light and dark and a terminal recording, rendered by scripts/media/render.sh.
+- The repository is a Claude Code plugin and the marketplace that lists it, so `claude plugin install westering --marketplace david-engelmann/westering` adds the Agent Skill and the MCP server in one step once the binary is installed. A test holds both manifests to the name, version, description and links of Cargo.toml.
 - Documentation pages under docs/, install, command line reference with exit codes, bring your own trace, terminal demo, and FAQ, plus an mdBook handbook under book/ built from the same pages.
 - Session records for all six scripted scenarios under examples/scenarios/, checked by examples/check.sh.
 - Crate level documentation with a runnable example.
