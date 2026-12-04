@@ -22,6 +22,8 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 - `Value::set` returns whether it set the entry, and a value that is not an object is left unchanged where it panicked before. Integer text that is not digits after an optional minus sign now equals no float under the internal value equality, where it could overflow before.
 - The eight workflow actions that ran on Node 20, directly or inside a composite action, move to releases that run on Node 24. Every action is pinned to a commit with its version beside it. Dependabot sends each ecosystem's version updates as one pull request and its security updates as another. A rerun of the publish job now replaces generated release notes, hand edits included, where it used to add a second set.
 - The looping search gathers a stall window's calls once and the fixation search finds each candidate end by a binary search, so `detect` runs in O(n log n) time for a fixed list of available tools where two trace shapes made it quadratic before, and its output is byte identical.
+- Every link in the README is an absolute address, so it resolves on GitHub, crates.io and docs.rs, and the README shows the terminal recording under its badges and links the performance, demo, agent session and contract guide pages.
+- The terminal demo also runs detect over the Claude Code example log.
 
 ### Added
 
@@ -33,6 +35,9 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 - Three synthetic example logs under examples/logs, a Chat Completions request, a Codex style session and a Claude Code style transcript, each with the detections it gives, checked by examples/check.sh and described in docs/import.md.
 - `westering mcp`, a Model Context Protocol server on standard input and output that serves detect and intervene as tools. It answers clients that open with `initialize` and clients that name the 2026-07-28 revision on each request, returns each command's document as structured content and as the text the command prints, and returns each refusal as a tool result. Its detect tool reads through the reader the detect command uses, so its refusal texts are the command's own. A legacy client that asks for 2025-11-25 or 2025-06-18 gets that version back, and any other request, 2025-03-26 among them, gets 2025-11-25, since 2025-03-26 requires batches the server does not take. docs/mcp.md shows a captured conversation and a client configuration.
 - An Agent Skill at skills/westering/SKILL.md and a README section on using westering from an AI agent.
+- docs/agent-session.md, three Claude Code sessions, two that load the Agent Skill and one that reaches the tools through `westering mcp`, rendered step by step from the client's own output, with the trace the agent wrote and the log it read committed under docs/media and a test that reruns each westering command the page shows.
+- docs/contract.md, a guide to reading CONTRACT.md with a table of every section and the obligations it holds, which a test derives from the contract.
+- The homepage field names the handbook, and docs/media holds social preview cards in light and dark and a terminal recording, rendered by scripts/media/render.sh.
 - Documentation pages under docs/, install, command line reference with exit codes, bring your own trace, terminal demo, and FAQ, plus an mdBook handbook under book/ built from the same pages.
 - Session records for all six scripted scenarios under examples/scenarios/, checked by examples/check.sh.
 - Crate level documentation with a runnable example.
