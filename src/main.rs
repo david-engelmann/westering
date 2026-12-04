@@ -710,7 +710,10 @@ mod tests {
         command.build();
         let mut shorts: Vec<Option<char>> = Vec::new();
         collect_help_shorts(&command, &mut shorts);
-        assert_eq!(shorts.len(), 3, "the count of the commands in the tree");
+        // The count moved from three to four when the launch slice
+        // MCP server added the mcp subcommand, MCP-14, the root and
+        // the three subcommands.
+        assert_eq!(shorts.len(), 4, "the count of the commands in the tree");
         assert!(
             shorts.iter().all(|short| *short == Some('h')),
             "every help short is the letter h, got {shorts:?}"
