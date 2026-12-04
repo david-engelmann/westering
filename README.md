@@ -57,7 +57,8 @@ $ ./target/debug/westering detect --trace examples/looping_trace.json
 
 - [Documentation index](docs/README.md)
 - [Install](docs/install.md), from source, with cargo install, or from a release archive
-- [Command line reference](docs/cli.md), both subcommands and the exit codes
+- [Command line reference](docs/cli.md), the three subcommands and the exit codes
+- [MCP server](docs/mcp.md), detect and intervene as tools for an MCP client
 - [Bring your own trace](docs/bring-your-own-trace.md), writing a trace by hand and running detect on it
 - [Trace format](docs/trace-format.md), the JSON shape detect reads and its refusals
 - [Detectors](docs/detectors.md), the looping and tool fixation rules

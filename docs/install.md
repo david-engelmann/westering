@@ -37,6 +37,7 @@ Usage: westering <COMMAND>
 Commands:
   detect     Run the stall detectors over a trace file
   intervene  Run a scripted sandbox session
+  mcp        Serve the Model Context Protocol over standard input and output
 
 Options:
   -h, --help  Print help

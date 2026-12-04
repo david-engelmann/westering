@@ -1,6 +1,6 @@
 # Command line reference
 
-Westering has two subcommands. Both print one JSON document to standard output, and both read only the files they are handed.
+Westering has three subcommands. detect and intervene each print one JSON document to standard output and read only the files they are handed, and mcp serves both as tools to an MCP client.
 
 ```console
 $ ./target/debug/westering --help
@@ -11,6 +11,7 @@ Usage: westering <COMMAND>
 Commands:
   detect     Run the stall detectors over a trace file
   intervene  Run a scripted sandbox session
+  mcp        Serve the Model Context Protocol over standard input and output
 
 Options:
   -h, --help  Print help
@@ -55,6 +56,20 @@ error: invalid value 'no-such-scenario' for '--scenario <SCENARIO>'
 For more information, try '--help'.
 exit 2
 ```
+
+## mcp
+
+```console
+$ ./target/debug/westering mcp --help
+Serve the Model Context Protocol over standard input and output
+
+Usage: westering mcp
+
+Options:
+  -h, --help  Print help
+```
+
+`mcp` serves detect and intervene as tools over the Model Context Protocol on standard input and output until its input ends, and then exits 0. The [MCP server](mcp.md) page describes the tools, the protocol versions, and a client configuration.
 
 ## Exit codes
 

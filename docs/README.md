@@ -5,7 +5,8 @@ These pages explain how westering reads a trace, what its detectors catch, how t
 | Page | What it covers |
 | --- | --- |
 | [Install](install.md) | Building from source, cargo install, and the prebuilt archives a release will carry |
-| [Command line reference](cli.md) | Both subcommands, their flags, and the exit codes 0, 1, 2 and 120 |
+| [Command line reference](cli.md) | The three subcommands, their flags, and the exit codes 0, 1, 2 and 120 |
+| [MCP server](mcp.md) | Serving detect and intervene as tools to an MCP client, with a client configuration |
 | [Bring your own trace](bring-your-own-trace.md) | Writing a trace by hand and running the detectors over it |
 | [Trace format](trace-format.md) | The JSON shape of a recorded trace and the refusals for a malformed one |
 | [Detectors](detectors.md) | Stall windows and the rules behind the looping and tool fixation detections |
