@@ -14,6 +14,8 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 - The trace format page documents negative steps and the depth refusal, SECURITY.md says which readers run on the sized stack, and the FAQ describes the capability test as the marker scan it is.
 - Source comments describe what the code does, without reference to an earlier implementation.
 - The command line corpus in tests/cli_corpus.json drops the final files map from every case whose final files equal the setup files overlaid by its seeds, which takes the file from 47.9 MB to 2.4 MB with no case changed, and its harness runs the cases on several threads and names every failing case with the fields that differed.
+- Every workflow action moves to its Node 24 major, pinned to a commit with its version beside it. Dependabot sends each ecosystem's updates as one pull request.
+- A manual dispatch of the release workflow now runs a dry run job that downloads every archive the way the publish job does, writes SHA256SUMS, and checks that it lists the five archives and that each sum holds.
 
 ### Added
 
