@@ -12,4 +12,8 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 
 ### Added
 
-- Documentation pages under docs/ and runnable examples under examples/.
+- Documentation pages under docs/, install, command line reference with exit codes, bring your own trace, terminal demo, and FAQ, plus an mdBook handbook under book/ built from the same pages.
+- Session records for all six scripted scenarios under examples/scenarios/, checked by examples/check.sh.
+- Crate level documentation with a runnable example.
+- Package metadata for crates.io and cargo binstall, with the test corpus and contract kept out of the package.
+- CONTRIBUTING.md, SECURITY.md, and issue and pull request templates.

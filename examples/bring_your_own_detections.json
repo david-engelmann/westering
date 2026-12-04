@@ -1,0 +1,18 @@
+{
+  "detections": [
+    {
+      "detail": "call pattern of length 2 repeated 3 times with no progress",
+      "evidence_span": {
+        "end_step": 6,
+        "start_step": 1
+      },
+      "pattern": [
+        "test(name=parse_empty)",
+        "edit(path=src/parse.rs, line=40)"
+      ],
+      "shape": "looping",
+      "trace_id": "byo-trace-001"
+    }
+  ],
+  "trace_id": "byo-trace-001"
+}

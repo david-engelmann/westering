@@ -1,0 +1,30 @@
+# Contributing to westering
+
+Thank you for your interest in westering. Changes follow a contract first, deterministic, synthetic only discipline, and [AGENTS.md](AGENTS.md) carries the full working practice.
+
+## Local gate
+
+Before opening a pull request, run these from the repository root and confirm every command exits with status zero.
+
+```sh
+cargo fmt --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
+sh examples/check.sh
+```
+
+The full test suite runs a large committed command line corpus and takes a few minutes.
+
+## Core discipline
+
+- Contract first. Behavioural obligations are written into `CONTRACT.md` before the code that meets them. Where code and contract disagree, the contract is the spec.
+- Deterministic and offline. The crate uses no network, clock, environment, randomness, or process spawning, and a test in `tests/hygiene.rs` fails if it starts to.
+- Synthetic fixtures only. Never commit real traces, transcripts, session logs, names, or paths from a working machine. Every fixture is written for this repository.
+- Real output only. Every output block in the README and docs is captured from a run of the binary, never composed by hand.
+- Typography. Public prose carries no em dashes and no en dashes, and a test in `tests/setup.rs` scans every text file for them.
+- Sign off. Sign every commit with `git commit -s` so it carries a `Signed-off-by` trailer.
+
+## Pull requests
+
+Keep one pull request per change. Describe what changed, why, and which commands you ran, and fill in the pull request template.

@@ -56,11 +56,16 @@ $ ./target/debug/westering detect --trace examples/looping_trace.json
 ## Documentation
 
 - [Documentation index](docs/README.md)
+- [Install](docs/install.md), from source, with cargo install, or from a release archive
+- [Command line reference](docs/cli.md), both subcommands and the exit codes
+- [Bring your own trace](docs/bring-your-own-trace.md), writing a trace by hand and running detect on it
 - [Trace format](docs/trace-format.md), the JSON shape detect reads and its refusals
 - [Detectors](docs/detectors.md), the looping and tool fixation rules
 - [Ladder and scenarios](docs/ladder.md), the four rungs and the six scripted scenarios
 - [Judgment fixtures](docs/judgment-fixtures.md), how recorded answers enter a session
-- [Examples](examples/README.md), the committed traces and the script that checks them
+- [Examples](examples/README.md), the committed traces, the six scenario records, and the script that checks them
+- [FAQ](docs/faq.md)
+- [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md)
 
 ## Install
 

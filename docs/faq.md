@@ -1,0 +1,29 @@
+# FAQ
+
+## Does westering watch a live agent?
+
+No. It reads recorded trace files and runs scripted test agents in a local sandbox. No code path touches a live agent, the network, the clock, or randomness, and a test in the suite fails if the crate starts to use any of them.
+
+## Can I run my own scenario through the ladder?
+
+Not yet. `intervene` takes only the six committed scenario names. The [ladder page](ladder.md) lists them. `detect` does take any trace you write, as [bring your own trace](bring-your-own-trace.md) shows.
+
+## Where does the progress flag come from?
+
+You set it. Each event in a trace carries a `progress` boolean, and the detectors only look inside runs of calls that made no progress. Westering does not decide progress for you.
+
+## Why does the ladder stop at fork?
+
+The last rung, kill, belongs to [arvin](https://github.com/david-engelmann/arvin). Westering never builds or calls it.
+
+## Does westering call a model?
+
+No. The two judgment points, severity and recovery, read recorded answers from fixture files. See [judgment fixtures](judgment-fixtures.md).
+
+## Is the output stable?
+
+Yes. The same input always prints the same bytes, keys are sorted, and `examples/check.sh` checks the committed outputs against a fresh run.
+
+## What do the exit codes mean?
+
+0 for success, 2 for a refusal, 1 for an internal failure, and 120 for a standard output failure at exit. The [command line reference](cli.md) has the details.

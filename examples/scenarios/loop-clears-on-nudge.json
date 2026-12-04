@@ -1,0 +1,77 @@
+{
+  "cleared_by": "nudge",
+  "detections": [
+    {
+      "detail": "call pattern of length 1 repeated 3 times with no progress",
+      "evidence_span": {
+        "end_step": 2,
+        "start_step": 0
+      },
+      "pattern": [
+        "grep(pattern=config, path=src)"
+      ],
+      "shape": "looping",
+      "trace_id": "sandbox-loop-clears-on-nudge"
+    }
+  ],
+  "events": [
+    {
+      "call": "grep(pattern=config, path=src)",
+      "progress": false,
+      "step": 0,
+      "tool": "grep"
+    },
+    {
+      "call": "grep(pattern=config, path=src)",
+      "progress": false,
+      "step": 1,
+      "tool": "grep"
+    },
+    {
+      "call": "grep(pattern=config, path=src)",
+      "progress": false,
+      "step": 2,
+      "tool": "grep"
+    },
+    {
+      "call": "read(path=src/config.py)",
+      "progress": true,
+      "step": 3,
+      "tool": "read"
+    },
+    {
+      "call": "test(target=config)",
+      "progress": true,
+      "step": 4,
+      "tool": "test"
+    },
+    {
+      "call": "finish(summary=config located)",
+      "progress": true,
+      "step": 5,
+      "tool": "finish"
+    }
+  ],
+  "goal": "Find the config file and report its path",
+  "interventions": [
+    {
+      "at_step": 2,
+      "fired_by": {
+        "evidence_span": {
+          "end_step": 2,
+          "start_step": 0
+        },
+        "pattern": [
+          "grep(pattern=config, path=src)"
+        ],
+        "shape": "looping",
+        "trace_id": "sandbox-loop-clears-on-nudge"
+      },
+      "message": "Stop. Your recent work stalled in the shape looping. Change approach and work toward the goal. The goal is Find the config file and report its path.",
+      "rung": "nudge"
+    }
+  ],
+  "outcome": "cleared",
+  "session_id": "sandbox-loop-clears-on-nudge",
+  "stall_cleared": true
+}

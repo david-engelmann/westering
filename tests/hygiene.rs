@@ -1,9 +1,8 @@
 //! PR-8, PR-10, PR-11, PR-18. Sandbox only, deterministic,
 //! synthetic.
 //!
-//! The Python pins read the package's syntax tree for forbidden
-//! capabilities and for imports outside the standard library.
-//! The port re-expresses them against the crate. The manifest
+//! These pins check the crate for forbidden capabilities and
+//! for dependencies outside the adopted crates. The manifest
 //! pin holds the dependency list to the adopted tool crates,
 //! which is the Rust form of the standard library only rule.
 //! The capability scan reads the crate's sources with comments

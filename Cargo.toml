@@ -4,6 +4,34 @@ version = "0.1.0"
 edition = "2024"
 description = "An offline policy lab for a graded stall rescue ladder. It reads recorded traces of agent work, detects looping and fixation stalls, and replays scripted scenarios against the ladder, recording which rung clears the stall."
 license = "MIT"
+rust-version = "1.88"
+repository = "https://github.com/david-engelmann/westering"
+documentation = "https://docs.rs/westering"
+readme = "README.md"
+keywords = ["agents", "cli", "stall-detection", "llm", "testing"]
+categories = ["command-line-utilities", "development-tools::testing"]
+exclude = [
+  "AGENTS.md",
+  "CONTRACT.md",
+  "ROADMAP.md",
+  "install.sh",
+  "deny.toml",
+  ".github/**",
+  "book/**",
+  "docs/**",
+  "examples/**",
+  "fixtures/**",
+  "tests/**",
+]
+
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/westering-v{ version }-{ target }.tar.gz"
+bin-dir = "westering-v{ version }-{ target }/{ bin }{ binary-ext }"
+pkg-fmt = "tgz"
+
+[package.metadata.binstall.overrides.x86_64-pc-windows-msvc]
+pkg-url = "{ repo }/releases/download/v{ version }/westering-v{ version }-{ target }.zip"
+pkg-fmt = "zip"
 
 [dependencies]
 anyhow = "1"

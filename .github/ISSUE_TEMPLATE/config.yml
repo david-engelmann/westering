@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://github.com/david-engelmann/westering/tree/main/docs
+    about: Read the install page, command line reference, and FAQ before opening an issue
+  - name: Security vulnerability report
+    url: https://github.com/david-engelmann/westering/security/advisories/new
+    about: Report suspected security issues privately rather than in a public issue

@@ -1,0 +1,46 @@
+name: Bug report
+description: Report a wrong detection, a wrong session record, a crash, or a wrong exit code
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for the report. Please use synthetic input only and never paste a real trace or session log.
+  - type: input
+    id: version
+    attributes:
+      label: Commit or version
+      description: The output of git rev-parse HEAD in your clone, or the release you installed
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command
+      description: The exact command you ran
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: Minimal synthetic input
+      description: The smallest trace or fixture file that shows the problem
+      render: json
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual output and exit code
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform
+      description: Operating system, architecture, and rustc --version

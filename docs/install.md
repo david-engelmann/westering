@@ -1,0 +1,41 @@
+# Install
+
+Westering is a Rust command line tool. It builds from source with cargo and needs Rust 1.88 or newer.
+
+## From a clone
+
+```sh
+git clone https://github.com/david-engelmann/westering.git
+cd westering
+cargo build --release
+```
+
+The binary lands at `target/release/westering`. A debug build with `cargo build` lands at `target/debug/westering`, which is the path every example in these docs uses.
+
+## With cargo install
+
+```sh
+cargo install --git https://github.com/david-engelmann/westering --locked
+```
+
+This puts `westering` in the cargo bin directory, usually `~/.cargo/bin`.
+
+## Prebuilt binaries
+
+No release has been published yet. When one is, each release will carry archives for macOS on Apple silicon and Intel, Linux on x86_64 and aarch64, and Windows on x86_64, with a `SHA256SUMS` file beside them. The `install.sh` script at the repository root downloads the archive for the current machine, checks it against `SHA256SUMS`, and installs the binary. `cargo binstall westering` will read the same archives.
+
+## Check the install
+
+```console
+$ ./target/debug/westering --help
+An offline policy lab for a graded stall rescue ladder. It reads recorded traces of agent work, detects looping and fixation stalls, and replays scripted scenarios against the ladder, recording which rung clears the stall.
+
+Usage: westering <COMMAND>
+
+Commands:
+  detect     Run the stall detectors over a trace file
+  intervene  Run a scripted sandbox session
+
+Options:
+  -h, --help  Print help
+```
