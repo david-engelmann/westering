@@ -19,6 +19,7 @@
 
 use crate::pyjson::{Value, py_eq, py_str};
 
+/// The four rungs of the ladder as implemented, in escalation order.
 pub const RUNGS: [&str; 4] = ["nudge", "sharper_prompt", "smaller_subtask", "fork"];
 
 const DETECTION_FIELDS: [&str; 4] = ["trace_id", "shape", "pattern", "evidence_span"];
@@ -32,6 +33,14 @@ pub struct LadderError(pub String);
 
 fn fail(message: String) -> LadderError {
     LadderError(message)
+}
+
+fn missing_detection_field(field: &str) -> LadderError {
+    fail(format!("detection record is missing field '{}'", field))
+}
+
+fn missing_fired_by() -> LadderError {
+    fail("history record is missing field 'fired_by'".to_string())
 }
 
 fn check_pattern(owner: &str, record: &Value) -> Result<(), LadderError> {
@@ -52,16 +61,16 @@ fn validate_detection(detection: &Value) -> Result<(), LadderError> {
     }
     for field in DETECTION_FIELDS {
         if detection.get(field).is_none() {
-            return Err(fail(format!(
-                "detection record is missing field '{}'",
-                field
-            )));
+            return Err(missing_detection_field(field));
         }
     }
     check_pattern("detection record", detection)?;
-    let span = detection
-        .get("evidence_span")
-        .expect("the field loop found the span");
+    // The field loop above has found the span, so this refusal is
+    // never reached and repeats the loop's text. Launch slice
+    // PANIC-5.
+    let Some(span) = detection.get("evidence_span") else {
+        return Err(missing_detection_field("evidence_span"));
+    };
     if !span.is_object() {
         return Err(fail(
             "detection record field 'evidence_span' is not an object".to_string(),
@@ -90,14 +99,9 @@ fn validate_history_record(record: &Value) -> Result<(), LadderError> {
             "history record field 'rung' is not a string".to_string(),
         ));
     }
-    if record.get("fired_by").is_none() {
-        return Err(fail(
-            "history record is missing field 'fired_by'".to_string(),
-        ));
-    }
-    let fired_by = record
-        .get("fired_by")
-        .expect("the presence check found the record");
+    let Some(fired_by) = record.get("fired_by") else {
+        return Err(missing_fired_by());
+    };
     if !fired_by.is_object() {
         return Err(fail(
             "history record field 'fired_by' is not an object".to_string(),
@@ -140,9 +144,12 @@ fn tried_rungs(detection: &Value, history: &[Value]) -> Result<Vec<String>, Ladd
     let mut tried: Vec<String> = Vec::new();
     for record in history {
         validate_history_record(record)?;
-        let fired_by = record
-            .get("fired_by")
-            .expect("the record was validated above");
+        // The validation above has found fired_by, so this refusal
+        // is never reached and repeats its text. Launch slice
+        // PANIC-5.
+        let Some(fired_by) = record.get("fired_by") else {
+            return Err(missing_fired_by());
+        };
         if same_stall(fired_by, detection)
             && let Some(Value::Str(rung)) = record.get("rung")
             && !tried.contains(rung)
@@ -176,8 +183,9 @@ fn enforce_order(rung: &str, detection: &Value, history: &[Value]) -> Result<(),
             rung
         )));
     }
-    let missing: Vec<&str> = RUNGS[..index]
+    let missing: Vec<&str> = RUNGS
         .iter()
+        .take(index)
         .filter(|name| !tried.iter().any(|tried_name| tried_name == *name))
         .copied()
         .collect();
@@ -237,9 +245,12 @@ pub fn build_intervention(
             goal
         )
     } else if rung == "smaller_subtask" {
-        let span = detection
-            .get("evidence_span")
-            .expect("the detection was validated by the order check");
+        // The order check above has validated the detection, span
+        // and all, so this refusal is never reached and repeats the
+        // validation's text. Launch slice PANIC-5.
+        let Some(span) = detection.get("evidence_span") else {
+            return Err(missing_detection_field("evidence_span"));
+        };
         format!(
             "Smaller subtask. Your previous approach stalled. The pattern was {} in the shape {}, and it made no progress, and neither a nudge nor a sharper prompt cleared it. The goal is {}. Do only the part of that work inside the stalled span, steps {} to {}, and finish that part before anything else.",
             pattern.join(" then "),

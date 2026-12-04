@@ -7,7 +7,8 @@ use westering::detect;
 use westering::pyjson::Value;
 
 fn looping(events: Vec<Value>) -> Vec<Value> {
-    detections_of(&detect::detect(&make_trace(&events), 0), "looping")
+    // Launch slice API-9. The two argument form of detect is detect_from, a rename alone.
+    detections_of(&detect::detect_from(&make_trace(&events), 0), "looping")
 }
 
 #[test]

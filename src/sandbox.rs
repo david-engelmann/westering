@@ -19,30 +19,41 @@
 //! untrusted, the session record is exactly the record the
 //! harness produced before the seam existed.
 
-use crate::detect::detect;
+use crate::detect::detect_from;
 use crate::judgment::{JudgmentSource, check_answer, recovery_request, severity_request, trusted};
 use crate::ladder::{LadderError, apply_rung, next_rung};
 use crate::pyjson::Value;
 use crate::trace::{Event, Trace};
 
-pub const MAX_STEPS: usize = 200;
+const MAX_STEPS: usize = 200;
 
 /// One scripted event before the harness numbers it.
 #[derive(Clone, Copy)]
 pub struct RawEvent {
+    /// The tool the scripted agent calls.
     pub tool: &'static str,
+    /// The call signature, the text the looping detector compares.
     pub call: &'static str,
+    /// Whether the call advances the goal.
     pub progress: bool,
 }
 
 /// One scripted scenario, the fixed script an agent follows.
 #[derive(Clone)]
 pub struct Scenario {
+    /// The name the intervene command takes.
     pub name: &'static str,
+    /// The goal the interventions restate.
     pub goal: &'static str,
+    /// The tools the agent may call.
     pub tools_available: Vec<&'static str>,
+    /// The events the agent repeats, in order, while it stalls.
     pub stall_events: Vec<RawEvent>,
+    /// The events the agent emits once a rung it responds to lands,
+    /// ending with a call to the finish tool.
     pub recovery_events: Vec<RawEvent>,
+    /// The rungs the agent recovers on. An empty list is an agent
+    /// that never recovers.
     pub responds_to: Vec<&'static str>,
 }
 
@@ -92,7 +103,13 @@ fn recovery() -> Vec<RawEvent> {
     ]
 }
 
-/// The scripted scenarios, by name.
+/// The six scripted scenarios, in a fixed order.
+///
+/// Every scenario has the same goal and the tools `grep`, `read`,
+/// `edit`, `test`, and `finish`. Four loop on one repeated call
+/// and recover on nudge, sharper prompt, smaller subtask, or fork,
+/// one fixates on varied calls to one tool and recovers on nudge,
+/// and one loops and never recovers.
 pub fn scenarios() -> Vec<Scenario> {
     let goal = "Find the config file and report its path";
     vec![
@@ -182,13 +199,17 @@ impl ScriptedAgent {
 
     fn next_event(&mut self) -> Option<RawEvent> {
         let raw = if self.recovering {
-            if self.index >= self.recovery.len() {
+            let Some(raw) = self.recovery.get(self.index).copied() else {
                 self.finished = true;
                 return None;
-            }
-            self.recovery[self.index]
+            };
+            raw
         } else {
-            self.stall[self.index % self.stall.len()]
+            // Every scripted scenario carries stall events, so the
+            // remainder is defined. A script without them would
+            // emit nothing, and the session would end there.
+            let at = self.index.checked_rem(self.stall.len())?;
+            self.stall.get(at).copied()?
         };
         self.index += 1;
         if raw.tool == "finish" {
@@ -205,8 +226,10 @@ impl ScriptedAgent {
 /// status 1.
 #[derive(Debug, thiserror::Error)]
 pub enum RunSessionError {
+    /// No scripted scenario carries the name.
     #[error("unknown scenario {0}")]
     UnknownScenario(String),
+    /// The ladder refused a record the harness built.
     #[error("{0}")]
     Ladder(#[from] LadderError),
 }
@@ -237,7 +260,9 @@ fn assess_recovery(
     let Some(source) = judgments else {
         return;
     };
-    let record = interventions[index].clone();
+    let Some(record) = interventions.get(index).cloned() else {
+        return;
+    };
     let at_step = int_of(record.get("at_step"));
     let segment: Vec<Value> = events
         .iter()
@@ -256,11 +281,21 @@ fn assess_recovery(
         let choice = answer
             .and_then(|response| response.get("choice").cloned())
             .unwrap_or(Value::Null);
-        interventions[index].set("recovery", choice);
+        if let Some(target) = interventions.get_mut(index) {
+            target.set("recovery", choice);
+        }
     }
 }
 
 /// Run one scripted sandbox session and return its full record.
+///
+/// The record is an object holding the `session_id`, the `goal`,
+/// every `events` entry the agent emitted, the `detections` that
+/// fired a rung or found the ladder spent, the `interventions` in
+/// the order they landed, `stall_cleared` and an `outcome` of
+/// `"cleared"` or `"stalled"`, and `cleared_by`, the rung that
+/// cleared the stall or null. A session stops when the agent
+/// finishes, when the ladder is spent, or after 200 events.
 ///
 /// The optional judgments source is asked at the two judgment
 /// points the contract states. It never changes which rung fires
@@ -318,11 +353,13 @@ pub fn run_session(
                 })
                 .collect(),
         };
-        let fresh = detect(&trace, last_intervention_step + 1);
+        let fresh = detect_from(&trace, last_intervention_step + 1);
         if fresh.is_empty() {
             continue;
         }
-        let detection = fresh.into_iter().next().expect("a detection stands");
+        let Some(detection) = fresh.into_iter().next() else {
+            continue;
+        };
         let rung = next_rung(&detection, &interventions)?;
         let Some(rung) = rung else {
             assess_recovery(judgments, &mut pending, &events, &mut interventions, step);

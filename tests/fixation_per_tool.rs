@@ -20,7 +20,8 @@ fn two_tool_events() -> Vec<Value> {
 }
 
 fn fixation_in(trace: &westering::trace::Trace) -> Vec<Value> {
-    detections_of(&detect::detect(trace, 0), "tool_fixation")
+    // Launch slice API-9. The two argument form of detect is detect_from, a rename alone.
+    detections_of(&detect::detect_from(trace, 0), "tool_fixation")
 }
 
 #[test]
