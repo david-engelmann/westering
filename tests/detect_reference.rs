@@ -11,6 +11,9 @@
 use westering::pyjson::{self, Value};
 use westering::trace::{Event, Trace};
 
+#[path = "../examples/perf/shapes.rs"]
+mod shapes;
+
 mod reference {
     use std::cmp::Ordering;
     use std::collections::BTreeMap;
@@ -624,6 +627,34 @@ fn the_searches_match_the_reference_on_the_measured_shapes() {
         }
     }
     assert_eq!(traces, 6 * 14 * 9 * 4);
+}
+
+/// PERF-9. The eight measured shapes as examples/perf/shapes.rs
+/// writes them, read through the trace reader.
+#[test]
+fn the_searches_match_the_reference_on_the_eight_measured_shapes() {
+    let mut reach = Reach::default();
+    let mut traces = 0;
+    for name in shapes::SHAPES {
+        for events in [0, 1, 4, 7, 8, 9, 16, 33, 64, 100, 257, 1000] {
+            let text = shapes::trace_json(name, events).expect("a measured shape");
+            let trace = Trace::from_dict(&pyjson::parse(&text).expect("the trace parses"))
+                .expect("the shape is a trace");
+            assert_eq!(trace.events.len(), events);
+            for from in [-1, 0, 2, 5] {
+                let found = assert_identical(&trace, from, &format!("{name} {events} from {from}"));
+                reach.record(&found);
+                traces += 1;
+            }
+        }
+    }
+    assert_eq!(traces, 8 * 12 * 4);
+    assert!(
+        reach.looping > 0 && reach.fixation > 0,
+        "the measured shapes reach both searches, looping {} fixation {}",
+        reach.looping,
+        reach.fixation
+    );
 }
 
 #[test]

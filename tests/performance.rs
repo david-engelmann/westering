@@ -10,6 +10,8 @@ mod common;
 
 #[path = "../examples/perf/shapes.rs"]
 mod shapes;
+#[path = "../examples/perf/table.rs"]
+mod table;
 
 use common::root;
 use shapes::{SHAPES, trace_json};
@@ -248,4 +250,77 @@ fn the_sources_read_no_clock_and_count_work_in_the_test_build_alone() {
         );
     }
     assert_eq!(named, 2, "the counter is declared once and counted once");
+}
+
+/// PERF-10. The page and the doc of the example state what turn
+/// taking does and does not do, where each column of counts came
+/// from, and the complexity with the cost of each lookup.
+#[test]
+fn the_page_states_the_turns_the_counts_and_the_complexity() {
+    let read = |path: &str| std::fs::read_to_string(root().join(path)).unwrap();
+    let page = read("docs/performance.md").replace('\n', " ");
+    for statement in [
+        "which spreads a load that comes and goes across both without making it equal for each",
+        "Every count of work now is a count the unit tests pin",
+        "one run of an instrumented copy of the old detector, with the same counter at the same places, that the tree does not keep",
+        "| O(W log W + W A log W) per window,",
+        "| O(n log n + n A log n), at most",
+        "which the counted units count as one unit each",
+        "| 466668 |",
+        "| 2484422 |",
+        "| 4673302 |",
+        "| 3509418 |",
+    ] {
+        assert!(page.contains(statement), "the page lost {statement:?}");
+    }
+    assert!(
+        !page.contains("the load fell on both alike"),
+        "the page claims turn taking made the load equal"
+    );
+    let example: String = read("examples/perf/main.rs")
+        .lines()
+        .filter_map(|line| line.strip_prefix("//!"))
+        .map(str::trim)
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        example.contains("which spreads a load that comes and goes on a shared machine across them without making it equal for each"),
+        "the example doc lost the turn taking statement"
+    );
+    assert!(!example.contains("falls on all of them alike"));
+}
+
+/// The cells of a Markdown table line.
+fn cells(line: &str) -> usize {
+    line.matches('|').count() - 1
+}
+
+/// PERF-11. Every row the example prints has one cell for every
+/// column of the header, the row of a size every binary skipped
+/// among them.
+#[test]
+fn every_row_of_the_measurement_table_fills_the_header() {
+    for count in 1..=3 {
+        let (header, rule) = table::header(count);
+        assert_eq!(cells(&header), 5 + 2 * count);
+        assert_eq!(cells(&rule), cells(&header));
+        let seconds = " 0.0100 |".repeat(count);
+        let rss = " 2.6 |".repeat(count);
+        let measured = table::row(
+            "loop_runs",
+            1000,
+            0.1,
+            "333",
+            &seconds,
+            &rss,
+            "d7c89d97a88d945e",
+        );
+        assert_eq!(cells(&measured), cells(&header), "{measured}");
+        let skipped = table::skipped_row("loop_runs", 1000000, count);
+        assert_eq!(cells(&skipped), cells(&header), "{skipped}");
+    }
+    assert_eq!(
+        table::skipped_row("share_edge", 1000000, 2),
+        "| share_edge | 1000000 | | | skipped | skipped | | | every binary skipped |"
+    );
 }

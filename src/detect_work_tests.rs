@@ -126,6 +126,8 @@ fn looping_work_stays_linear_over_back_to_back_runs() {
         spent <= 10 * LARGE as u64,
         "looping work {spent} passes ten units per event over {LARGE} events"
     );
+    // PERF-8. The count is deterministic, so it is pinned exactly.
+    assert_eq!(spent, 466_668, "the looping work count moved");
 }
 
 #[test]
@@ -145,13 +147,16 @@ fn fixation_work_stays_near_linear_at_the_share_edge() {
         spent <= bound,
         "fixation work {spent} passes the bound {bound} over {LARGE} events"
     );
+    // PERF-8. The count is deterministic, so it is pinned exactly.
+    assert_eq!(spent, 2_484_422, "the fixation work count moved");
 }
 
 #[test]
 fn detect_work_stays_under_the_bound_on_both_adversarial_traces() {
-    for (name, trace) in [
-        ("loop_runs", loop_runs(LARGE)),
-        ("share_edge", share_edge(LARGE)),
+    // PERF-8. Each count is deterministic, so it is pinned exactly.
+    for (name, trace, exact) in [
+        ("loop_runs", loop_runs(LARGE), 4_673_302),
+        ("share_edge", share_edge(LARGE), 3_509_418),
     ] {
         take_work();
         let found = detect_from(&trace, 0);
@@ -162,6 +167,7 @@ fn detect_work_stays_under_the_bound_on_both_adversarial_traces() {
             spent >= LARGE as u64 && spent <= bound,
             "{name} work {spent} stands outside {LARGE} to {bound}"
         );
+        assert_eq!(spent, exact, "the {name} work count moved");
     }
 }
 
