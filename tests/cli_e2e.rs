@@ -53,6 +53,30 @@ const CLOSED_STDOUT_LINE: &str = "error: stdout: Broken pipe (os error 32)\n";
 #[cfg(windows)]
 const CLOSED_STDOUT_LINE: &str = "error: stdout: The pipe is being closed. (os error 232)\n";
 
+#[test]
+fn the_usage_line_names_westering_whatever_the_file_is_called() {
+    // WIN-8. clap takes the program name from the file unless the
+    // command names it, and a Windows build is a file named
+    // westering.exe. A copy of the binary under another name must
+    // still print westering in its usage line, on every platform.
+    let dir = temp_dir("renamed-binary");
+    let copy = dir.join(format!("renamed{}", std::env::consts::EXE_SUFFIX));
+    std::fs::copy(env!("CARGO_BIN_EXE_westering"), &copy).expect("binary copied");
+    let output = std::process::Command::new(&copy)
+        .arg("detect")
+        .current_dir(root())
+        .output()
+        .expect("binary runs");
+    assert_eq!(output.status.code(), Some(2));
+    assert_eq!(
+        String::from_utf8(output.stderr).expect("stderr is UTF-8"),
+        "error: the following required arguments were not provided:\n  \
+         --trace <TRACE>\n\nUsage: westering detect --trace <TRACE>\n\n\
+         For more information, try '--help'.\n"
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}
+
 #[cfg(unix)]
 #[test]
 fn a_path_that_is_not_utf8_shows_one_escape_per_stray_byte() {
