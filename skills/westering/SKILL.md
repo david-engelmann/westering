@@ -25,7 +25,7 @@ If your session is already written as a tool call log, a Claude Code transcript,
 westering detect --trace session.jsonl --format auto
 ```
 
-A log records no progress flag, so westering derives one from the recorded results. Under the default rule, `--progress tool-result`, a call makes progress when its result differs from every earlier result of the same tool. Under `--progress call-result`, only an exact repeat of a call with the same result counts as no progress. To see the trace westering built from the log, with the call text and the progress flag of each step, run import.
+A log records no progress flag, so westering derives one from the recorded results. Under both rules a call whose result is marked as an error, or that has no result in the log, makes no progress. Otherwise, under the default rule, `--progress tool-result`, a call makes progress when its result differs from every earlier result of the same tool, and under `--progress call-result` it makes progress unless an earlier call with the same call text returned the same result. To see the trace westering built from the log, with the call text and the progress flag of each step, run import.
 
 ```sh
 westering import --trace session.jsonl

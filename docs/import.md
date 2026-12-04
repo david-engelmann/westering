@@ -67,7 +67,7 @@ $ ./target/debug/westering import --trace examples/logs/codex_session.jsonl | he
     },
 ```
 
-The call text is the tool name followed by its arguments in parentheses. Named arguments stand as `name=value` in sorted name order with each value as JSON text, and arguments that are not a JSON object stand as one value. A value whose JSON text runs past 80 characters shows its first 60 characters, three dots, and in brackets its length and its 64 bit FNV-1a digest, so two different long values read differently unless their digests collide. A float that is not finite shows as `NaN`, `Infinity` or `-Infinity`.
+The call text is the tool name followed by its arguments in parentheses. Named arguments stand as `name=value` in sorted name order with each value as JSON text, and arguments that are not a JSON object stand as one value. A name of ASCII letters, digits, underscores, hyphens and full stops stands bare, and any other name stands as its JSON text, so `{"a=1, b": 2}` reads `t("a=1, b"=2)` and never as the two arguments `t(a=1, b=2)`. A value whose JSON text runs past 80 characters shows its first 60 characters, three dots, and in brackets its length and its 64 bit FNV-1a digest, so two different long values read differently unless their digests collide. A float that is not finite shows as `NaN`, `Infinity` or `-Infinity`.
 
 Each call id is read once. A record that names a call id seen earlier in the file, the shape of a streamed message written once per content block, adds no second call, so a log that gives one id to two different calls reads as one call. A call whose id is empty has no id, so it adds its own call and matches no result.
 
