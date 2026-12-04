@@ -575,7 +575,7 @@ fn call_text(tool: &str, arguments: &Arguments) -> String {
             sorted.sort_by(|a, b| a.0.cmp(&b.0));
             sorted
                 .iter()
-                .map(|(name, value)| format!("{}={}", name, shown_value(value)))
+                .map(|(name, value)| format!("{}={}", shown_name(name), shown_value(value)))
                 .collect::<Vec<String>>()
                 .join(", ")
         }
@@ -583,6 +583,23 @@ fn call_text(tool: &str, arguments: &Arguments) -> String {
         Arguments::Positional(value) => shown_value(value),
     };
     format!("{}({})", tool, inner)
+}
+
+/// An argument name as the call text shows it. A name of ASCII
+/// letters, digits, underscores, hyphens and full stops stands bare,
+/// and any other name stands as its JSON text, so a name can never
+/// hold the text that separates two arguments.
+fn shown_name(name: &str) -> String {
+    let bare = !name.is_empty()
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.'));
+    if bare {
+        return name.to_string();
+    }
+    let mut quoted = String::new();
+    render_string(name, &mut quoted);
+    quoted
 }
 
 /// A value as the call text shows it.
