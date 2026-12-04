@@ -12,8 +12,9 @@
 //! the peak resident memory of one more run for each binary, and a
 //! checksum of the output bytes, or the word differs with every
 //! checksum when the binaries disagree. Given more than one binary,
-//! the binaries take turns on every run, so a load that comes and
-//! goes on a shared machine falls on all of them alike. A run past
+//! the binaries take turns on every run, which spreads a load that
+//! comes and goes on a shared machine across them without making it
+//! equal for each. A run past
 //! the cap is stopped and the larger sizes of its shape are skipped
 //! for that binary.
 //!
@@ -21,6 +22,7 @@
 //! `cargo run --release --example perf -- measure`.
 
 mod shapes;
+mod table;
 
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -168,7 +170,9 @@ fn timed_run(bin: &Path, trace: &Path, out: &Path, cap: Duration) -> Option<Dura
 }
 
 /// Peak resident memory of one run in MiB, read from the system
-/// time command, or None where that command is missing.
+/// time command, or None where that command is missing. The run has
+/// no cap of its own. It runs only for a binary whose timed runs all
+/// finished under the cap, so it takes about as long as one of them.
 fn peak_rss_mib(bin: &Path, trace: &Path) -> Option<f64> {
     let flag = if cfg!(target_os = "macos") {
         "-l"
@@ -219,25 +223,14 @@ fn measure(options: &Options) {
     );
     println!();
     let count = options.bins.len();
-    let mut header = "| Shape | Events | Trace MiB | Detections |".to_string();
-    let mut rule = "| --- | ---: | ---: | ---: |".to_string();
-    for number in 1..=count {
-        header.push_str(&format!(" Best s {number} |"));
-        rule.push_str(" ---: |");
-    }
-    for number in 1..=count {
-        header.push_str(&format!(" Peak RSS MiB {number} |"));
-        rule.push_str(" ---: |");
-    }
-    header.push_str(" Output checksum |");
-    rule.push_str(" --- |");
+    let (header, rule) = table::header(count);
     println!("{header}");
     println!("{rule}");
     for name in &options.shapes {
         let mut capped = vec![false; count];
         for &events in &options.sizes {
             if capped.iter().all(|held| *held) {
-                println!("| {name} | {events} | | | every binary skipped |");
+                println!("{}", table::skipped_row(name, events, count));
                 continue;
             }
             let text = trace_json(name, events).expect("shape is known");
@@ -303,7 +296,10 @@ fn measure(options: &Options) {
                 1 => sums[0].clone(),
                 _ => format!("differs, {}", sums.join(" ")),
             };
-            println!("| {name} | {events} | {size:.1} | {detections} |{seconds}{rss} {agreed} |");
+            println!(
+                "{}",
+                table::row(name, events, size, &detections, &seconds, &rss, &agreed)
+            );
             if !options.keep {
                 let _ = std::fs::remove_file(&trace);
                 for out in &outs {
