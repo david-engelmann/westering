@@ -468,9 +468,16 @@ fn run_corpus(setup: &[(String, String)], cases: &[&Case], workers: usize) -> Ve
             });
         }
     });
-    let mut failed = failed
-        .into_inner()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    in_corpus_order(
+        failed
+            .into_inner()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()),
+    )
+}
+
+/// The failures sorted by the corpus index each one carries, with
+/// the index dropped, whatever order they were found in.
+fn in_corpus_order(mut failed: Vec<(usize, Failure)>) -> Vec<Failure> {
     failed.sort_by_key(|(index, _)| *index);
     failed.into_iter().map(|(_, failure)| failure).collect()
 }
