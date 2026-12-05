@@ -767,6 +767,19 @@ fn preprocess(tokens: &[OsString]) -> Preprocess {
             out.push(token.clone());
             continue;
         }
+        // A token that begins with two dashes and an equals sign
+        // names the empty long, a prefix of every long the parser
+        // holds, and argparse refuses it where its scan reaches it,
+        // as ambiguous among those longs or, where help is the one
+        // long, as help carrying an explicit value. No help or
+        // version token behind it fires, so the walk hands the rest
+        // to clap untouched, and clap refuses the token in its own
+        // voice at the same status.
+        if text.starts_with("--=") {
+            blocked = true;
+            out.push(token.clone());
+            continue;
+        }
         let longs: &[String] = match current {
             Some(spec) => &spec.longs,
             None => &root_longs,
