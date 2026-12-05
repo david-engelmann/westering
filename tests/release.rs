@@ -267,11 +267,26 @@ const DATE_STAND_IN: &str = "#!/bin/sh\nif [ \"$#\" -eq 2 ] && [ \"$1\" = \"-u\"
 /// and its tag, and returns the exit code, the output file and stderr.
 #[cfg(unix)]
 fn run_tag_check(event: &str, changelog: &str) -> (i32, String, String) {
+    // CRATE-8. The earlier cases run version 0.1.0 through the helper
+    // that takes the version, and drop the standard output it adds.
+    let (code, written, _, stderr) = run_tag_check_version(event, "0.1.0", changelog);
+    (code, written, stderr)
+}
+
+/// Runs the tag check of release.yml for a Cargo.toml of the given
+/// version, the tag `v` and that version, and the given changelog, and
+/// returns the exit code, the output file, stdout and stderr. CRATE-8.
+#[cfg(unix)]
+fn run_tag_check_version(
+    event: &str,
+    version: &str,
+    changelog: &str,
+) -> (i32, String, String, String) {
     let dir = common::temp_dir("tag-check");
     std::fs::write(dir.join("check.sh"), tag_check_script()).unwrap();
     std::fs::write(
         dir.join("Cargo.toml"),
-        "[package]\nname = \"synthetic\"\nversion = \"0.1.0\"\n",
+        format!("[package]\nname = \"synthetic\"\nversion = \"{version}\"\n"),
     )
     .unwrap();
     std::fs::write(dir.join("CHANGELOG.md"), changelog).unwrap();
@@ -289,9 +304,10 @@ fn run_tag_check(event: &str, changelog: &str) -> (i32, String, String) {
     );
     let output_file = dir.join("output");
     std::fs::write(&output_file, "").unwrap();
+    let tag = format!("v{version}");
     let (ref_name, input_tag) = match event {
-        "push" => ("v0.1.0", ""),
-        _ => ("main", "v0.1.0"),
+        "push" => (tag.as_str(), ""),
+        _ => ("main", tag.as_str()),
     };
     let output = std::process::Command::new("bash")
         .arg("check.sh")
@@ -308,6 +324,7 @@ fn run_tag_check(event: &str, changelog: &str) -> (i32, String, String) {
     (
         output.status.code().unwrap_or(-1),
         written,
+        String::from_utf8_lossy(&output.stdout).into_owned(),
         String::from_utf8_lossy(&output.stderr).into_owned(),
     )
 }
@@ -459,7 +476,9 @@ fn the_readme_badges_name_the_crate_and_its_documentation() {
 
 const README_CRATE: &str = "Westering is published on [crates.io](https://crates.io/crates/westering), and cargo builds and installs it with Rust 1.88 or newer.";
 
-const README_BINSTALL: &str = "`cargo binstall westering` installs the release archive for the machine instead of building from source.";
+// CRATE-10 rewords the binstall line, which now says cargo-binstall is a
+// tool of its own and that the archive is fetched where one fits.
+const README_BINSTALL: &str = "With cargo-binstall installed, `cargo binstall westering` fetches the release archive for the machine, where a release carries one, instead of building from source.";
 
 #[test]
 fn the_readme_installs_the_published_crate_first() {
@@ -501,7 +520,9 @@ fn the_readme_installs_the_published_crate_first() {
     );
 }
 
-const INSTALL_CRATE_SECTION: &str = "## From crates.io\n\n```sh\ncargo install westering --locked\n```\n\nThis builds the latest published version and puts `westering` in the cargo bin directory, usually `~/.cargo/bin`. With [cargo-binstall](https://github.com/cargo-bins/cargo-binstall) on the machine, `cargo binstall westering` installs instead the archive each release carries for the machine, which the section on prebuilt binaries below describes.\n\n## ";
+// CRATE-10 rewords the binstall sentence of this section as the README
+// line is reworded.
+const INSTALL_CRATE_SECTION: &str = "## From crates.io\n\n```sh\ncargo install westering --locked\n```\n\nThis builds the latest published version and puts `westering` in the cargo bin directory, usually `~/.cargo/bin`. With [cargo-binstall](https://github.com/cargo-bins/cargo-binstall) installed, `cargo binstall westering` fetches the archive a release carries for the machine, where it carries one, instead of building from source. The section on prebuilt binaries below names those archives.\n\n## ";
 
 #[test]
 fn the_install_page_opens_with_the_published_crate() {
@@ -523,31 +544,77 @@ fn the_install_page_opens_with_the_published_crate() {
     assert!(read("README.md").contains(
         "\n- [Install](https://github.com/david-engelmann/westering/blob/main/docs/install.md), from crates.io, from a clone, or from a release archive\n"
     ));
+    // CRATE-10. The opening sentence of the page, and the sentence above
+    // the block that checks the install.
+    assert!(
+        install.starts_with(&format!(
+            "# Install\n\n{INSTALL_OPENING}\n\n## From crates.io\n"
+        )),
+        "the install page opens with its sentence whole"
+    );
+    assert!(
+        install.contains(&format!(
+            "\n## Check the install\n\n{INSTALL_CHECK}\n\n```console\n$ ./target/debug/westering --help\n"
+        )),
+        "the check of the install names both paths above its block"
+    );
     // The phrasings the install page used before the crate was
-    // published, matched with case ignored.
+    // published, matched with case ignored. CRATE-10 widens the pages
+    // from the six CRATE-4 named to every markdown file but CONTRACT.md,
+    // which quotes them, and reads a line break as a space.
     const BEFORE: [&str; 2] = [
         "Once the crate is also published",
         "will read the same archives",
     ];
-    for page in [
-        "README.md",
-        "CHANGELOG.md",
-        "CONTRIBUTING.md",
-        "SECURITY.md",
-        "docs/install.md",
-        "docs/README.md",
-    ] {
-        let text = read(page).to_lowercase();
+    let pages = markdown_files(&root());
+    assert!(
+        pages.len() > 20 && pages.iter().any(|page| page.ends_with("docs/install.md")),
+        "the scan finds the pages, {}",
+        pages.len()
+    );
+    for page in pages {
+        if page == root().join("CONTRACT.md") {
+            continue;
+        }
+        let text = std::fs::read_to_string(&page)
+            .unwrap()
+            .to_lowercase()
+            .replace(['\r', '\n'], " ");
         for phrase in BEFORE {
             assert!(
                 !text.contains(&phrase.to_lowercase()),
-                "{page} says {phrase}"
+                "{} says {phrase}",
+                page.display()
             );
         }
     }
 }
 
-const SECURITY_SCOPE: &str = "westering runs offline as a local command line tool, as an MCP server over standard input and output, and as a Rust library. It opens no network sockets, reads only the files and directories handed to it, on its command line or in a tool call of `westering mcp`, and writes nothing but its JSON document, its help text or its MCP response lines to standard output and its refusal text to standard error. The MCP server reads any file or directory a tool call names that the user who starts it can read, by an absolute path or by a path from the directory the client starts it in. A client that relays the tool calls of a model therefore lets the model choose those files, and a file that reads as a trace or a log can have its tool names and calls returned in the result.";
+const INSTALL_OPENING: &str = "Westering is a Rust command line tool, published on crates.io. Cargo builds it from source with Rust 1.88 or newer, and each release also carries prebuilt binaries.";
+
+const INSTALL_CHECK: &str = "An installed binary runs as `westering` from the path, and a build from a clone runs as `./target/debug/westering`, the path the block below uses.";
+
+/// Every markdown file under a directory, at any depth, outside target
+/// and .git. CRATE-10.
+fn markdown_files(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let mut files = Vec::new();
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        let name = path.file_name().unwrap().to_string_lossy().into_owned();
+        if path.is_dir() {
+            if name != "target" && name != ".git" {
+                files.extend(markdown_files(&path));
+            }
+        } else if name.ends_with(".md") {
+            files.push(path);
+        }
+    }
+    files
+}
+
+// CRATE-9 adds what a result and a refusal can show, and the version
+// line, to the scope CRATE-5 holds.
+const SECURITY_SCOPE: &str = "westering runs offline as a local command line tool, as an MCP server over standard input and output, and as a Rust library. It opens no network sockets, reads only the files and directories handed to it, on its command line or in a tool call of `westering mcp`, and writes nothing but its JSON document, its help text, its version line or its MCP response lines to standard output and its refusal text to standard error. The MCP server reads any file or directory a tool call names that the user who starts it can read, by an absolute path or by a path from the directory the client starts it in. A client that relays the tool calls of a model therefore lets the model choose those files. A file that reads as a trace or a log has its trace id returned in the result, or for a log its file name without the extension, and its tool names and calls as well when a stall is found. A refusal can name the path and tell whether the file could be read, and a refusal of a fixtures directory can name a file in it and a top level field of that file.";
 
 #[test]
 fn the_security_policy_covers_the_mcp_server() {
@@ -565,17 +632,113 @@ fn the_security_policy_covers_the_mcp_server() {
             .contains("handed to it on the command line"),
         "SECURITY.md says it reads only what the command line hands it"
     );
+    // CRATE-9. The opening of the claim this slice replaced.
+    assert!(
+        !security.to_lowercase().contains("only the file paths"),
+        "SECURITY.md says it reads only the file paths"
+    );
 }
 
-const RELEASES_CRATE: &str = "Once the tag run has published the release, `cargo publish --locked` run from a clean checkout of the tag publishes the crate to crates.io, so the crate holds the files of the tagged commit and `cargo binstall westering` finds the archives the release carries.";
+// CRATE-11 names the crate dry run in this paragraph and adds the one
+// after it.
+const RELEASES_CRATE: &str = "Once the tag run has published the release, `cargo publish --locked --dry-run` and then `cargo publish --locked`, run in a clean checkout of the tag, publish the crate to crates.io, so the crate holds the files of the tagged commit and `cargo binstall westering` finds the archives the release carries.";
+
+const RELEASES_UNRELEASED: &str = "The workflow also refuses a tag pushed while the Unreleased section of CHANGELOG.md holds an entry, and a dry run warns of one, so the pull request of a release moves every entry under the heading of its version.";
 
 #[test]
 fn contributing_publishes_the_crate_from_the_tag() {
     // CRATE-6.
     assert!(
         read("CONTRIBUTING.md").contains(&format!(
-            "\n## Releases\n\n{RELEASES}\n\n{RELEASES_CRATE}\n"
+            "\n## Releases\n\n{RELEASES}\n\n{RELEASES_CRATE}\n\n{RELEASES_UNRELEASED}\n"
         )),
         "CONTRIBUTING.md lacks the crate paragraph after the order of a release"
     );
+}
+
+#[cfg(unix)]
+#[test]
+fn the_release_check_holds_a_prerelease_and_warns_a_dry_run() {
+    // CRATE-8. The stand in for date prints TODAY.
+    let today = TODAY;
+    let warning = "::warning::CHANGELOG.md holds an entry under ## Unreleased, so a tag push of this commit would be refused\n";
+    let entry = "error: CHANGELOG.md holds an entry under ## Unreleased, which this release would leave out\n";
+    let changelog = |version: &str, unreleased: &str| {
+        format!(
+            "# Changelog\n\n## Unreleased\n{unreleased}\n## {version} - {today}\n\n- An entry.\n"
+        )
+    };
+
+    // A prerelease tag push meets the check as a release does.
+    let (code, written, stdout, stderr) = run_tag_check_version(
+        "push",
+        "0.1.0-rc.1",
+        &changelog("0.1.0-rc.1", "\n- A change to come.\n"),
+    );
+    assert_eq!((code, written.as_str(), stderr.as_str()), (1, "", entry));
+    assert_eq!(stdout, "");
+    let (code, written, stdout, stderr) =
+        run_tag_check_version("push", "0.1.0-rc.1", &changelog("0.1.0-rc.1", "\n"));
+    assert_eq!(code, 0, "{stderr}");
+    assert_eq!(written, "tag=v0.1.0-rc.1\nprerelease=true\n");
+    assert_eq!((stdout.as_str(), stderr.as_str()), ("", ""));
+
+    // A dry run with an entry under Unreleased warns and passes.
+    let (code, written, stdout, stderr) = run_tag_check_version(
+        "workflow_dispatch",
+        "0.1.0",
+        &changelog("0.1.0", "\n- A change to come.\n"),
+    );
+    assert_eq!(code, 0, "{stderr}");
+    assert_eq!(written, "tag=v0.1.0\nprerelease=false\n");
+    assert_eq!((stdout.as_str(), stderr.as_str()), (warning, ""));
+    // Without one it prints nothing, and neither does a push.
+    for event in ["workflow_dispatch", "push"] {
+        let (code, _, stdout, stderr) =
+            run_tag_check_version(event, "0.1.0", &changelog("0.1.0", "\n\n"));
+        assert_eq!(code, 0, "{event} refused, {stderr}");
+        assert_eq!((stdout.as_str(), stderr.as_str()), ("", ""), "{event}");
+    }
+}
+
+#[test]
+fn the_readme_builds_from_a_clone_after_the_releases_line() {
+    // CRATE-10.
+    let readme = read("README.md");
+    let lines: Vec<&str> = readme.lines().collect();
+    let releases_at = lines
+        .iter()
+        .position(|line| *line == README_RELEASES)
+        .expect("the README carries its releases line whole");
+    assert_eq!(
+        lines.get(releases_at + 1..releases_at + 9),
+        Some(
+            &[
+                "",
+                "From a clone, cargo builds it in place.",
+                "",
+                "```sh",
+                "git clone https://github.com/david-engelmann/westering.git",
+                "cd westering",
+                "cargo build",
+                "```",
+            ][..]
+        ),
+        "the build from a clone follows the releases line"
+    );
+}
+
+const SKILL_INSTALL: &str = "If it is missing, install it from crates.io with `cargo install westering --locked` (Rust 1.88 or newer), or build it from a clone of https://github.com/david-engelmann/westering with `cargo install --path . --locked`. westering builds on Linux, macOS, and Windows.";
+
+#[test]
+fn the_skill_installs_the_published_crate() {
+    // CRATE-12.
+    let skill = read("skills/westering/SKILL.md");
+    assert!(
+        skill.lines().any(|line| line == SKILL_INSTALL),
+        "SKILL.md lacks its install sentence whole"
+    );
+    assert!(read("docs/contract.md").contains(
+        "The launch sections come from the work that readied the first release and published the crate."
+    ));
 }
