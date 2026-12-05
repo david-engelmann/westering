@@ -59,3 +59,4 @@ The table lists every section of the contract in order, with the identifiers of 
 | Polish slice, mutation pins | POL-2 to POL-6 | 5 |
 | Polish slice, judgment and command line mutation pins | POL-7 to POL-12 | 6 |
 | Polish slice, value equality and float rendering mutation pins | POL-13 to POL-16 | 4 |
+| Naming slice, plain description and package contents | NAME-1 to NAME-5 | 5 |
