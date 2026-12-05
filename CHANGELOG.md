@@ -18,10 +18,13 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 - The Agent Skill tells an agent to install a missing binary from crates.io.
 - The README opens with a summary in plain words. Its Try it section installs the published crate and fetches the example trace, its agent section installs the binary and the skill the way the Agent Skill does, and the full scenario record it printed now stands as a link to the committed example it matched.
 - The roadmap describes the released 0.1.0 and the open directions the repository names, and no longer speaks of build stages.
+- The description that crates.io, the crate docs, `westering --help`, the plugin manifest, the marketplace entry and the social cards show says in plain words what westering does, and the README no longer restates it. The keywords are agents, llm, mcp, claude-code and stall-detection.
+- The Agent Skill's description is two sentences again, what the skill does and then when to use it. The bug report template, the contributing guide, the roadmap, the bring your own trace page and the docs of the import module call a file an agent wrote a log.
 
 ### Removed
 
 - The crate package no longer carries scripts/check_console_blocks.py, the checker that reruns the console blocks of the README and the docs pages, which cannot run from the package.
+- The crate package no longer carries .gitignore or .gitattributes, so a package built from a git checkout lists the same files as one built from a fresh extraction.
 
 ## 0.1.0 - 2026-12-05
 
