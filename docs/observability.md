@@ -6,7 +6,7 @@ This page shows how westering reads the traces an OpenTelemetry stack already re
 
 ## What the otel format reads
 
-A file holds one ExportTraceServiceRequest, the document an OTLP/HTTP exporter posts to `/v1/traces`, or JSON Lines with one request on each line, as the file exporter of the OpenTelemetry Collector writes them. Times and 64 bit integers may be JSON integers or decimal strings, and ids are hex of their length, 32 characters for a trace and 16 for a span. A time written with a fraction or an exponent refuses the file, as the OTLP decoder refuses it, since a double cannot hold a time in nanoseconds exactly, and an id of any other form reads as no id.
+A file holds one ExportTraceServiceRequest, the document an OTLP/HTTP exporter posts to `/v1/traces`, or JSON Lines with one request on each line, as the file exporter of the OpenTelemetry Collector writes them. Times and 64 bit integers may be JSON integers or decimal strings, and ids are hex of their length, 32 characters for a trace and 16 for a span. A time written with a fraction or an exponent refuses the file, as the OTLP decoder refuses it, since a double cannot hold a time in nanoseconds exactly. A time below zero or past the largest unsigned 64 bit integer refuses the file too, since OTLP holds every time in a fixed64, and negative zero reads as zero. An id of any other form reads as no id.
 
 A span is a tool call under either of two conventions.
 
@@ -71,7 +71,7 @@ exit 2
 
 ## Write a stall back into the trace
 
-With `--output otlp`, detect prints each detection as a span named `stall` and its shape, with status code 2 and the detection's detail as its message. When the input was read under the otel format and its tool spans carry their ids and record their times, the stall span joins the input's own trace, under the parent of the first call of its evidence, timed from the start of that call to the latest end its evidence records, and linked to every tool span of its evidence. The request holds only the stall spans, so posting it adds them beside the calls the backend already stores.
+With `--output otlp`, detect prints each detection as a span named `stall` and its shape, with status code 2 and the detection's detail as its message. When the input was read under the otel format, every tool span of it carries a trace id and a span id, and some tool span records a start time other than zero, the stall span joins the input's own trace, under the parent of the first call of its evidence, timed from the start of that call to the latest end its evidence records, and linked to every tool span of its evidence. The request holds only the stall spans, so posting it adds them beside the calls the backend already stores.
 
 ```console
 $ ./target/debug/westering detect --trace examples/otel/genai.json --format otel --output otlp | sed -n '/"spans"/,$p'

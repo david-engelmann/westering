@@ -2174,3 +2174,269 @@ fn obs16_the_genai_arguments_and_result_win() {
     }
     std::fs::remove_dir_all(&dir).ok();
 }
+
+#[test]
+fn obs17_a_time_outside_a_fixed64_refuses_the_file() {
+    let dir = temp_dir("otel-range-times");
+    let range_line = "log holds a span time below zero or past the largest unsigned 64 bit integer in the otel format";
+    let mut negative = STARTS;
+    negative[2] = Some("-30");
+    let mut past = STARTS;
+    past[3] = Some(r#""18446744073709551616""#);
+    let mut long_end = ENDS;
+    long_end[1] = Some(r#""99999999999999999999999""#);
+    for (name, starts, ends) in [
+        ("negative.json", negative, ENDS),
+        ("past.json", past, ENDS),
+        ("long_end.json", STARTS, long_end),
+    ] {
+        let path = write(&dir, name, &loop_export(true, NO_PARENTS, starts, ends));
+        for command in ["import", "detect"] {
+            let out = run(&[command, "--trace", &path, "--format", "otel"]);
+            assert_eq!(out.code, 2, "{name} {command}");
+            assert_eq!(out.stdout, "", "{name} {command}");
+            assert_eq!(out.stderr, format!("error: {range_line}, {path}\n"));
+        }
+    }
+    // The edges read. The largest fixed64 is a time, and negative
+    // zero is zero.
+    let mut edges = STARTS;
+    edges[0] = Some("-0");
+    edges[3] = Some(r#""18446744073709551615""#);
+    let path = write(
+        &dir,
+        "edges.json",
+        &loop_export(true, NO_PARENTS, edges, ENDS),
+    );
+    let tools = events(&parsed(&ran(&[
+        "import", "--trace", &path, "--format", "otel",
+    ])));
+    assert_eq!(tools.len(), 4);
+    let request = otel_request(&path);
+    let stall = &spans_of(&request)[0];
+    assert_eq!(text_at(stall, "startTimeUnixNano"), "20");
+    assert_eq!(text_at(stall, "endTimeUnixNano"), "41");
+    // Negative zero written as text reads as zero too.
+    let mut text_zero = STARTS;
+    text_zero[0] = Some(r#""-0""#);
+    let path = write(
+        &dir,
+        "text_zero.json",
+        &loop_export(true, NO_PARENTS, text_zero, ENDS),
+    );
+    let tools = events(&parsed(&ran(&[
+        "import", "--trace", &path, "--format", "otel",
+    ])));
+    assert_eq!(tools.len(), 4);
+    // A float beside a negative time reports the line of OBS-14,
+    // whether the two stand in two spans or in one, in either order.
+    let mut two_spans = STARTS;
+    two_spans[1] = Some("-20");
+    two_spans[2] = Some("2.5");
+    let mut start_negative = STARTS;
+    start_negative[2] = Some("-5");
+    let mut end_float = ENDS;
+    end_float[2] = Some("2.5");
+    let mut start_float = STARTS;
+    start_float[2] = Some("2.5");
+    let mut end_negative = ENDS;
+    end_negative[2] = Some("-5");
+    for (name, starts, ends) in [
+        ("two_spans.json", two_spans, ENDS),
+        ("start_negative.json", start_negative, end_float),
+        ("start_float.json", start_float, end_negative),
+    ] {
+        let path = write(&dir, name, &loop_export(true, NO_PARENTS, starts, ends));
+        let out = run(&["import", "--trace", &path, "--format", "otel"]);
+        assert_eq!(out.code, 2, "{name}");
+        assert_eq!(
+            out.stderr,
+            format!(
+                "error: log holds a span time that is not an integer in the otel format, {path}\n"
+            ),
+            "{name}"
+        );
+    }
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn obs17_a_span_id_that_is_not_hex_of_its_length_reads_as_none() {
+    let dir = temp_dir("otel-bad-span-ids");
+    for (label, ids) in [
+        ("base64", ["AAAAAAAAEAA="; 4]),
+        ("not hex", ["zzzzzzzzzzzzzzzz"; 4]),
+        ("short hex", ["00f067aa0ba9"; 4]),
+        (
+            "upper case",
+            [
+                "00F067AA0BA902B0",
+                "00F067AA0BA902B1",
+                "00F067AA0BA902B2",
+                "00F067AA0BA902B3",
+            ],
+        ),
+    ] {
+        let spans: Vec<String> = (0..4)
+            .map(|place| {
+                loose_span(
+                    Some(&quoted(TRACE_A)),
+                    Some(&quoted(ids[place])),
+                    None,
+                    STARTS[place],
+                    ENDS[place],
+                    &genai_tool("t", r#"{"a":1}"#, "same"),
+                )
+            })
+            .collect();
+        let path = write(&dir, "ids.json", &export(&spans));
+        let request = otel_request(&path);
+        if label == "upper case" {
+            // A span id in upper case is an id, so the stall joins.
+            let stalls = spans_of(&request);
+            assert_eq!(stalls.len(), 1, "{label}");
+            assert_eq!(text_at(&stalls[0], "traceId"), TRACE_A.to_lowercase());
+            let links: Vec<&str> = list_at(&stalls[0], "links")
+                .iter()
+                .map(|link| text_at(link, "spanId"))
+                .collect();
+            assert_eq!(
+                links,
+                ["00f067aa0ba902b1", "00f067aa0ba902b2", "00f067aa0ba902b3"]
+            );
+        } else {
+            assert!(holds_the_written_trace(&request), "{label}");
+        }
+    }
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn obs17_a_first_call_with_no_start_gives_a_stall_that_starts_at_zero() {
+    let dir = temp_dir("otel-null-start");
+    // The call before the evidence starts at 0 too, and the stable
+    // sort keeps the file's order of the two, so the call with no
+    // start opens the evidence.
+    for start in [Some("null"), None] {
+        let mut starts = STARTS;
+        starts[0] = Some("0");
+        starts[1] = start;
+        let path = write(
+            &dir,
+            "null.json",
+            &loop_export(true, NO_PARENTS, starts, ENDS),
+        );
+        let request = otel_request(&path);
+        let stalls = spans_of(&request);
+        assert_eq!(stalls.len(), 1, "{start:?}");
+        assert_eq!(text_at(&stalls[0], "traceId"), TRACE_A, "{start:?}");
+        assert_eq!(text_at(&stalls[0], "startTimeUnixNano"), "0", "{start:?}");
+        assert_eq!(text_at(&stalls[0], "endTimeUnixNano"), "41", "{start:?}");
+    }
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn obs17_a_stall_whose_evidence_ends_before_it_starts_ends_at_its_start() {
+    let dir = temp_dir("otel-early-ends");
+    let path = write(
+        &dir,
+        "early.json",
+        &loop_export(
+            true,
+            NO_PARENTS,
+            STARTS,
+            [Some("11"), Some("5"), Some("6"), Some("7")],
+        ),
+    );
+    let request = otel_request(&path);
+    let stall = &spans_of(&request)[0];
+    assert_eq!(text_at(stall, "startTimeUnixNano"), "20");
+    assert_eq!(text_at(stall, "endTimeUnixNano"), "20");
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+/// The tools an import of a file declares, where an LLM span holds
+/// the named keys and one tool span follows it.
+fn declared(dir: &Path, keys: &[(&str, &str)]) -> Vec<String> {
+    let mut llm = vec![string_pair("openinference.span.kind", "LLM")];
+    llm.extend(keys.iter().map(|(key, name)| string_pair(key, name)));
+    let request = export(&[
+        span(TRACE_A, "00f067aa0ba902b1", 1, &llm.join(","), "{}"),
+        span(
+            TRACE_A,
+            "00f067aa0ba902b2",
+            2,
+            &genai_tool("t", "{}", "r"),
+            "{}",
+        ),
+    ]);
+    let path = write(dir, "tools.json", &request);
+    let document = parsed(&ran(&["import", "--trace", &path, "--format", "otel"]));
+    list_at(&document, "tools_available")
+        .iter()
+        .filter_map(Value::as_str)
+        .map(str::to_string)
+        .collect()
+}
+
+#[test]
+fn obs17_llm_tools_stand_in_the_order_of_their_index() {
+    let dir = temp_dir("otel-llm-tools-order");
+    assert_eq!(
+        declared(
+            &dir,
+            &[
+                ("llm.tools.0.tool.name", "a"),
+                ("llm.tools.1.tool.name", "b"),
+                ("llm.tools.0.tool.name", "c"),
+            ],
+        ),
+        ["c", "b"]
+    );
+    assert_eq!(
+        declared(
+            &dir,
+            &[
+                ("llm.tools.10.tool.name", "eleventh"),
+                ("llm.tools.9.tool.name", "tenth"),
+            ],
+        ),
+        ["tenth", "eleventh"]
+    );
+    assert_eq!(
+        declared(
+            &dir,
+            &[
+                ("llm.tools.7.tool.name", "seven"),
+                ("llm.tools.05.tool.name", "five"),
+            ],
+        ),
+        ["five", "seven"]
+    );
+    // Two tools at one number keep the order of the span.
+    assert_eq!(
+        declared(
+            &dir,
+            &[
+                ("llm.tools.0.tool.name", "n0"),
+                ("llm.tools.0.tool.json_schema", r#"{"name":"s0"}"#),
+                ("llm.tools.1.tool.json_schema", r#"{"name":"s1"}"#),
+                ("llm.tools.1.tool.name", "n1"),
+            ],
+        ),
+        ["n0", "s0", "s1", "n1"]
+    );
+    // Control. Keys in index order keep it.
+    assert_eq!(
+        declared(
+            &dir,
+            &[
+                ("llm.tools.0.tool.name", "first"),
+                ("llm.tools.1.tool.name", "second"),
+            ],
+        ),
+        ["first", "second"]
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}

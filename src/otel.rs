@@ -89,9 +89,8 @@ struct Span {
     end: String,
     attributes: Vec<(String, Value)>,
     failed: bool,
-    /// Whether the span carries a time that is neither a JSON
-    /// integer nor a decimal string, which refuses the file.
-    bad_time: bool,
+    /// The fault of a time the span carries that refuses the file.
+    time_fault: Option<TimeFault>,
 }
 
 impl Span {
@@ -173,13 +172,30 @@ fn id_of(value: Option<&Value>, length: usize) -> String {
 const TRACE_ID_LENGTH: usize = 32;
 const SPAN_ID_LENGTH: usize = 16;
 
+/// Why a span time refuses the file. The order is the order of
+/// precedence, so a file with both faults reports the first.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum TimeFault {
+    /// Neither a JSON integer nor a decimal string.
+    NotInteger,
+    /// An integer below zero or past the largest unsigned 64 bit
+    /// integer, which a fixed64 field cannot hold.
+    OutOfRange,
+}
+
 /// A time in nanoseconds, zero when the span leaves it out or
-/// writes null, and none when it is neither a JSON integer nor a
-/// decimal string.
-fn time_of(value: Option<&Value>) -> Option<String> {
-    match value {
-        None | Some(Value::Null) => Some("0".to_string()),
-        present => int_of(present),
+/// writes null, and a fault when it is neither a JSON integer nor a
+/// decimal string or falls outside the range of a fixed64.
+fn time_of(value: Option<&Value>) -> Result<String, TimeFault> {
+    let text = match value {
+        None | Some(Value::Null) => return Ok("0".to_string()),
+        present => int_of(present)
+            .and_then(|text| canonical_int(&text))
+            .ok_or(TimeFault::NotInteger)?,
+    };
+    match text.parse::<u64>() {
+        Ok(_) => Ok(text),
+        Err(_) => Err(TimeFault::OutOfRange),
     }
 }
 
@@ -251,9 +267,12 @@ fn read_span(span: &Value) -> Span {
             .and_then(Value::as_str)
             .unwrap_or_default()
             .to_string(),
-        bad_time: start.is_none() || end.is_none(),
-        start: start.unwrap_or_else(|| "0".to_string()),
-        end: end.unwrap_or_else(|| "0".to_string()),
+        time_fault: [&start, &end]
+            .into_iter()
+            .filter_map(|time| time.as_ref().err().copied())
+            .min(),
+        start: start.unwrap_or_else(|_| "0".to_string()),
+        end: end.unwrap_or_else(|_| "0".to_string()),
         attributes: items(span.get("attributes"))
             .iter()
             .filter_map(|attribute| {
@@ -380,12 +399,15 @@ fn definition_name(definition: &Value) -> Option<String> {
         .map(str::to_string)
 }
 
-/// The tool names a span declares, in the order it holds them.
+/// The tool names a span declares, the definitions in the order the
+/// span holds them and then the `llm.tools` entries in the order of
+/// their index.
 fn declared_tools(span: &Span) -> Vec<String> {
     let mut names: Vec<String> = list_or_text(span.attribute("gen_ai.tool.definitions"))
         .iter()
         .filter_map(definition_name)
         .collect();
+    let mut indexed: Vec<(&str, String)> = Vec::new();
     for (place, (key, value)) in span.attributes.iter().enumerate() {
         // A key the span repeats is read once, at its last value.
         if span
@@ -412,8 +434,15 @@ fn declared_tools(span: &Span) -> Vec<String> {
             }
             _ => None,
         };
-        names.extend(name);
+        if let Some(name) = name {
+            indexed.push((index.trim_start_matches('0'), name));
+        }
     }
+    // The tools stand in the order of their index read as a number,
+    // as the flattened list they come from orders them, and tools of
+    // one number in the order of the span.
+    indexed.sort_by(|(a, _), (b, _)| a.len().cmp(&b.len()).then_with(|| a.cmp(b)));
+    names.extend(indexed.into_iter().map(|(_, name)| name));
     names
 }
 
@@ -459,10 +488,18 @@ pub(crate) fn import_documents(
     fallback_id: &str,
 ) -> Result<OtelTrace, ImportError> {
     let mut spans = spans_of(documents);
-    if spans.iter().any(|span| span.bad_time) {
-        return Err(ImportError(
-            "log holds a span time that is not an integer in the otel format".to_string(),
-        ));
+    match spans.iter().filter_map(|span| span.time_fault).min() {
+        Some(TimeFault::NotInteger) => {
+            return Err(ImportError(
+                "log holds a span time that is not an integer in the otel format".to_string(),
+            ));
+        }
+        Some(TimeFault::OutOfRange) => {
+            return Err(ImportError(
+                "log holds a span time below zero or past the largest unsigned 64 bit integer in the otel format".to_string(),
+            ));
+        }
+        None => {}
     }
     // A stable sort, so spans that start together keep the order
     // the file holds them in.
