@@ -36,7 +36,7 @@ fn the_changelog_opens_with_the_released_version() {
     // REL-14. A changelog with no version heading fails with a message.
     let released = headings
         .get(1)
-        .unwrap_or_else(|| panic!("a version heading follows ## Unreleased"));
+        .unwrap_or_else(|| panic!("no heading ## {version} - YYYY-MM-DD follows ## Unreleased"));
     let prefix = format!("## {version} - ");
     let date = released
         .strip_prefix(prefix.as_str())
@@ -146,11 +146,7 @@ fn no_page_speaks_of_a_release_to_come() {
         .iter()
         .position(|line| *line == "## Install")
         .expect("the README has an install section");
-    let next_at = lines
-        .iter()
-        .skip(install_at + 1)
-        .position(|line| line.starts_with("## "))
-        .map_or(lines.len(), |offset| install_at + 1 + offset);
+    let next_at = next_heading(&lines, install_at + 1);
     let at = lines
         .iter()
         .position(|line| *line == README_RELEASES)
@@ -163,6 +159,54 @@ fn no_page_speaks_of_a_release_to_come() {
         next_at
     );
 }
+
+/// The index of the first heading at or after `from`, any line that
+/// opens with `#` outside a code block, or the count of lines when
+/// none follows. REL-17.
+fn next_heading(lines: &[&str], from: usize) -> usize {
+    let mut in_fence = false;
+    lines
+        .iter()
+        .enumerate()
+        .skip(from)
+        .find(|(_, line)| {
+            if line.starts_with("```") {
+                in_fence = !in_fence;
+                return false;
+            }
+            !in_fence && line.starts_with('#')
+        })
+        .map_or(lines.len(), |(index, _)| index)
+}
+
+#[test]
+fn the_heading_reader_skips_code_blocks_and_stops_at_any_level() {
+    // REL-17. Controls for the reader the README pin uses.
+    let lines = [
+        "## A",
+        "```sh",
+        "# a comment",
+        "```",
+        "text",
+        "### B",
+        "## C",
+    ];
+    assert_eq!(next_heading(&lines, 1), 5);
+    assert_eq!(next_heading(&lines, 6), 6);
+    assert_eq!(next_heading(&["## A", "text"], 1), 2);
+}
+
+#[test]
+fn contributing_gives_the_order_of_a_release() {
+    // REL-15 and REL-17.
+    let contributing = read("CONTRIBUTING.md");
+    assert!(
+        contributing.contains(&format!("\n## Releases\n\n{RELEASES}\n")),
+        "CONTRIBUTING.md lacks its Releases section whole"
+    );
+}
+
+const RELEASES: &str = "A release is cut from main. The version in Cargo.toml names it, and so does the heading `## VERSION - YYYY-MM-DD` in CHANGELOG.md, dated the UTC day on which the tag is pushed, below an empty Unreleased section. A manual dispatch of the release workflow on the merge commit runs the dry run, and an annotated tag `vVERSION` on that commit, pushed on the day the heading names, publishes the release with its archives, `SHA256SUMS` and attestations. The workflow refuses a tag pushed on any other UTC day, so a late push publishes nothing. The tag is then deleted from the remote and the local repository, and pushed again on the merge commit of a pull request that redates the heading. A rerun of a tag run takes only its failed jobs, since a whole rerun on a later UTC day fails the check in the same way.";
 
 const README_RELEASES: &str = "Prebuilt binaries for Linux, macOS and Windows are attached to each [release](https://github.com/david-engelmann/westering/releases), and the [install page](https://github.com/david-engelmann/westering/blob/main/docs/install.md) gives the script that fetches one and checks its sum.";
 
@@ -185,30 +229,44 @@ fn tag_check_script() -> String {
         .iter()
         .position(|line| *line == "        run: |")
         .expect("the tag check step runs a block");
+    // REL-17. The event, the tag and the input reach the script from the
+    // expressions they name, and nothing lets the step pass on a failure.
+    assert_eq!(
+        step.get(..=run),
+        Some(
+            &[
+                "        id: tag",
+                "        shell: bash",
+                "        env:",
+                "          EVENT_NAME: ${{ github.event_name }}",
+                "          REF_NAME: ${{ github.ref_name }}",
+                "          INPUT_TAG: ${{ inputs.tag }}",
+                "        run: |",
+            ][..]
+        ),
+        "the lines of the tag check step down to its run block"
+    );
+    for line in step.iter().skip(run + 1) {
+        assert!(
+            line.is_empty() || line.starts_with("          "),
+            "a line after the run block is not part of it, {line:?}"
+        );
+    }
     step.iter()
         .skip(run + 1)
         .map(|line| format!("{}\n", line.strip_prefix("          ").unwrap_or(line)))
         .collect()
 }
 
-/// The UTC date as `date -u +%F` prints it, read twice so a run that
-/// straddles midnight reads again.
+/// The day the stand in for date prints for `date -u +%F`. REL-17.
 #[cfg(unix)]
-fn utc_today() -> String {
-    let read_date = || {
-        let output = std::process::Command::new("date")
-            .args(["-u", "+%F"])
-            .output()
-            .expect("date runs");
-        String::from_utf8(output.stdout).unwrap().trim().to_string()
-    };
-    loop {
-        let before = read_date();
-        if read_date() == before {
-            return before;
-        }
-    }
-}
+const TODAY: &str = "2031-06-15";
+
+/// A stand in for date that prints [`TODAY`] for `date -u +%F` alone
+/// and fails for any other arguments, so the test reads no clock and a
+/// script that asks for another zone or form fails.
+#[cfg(unix)]
+const DATE_STAND_IN: &str = "#!/bin/sh\nif [ \"$#\" -eq 2 ] && [ \"$1\" = \"-u\" ] && [ \"$2\" = \"+%F\" ]; then\n  echo 2031-06-15\n  exit 0\nfi\necho \"date stand in got $*\" >&2\nexit 2\n";
 
 /// Runs the tag check of release.yml in a directory holding a
 /// Cargo.toml of version 0.1.0 and the given changelog, for an event
@@ -223,6 +281,18 @@ fn run_tag_check(event: &str, changelog: &str) -> (i32, String, String) {
     )
     .unwrap();
     std::fs::write(dir.join("CHANGELOG.md"), changelog).unwrap();
+    let bin = dir.join("bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    std::fs::write(bin.join("date"), DATE_STAND_IN).unwrap();
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(bin.join("date"), std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let path = format!(
+        "{}:{}",
+        bin.display(),
+        std::env::var("PATH").unwrap_or_default()
+    );
     let output_file = dir.join("output");
     std::fs::write(&output_file, "").unwrap();
     let (ref_name, input_tag) = match event {
@@ -236,6 +306,7 @@ fn run_tag_check(event: &str, changelog: &str) -> (i32, String, String) {
         .env("REF_NAME", ref_name)
         .env("INPUT_TAG", input_tag)
         .env("GITHUB_OUTPUT", &output_file)
+        .env("PATH", path)
         .output()
         .expect("bash runs");
     let written = std::fs::read_to_string(&output_file).unwrap();
@@ -250,8 +321,8 @@ fn run_tag_check(event: &str, changelog: &str) -> (i32, String, String) {
 #[cfg(unix)]
 #[test]
 fn the_release_check_refuses_a_push_on_a_day_the_changelog_does_not_name() {
-    // REL-15.
-    let today = utc_today();
+    // REL-15 and REL-17. The stand in for date prints TODAY.
+    let today = TODAY;
     let dated =
         |date: &str| format!("# Changelog\n\n## Unreleased\n\n## 0.1.0 - {date}\n\n- An entry.\n");
     let passes = |event: &str, changelog: &str| {
@@ -267,7 +338,7 @@ fn the_release_check_refuses_a_push_on_a_day_the_changelog_does_not_name() {
     };
     let no_heading = "error: CHANGELOG.md has no heading ## 0.1.0 - YYYY-MM-DD";
 
-    passes("push", &dated(&today));
+    passes("push", &dated(today));
     passes("workflow_dispatch", &dated("2000-01-01"));
     refuses(
         "push",
@@ -292,6 +363,24 @@ fn the_release_check_refuses_a_push_on_a_day_the_changelog_does_not_name() {
         "workflow_dispatch",
         "# Changelog\n\n## Unreleased\n",
         no_heading,
+    );
+    refuses(
+        "push",
+        &dated("2031-06-16"),
+        "error: CHANGELOG.md dates 0.1.0 2031-06-16, not 2031-06-15, the UTC date of this push",
+    );
+    refuses("workflow_dispatch", &dated("2031-06-5"), no_heading);
+    refuses("workflow_dispatch", &dated("2031-06-15 later"), no_heading);
+    refuses(
+        "push",
+        &format!("## Unreleased\n\n- see ## 0.1.0 - {today}\n"),
+        no_heading,
+    );
+    // A mention of the heading inside a line is no heading, and the
+    // heading that opens a later line is the one read.
+    passes(
+        "push",
+        &format!("## Unreleased\n\n- see ## 0.1.0 - 2000-01-01\n\n## 0.1.0 - {today}\n"),
     );
     // The first heading of the version is the one read.
     refuses(
