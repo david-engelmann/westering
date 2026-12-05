@@ -116,7 +116,7 @@ mkdir -p ~/.claude/skills/westering
 curl -fsSL -o ~/.claude/skills/westering/SKILL.md https://raw.githubusercontent.com/david-engelmann/westering/main/skills/westering/SKILL.md
 ```
 
-From a clone, `cargo install --path . --locked` installs the binary, as SKILL.md also says, and `cp -R skills/westering ~/.claude/skills/` copies the skill.
+From a clone, `cargo install --path . --locked` installs the binary, as SKILL.md also says, and `mkdir -p ~/.claude/skills && cp -R skills/westering ~/.claude/skills/` copies the skill.
 
 In Claude Code the repository also installs as a plugin that brings the skill and the [MCP server](https://github.com/david-engelmann/westering/blob/main/docs/mcp.md) together. The plugin carries the skill and the MCP server but not the binary, so install the binary first.
 
@@ -152,7 +152,7 @@ The binary lands at target/debug/westering, and the test suite runs with `cargo 
 
 ## Usage
 
-The examples below run from the root of a clone, where the example files live, with `westering` installed or built as above.
+The examples below run from the root of a clone, where the example files live, with `westering` installed as above. A clone built with `cargo build` and not installed runs the same commands as `./target/debug/westering`.
 
 ### detect
 
