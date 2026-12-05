@@ -25,6 +25,7 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 - The roadmap describes the released 0.1.0 and the open directions the repository names, and no longer speaks of build stages.
 - The description that crates.io, the crate docs, `westering --help`, the plugin manifest, the marketplace entry and the social cards show says in plain words what westering does and that the scenarios test which rescue clears a stall, since in one of them none does, and the README no longer restates it. The keywords are agents, llm, mcp, claude-code and stall-detection.
 - The Agent Skill's description is two sentences again, what the skill does and then when to use it. The bug report template, the contributing guide, the roadmap, the bring your own trace page and the docs of the import module call a file an agent wrote a log.
+- The handbook introduction shows how westering works and names the three inputs detect reads, the docs workflow checks every page the handbook builds, the ladder page links the committed session record, the bring your own trace page, the FAQ and the Agent Skill name the OpenTelemetry reader, and the README splits its long blocks and groups its documentation list.
 
 ### Removed
 
