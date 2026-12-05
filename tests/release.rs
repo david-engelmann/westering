@@ -2,7 +2,9 @@
 //! with the released version under an empty Unreleased section, the
 //! pages that spoke of a release to come speak of the published one,
 //! and the release workflow refuses a tag pushed on a day other than
-//! the one the changelog heading names.
+//! the one the changelog heading names. The published crate slice adds
+//! CRATE-2 to CRATE-7, the pages that install the crate from crates.io
+//! and the refusal of a tag that leaves an entry under Unreleased.
 
 mod common;
 
@@ -47,18 +49,10 @@ fn the_changelog_opens_with_the_released_version() {
             _ => c.is_ascii_digit(),
         });
     assert!(shape, "the heading dates the release as YYYY-MM-DD, {date}");
-    let unreleased = changelog
-        .split_once("## Unreleased\n")
-        .map(|(_, rest)| rest)
-        .unwrap()
-        .split("\n## ")
-        .next()
-        .unwrap();
-    assert_eq!(
-        unreleased.trim(),
-        "",
-        "the Unreleased section holds no entry"
-    );
+    // CRATE-7 retires the pin that the Unreleased section holds no
+    // entry, which failed every slice that adds one between releases.
+    // The check job of release.yml refuses a tag pushed while Unreleased
+    // holds an entry instead, and its test pins that refusal.
     assert!(changelog.contains("and the crate follows semantic versioning.\n"));
     assert!(changelog.contains(
         "- Library API settled before the first release, so no released version breaks."
@@ -377,10 +371,12 @@ fn the_release_check_refuses_a_push_on_a_day_the_changelog_does_not_name() {
         no_heading,
     );
     // A mention of the heading inside a line is no heading, and the
-    // heading that opens a later line is the one read.
+    // heading that opens a later line is the one read. CRATE-7 moves the
+    // mention above the Unreleased heading, since under it the line is
+    // an entry that a push now refuses.
     passes(
         "push",
-        &format!("## Unreleased\n\n- see ## 0.1.0 - 2000-01-01\n\n## 0.1.0 - {today}\n"),
+        &format!("- see ## 0.1.0 - 2000-01-01\n\n## Unreleased\n\n## 0.1.0 - {today}\n"),
     );
     // The first heading of the version is the one read.
     refuses(
@@ -389,5 +385,197 @@ fn the_release_check_refuses_a_push_on_a_day_the_changelog_does_not_name() {
         &format!(
             "error: CHANGELOG.md dates 0.1.0 2000-01-01, not {today}, the UTC date of this push"
         ),
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn the_release_check_refuses_a_push_that_leaves_an_entry_under_unreleased() {
+    // CRATE-7. The stand in for date prints TODAY, so each push below
+    // passes the date check and meets the check of Unreleased.
+    let today = TODAY;
+    let with_unreleased = |unreleased: &str| {
+        format!("# Changelog\n\n## Unreleased\n{unreleased}\n## 0.1.0 - {today}\n\n- An entry.\n")
+    };
+    let entry = "error: CHANGELOG.md holds an entry under ## Unreleased, which this release would leave out";
+    let passes = |event: &str, changelog: &str| {
+        let (code, written, stderr) = run_tag_check(event, changelog);
+        assert_eq!(code, 0, "{event} refused {changelog:?}, {stderr}");
+        assert_eq!(written, "tag=v0.1.0\nprerelease=false\n");
+    };
+    let refuses = |event: &str, changelog: &str| {
+        let (code, written, stderr) = run_tag_check(event, changelog);
+        assert_eq!(code, 1, "{event} passed {changelog:?}");
+        assert_eq!(written, "", "a refused run writes no output");
+        assert_eq!(stderr, format!("{entry}\n"));
+    };
+
+    refuses("push", &with_unreleased("\n- A change to come.\n"));
+    refuses("push", &with_unreleased("\n### Added\n"));
+    refuses(
+        "push",
+        &with_unreleased("\n### Added\n\n- A change to come.\n"),
+    );
+    passes("push", &with_unreleased("\n\n\n"));
+    passes("push", &with_unreleased("\n   \n\t\n"));
+    passes(
+        "workflow_dispatch",
+        &with_unreleased("\n- A change to come.\n"),
+    );
+    // The section ends at the next heading that opens with `## `, though
+    // it names no version.
+    passes(
+        "push",
+        &format!("## Unreleased\n\n## Notes\n\n- A note.\n\n## 0.1.0 - {today}\n"),
+    );
+    // Only the line `## Unreleased` opens the section, so an entry under
+    // a heading that merely opens with it is no entry of the section.
+    passes(
+        "push",
+        &format!("## Unreleased notes\n\n- A note.\n\n## Unreleased\n\n## 0.1.0 - {today}\n"),
+    );
+    // An entry under the version heading belongs to the release, and
+    // text above the Unreleased heading is no entry of it.
+    passes(
+        "push",
+        &format!(
+            "# Changelog\n\nThe crate follows semantic versioning.\n\n## Unreleased\n\n## 0.1.0 - {today}\n\n- An entry.\n\n## 0.0.9 - 2000-01-01\n\n- An older entry.\n"
+        ),
+    );
+}
+
+const BADGES: &str = "[![CI](https://github.com/david-engelmann/westering/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/westering/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/david-engelmann/westering/blob/main/LICENSE) [![crates.io](https://img.shields.io/crates/v/westering.svg)](https://crates.io/crates/westering) [![docs.rs](https://img.shields.io/docsrs/westering)](https://docs.rs/westering)";
+
+#[test]
+fn the_readme_badges_name_the_crate_and_its_documentation() {
+    // CRATE-2.
+    let readme = read("README.md");
+    let badges: Vec<&str> = readme
+        .lines()
+        .filter(|line| line.starts_with("[!["))
+        .collect();
+    assert_eq!(badges, [BADGES], "the README badge line");
+}
+
+const README_CRATE: &str = "Westering is published on [crates.io](https://crates.io/crates/westering), and cargo builds and installs it with Rust 1.88 or newer.";
+
+const README_BINSTALL: &str = "`cargo binstall westering` installs the release archive for the machine instead of building from source.";
+
+#[test]
+fn the_readme_installs_the_published_crate_first() {
+    // CRATE-3.
+    let readme = read("README.md");
+    let lines: Vec<&str> = readme.lines().collect();
+    let install_at = lines
+        .iter()
+        .position(|line| *line == "## Install")
+        .expect("the README has an install section");
+    let releases_at = lines
+        .iter()
+        .position(|line| *line == README_RELEASES)
+        .expect("the README carries its releases line whole");
+    assert_eq!(
+        lines.get(install_at + 1..install_at + 8),
+        Some(
+            &[
+                "",
+                README_CRATE,
+                "",
+                "```sh",
+                "cargo install westering --locked",
+                "```",
+                "",
+            ][..]
+        ),
+        "the install section opens with the crate"
+    );
+    let binstall_at = lines
+        .iter()
+        .position(|line| *line == README_BINSTALL)
+        .expect("the README carries its binstall line whole");
+    assert!(
+        install_at + 8 == binstall_at && binstall_at < releases_at,
+        "the binstall line stands at line {}, the releases line at line {}",
+        binstall_at + 1,
+        releases_at + 1
+    );
+}
+
+const INSTALL_CRATE_SECTION: &str = "## From crates.io\n\n```sh\ncargo install westering --locked\n```\n\nThis builds the latest published version and puts `westering` in the cargo bin directory, usually `~/.cargo/bin`. With [cargo-binstall](https://github.com/cargo-bins/cargo-binstall) on the machine, `cargo binstall westering` installs instead the archive each release carries for the machine, which the section on prebuilt binaries below describes.\n\n## ";
+
+#[test]
+fn the_install_page_opens_with_the_published_crate() {
+    // CRATE-4.
+    let install = read("docs/install.md");
+    assert_eq!(
+        install.lines().find(|line| line.starts_with("## ")),
+        Some("## From crates.io"),
+        "the first section of the install page"
+    );
+    assert!(
+        install.contains(INSTALL_CRATE_SECTION),
+        "the install page lacks its crates.io section whole"
+    );
+    assert!(install.contains("\n## From the main branch\n\n```sh\ncargo install --git https://github.com/david-engelmann/westering --locked\n```\n"));
+    assert!(read("docs/README.md").contains(
+        "| [Install](install.md) | Installing from crates.io, building from source, and the prebuilt archives each release carries |"
+    ));
+    assert!(read("README.md").contains(
+        "\n- [Install](https://github.com/david-engelmann/westering/blob/main/docs/install.md), from crates.io, from a clone, or from a release archive\n"
+    ));
+    // The phrasings the install page used before the crate was
+    // published, matched with case ignored.
+    const BEFORE: [&str; 2] = [
+        "Once the crate is also published",
+        "will read the same archives",
+    ];
+    for page in [
+        "README.md",
+        "CHANGELOG.md",
+        "CONTRIBUTING.md",
+        "SECURITY.md",
+        "docs/install.md",
+        "docs/README.md",
+    ] {
+        let text = read(page).to_lowercase();
+        for phrase in BEFORE {
+            assert!(
+                !text.contains(&phrase.to_lowercase()),
+                "{page} says {phrase}"
+            );
+        }
+    }
+}
+
+const SECURITY_SCOPE: &str = "westering runs offline as a local command line tool, as an MCP server over standard input and output, and as a Rust library. It opens no network sockets, reads only the files and directories handed to it, on its command line or in a tool call of `westering mcp`, and writes nothing but its JSON document, its help text or its MCP response lines to standard output and its refusal text to standard error. The MCP server reads any file or directory a tool call names that the user who starts it can read, by an absolute path or by a path from the directory the client starts it in. A client that relays the tool calls of a model therefore lets the model choose those files, and a file that reads as a trace or a log can have its tool names and calls returned in the result.";
+
+#[test]
+fn the_security_policy_covers_the_mcp_server() {
+    // CRATE-5.
+    let security = read("SECURITY.md");
+    assert!(
+        security.contains(&format!(
+            "## Scope and trust model\n\n{SECURITY_SCOPE} Trace and fixture files are untrusted input."
+        )),
+        "SECURITY.md lacks the scope that names the MCP server"
+    );
+    assert!(
+        !security
+            .to_lowercase()
+            .contains("handed to it on the command line"),
+        "SECURITY.md says it reads only what the command line hands it"
+    );
+}
+
+const RELEASES_CRATE: &str = "Once the tag run has published the release, `cargo publish --locked` run from a clean checkout of the tag publishes the crate to crates.io, so the crate holds the files of the tagged commit and `cargo binstall westering` finds the archives the release carries.";
+
+#[test]
+fn contributing_publishes_the_crate_from_the_tag() {
+    // CRATE-6.
+    assert!(
+        read("CONTRIBUTING.md").contains(&format!(
+            "\n## Releases\n\n{RELEASES}\n\n{RELEASES_CRATE}\n"
+        )),
+        "CONTRIBUTING.md lacks the crate paragraph after the order of a release"
     );
 }
