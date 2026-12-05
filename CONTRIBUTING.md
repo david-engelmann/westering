@@ -23,7 +23,7 @@ The full test suite runs a large committed command line corpus and takes a few m
 - Contract first. Behavioural obligations are written into `CONTRACT.md` before the code that meets them. Where code and contract disagree, the contract is the spec.
 - Deterministic and offline. The crate uses no network, clock, environment, randomness, or process spawning, and a test in `tests/hygiene.rs` fails if it starts to.
 - No panics. A refusal is an error, never a panic. The library and the binary set `clippy::unwrap_used`, `clippy::expect_used`, `clippy::panic`, `clippy::indexing_slicing`, and `clippy::unreachable` at their crate roots for every build but the test harness, so the clippy line of the local gate fails on a new panic site. A site that cannot panic keeps a narrow `#[allow]` with a comment naming the invariant, and `tests/panic_surface.rs` runs a seeded fuzz pass over the reader, the trace loader, and the binary.
-- Synthetic fixtures only. Never commit real traces, transcripts, session logs, names, or paths from a working machine. Every fixture is written for this repository.
+- Synthetic fixtures only. Never commit real traces, agent logs, transcripts, names, or paths from a working machine. Every fixture is written for this repository.
 - Real output only. Every output block in the README and docs is captured from a run of the binary, never composed by hand.
 - Typography. Public prose carries no em dashes and no en dashes, and a test in `tests/setup.rs` scans every text file for them.
 - Sign off. Sign every commit with `git commit -s` so it carries a `Signed-off-by` trailer.

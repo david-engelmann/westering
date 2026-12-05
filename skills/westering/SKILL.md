@@ -1,6 +1,6 @@
 ---
 name: westering
-description: Check your own log, or a recorded trace of your tool calls, for looping or tool fixation stalls with the westering command line tool, and run its six scripted rescue scenarios to see which ladder rung clears a stall, and use it when you suspect you are repeating the same calls without progress or when asked to analyse an agent trace for stalls.
+description: Check your own log, or a recorded trace of your tool calls, for looping or tool fixation stalls with the westering command line tool, and run its six scripted rescue scenarios to see which ladder rung clears a stall. Use when you suspect you are repeating the same calls without progress, or when asked to analyse an agent trace for stalls.
 ---
 
 # westering
@@ -101,7 +101,7 @@ westering detect --trace my_trace.json
 
 ## Run the scripted scenarios
 
-`intervene` runs a scripted scenario, not you. It shows how the ladder answers each kind of stall. The six scenario names are `fixation-clears-on-nudge`, `loop-clears-on-nudge`, `loop-needs-sharper`, `loop-needs-subtask`, `loop-needs-fork`, and `loop-never-clears`. Any other name is refused.
+`intervene` runs a scripted scenario with its own test agent, not you. It shows how the ladder answers each kind of stall. The six scenario names are `fixation-clears-on-nudge`, `loop-clears-on-nudge`, `loop-needs-sharper`, `loop-needs-subtask`, `loop-needs-fork`, and `loop-never-clears`. Any other name is refused.
 
 ```sh
 westering intervene --scenario loop-needs-subtask

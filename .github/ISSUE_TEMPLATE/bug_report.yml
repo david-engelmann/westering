@@ -4,7 +4,7 @@ labels: ["bug"]
 body:
   - type: markdown
     attributes:
-      value: Thanks for the report. Please use synthetic input only and never paste a real trace or session log.
+      value: Thanks for the report. Please use synthetic input only and never paste a real trace or agent log.
   - type: input
     id: version
     attributes:

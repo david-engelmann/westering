@@ -18,8 +18,8 @@
 //! - [`Format::Anthropic`] reads Anthropic Messages content blocks,
 //!   where an assistant message carries `tool_use` blocks and a
 //!   user message carries `tool_result` blocks. Lines that wrap a
-//!   message under a `message` field, the shape of session
-//!   transcripts and of streamed JSON output, are unwrapped first.
+//!   message under a `message` field, the shape of Claude Code
+//!   logs and of streamed JSON output, are unwrapped first.
 //!
 //! A log is one JSON document, an array of records or an object
 //! that holds them, or JSON Lines with one record on each line.
