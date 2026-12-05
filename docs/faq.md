@@ -12,7 +12,7 @@ Not yet. `intervene` takes only the six committed scenario names. The [ladder pa
 
 ## Where does the progress flag come from?
 
-In a native trace you set it. Each event carries a `progress` boolean, and the detectors only look inside runs of calls that made no progress. A tool call log records no progress, so when detect reads one it derives the flag from the recorded results under the rule `--progress` names, as the [importing agent logs](import.md) page describes.
+In a native trace you set it. Each event carries a `progress` boolean, and the detectors only look inside runs of calls that made no progress. A tool call log records no progress, so when detect reads one it derives the flag from the recorded results under the rule `--progress` names, as the [importing agent logs](import.md) page describes. An OpenTelemetry trace export reads the same way, each tool span's flag derived from its result under that rule, and a span with status code 2 makes no progress, as the [observability](observability.md) page describes.
 
 ## Why does the ladder stop at fork?
 

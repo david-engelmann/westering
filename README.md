@@ -89,23 +89,37 @@ Detect reads the traces an OpenTelemetry stack records too, under the GenAI or t
 
 ## Documentation
 
+**Start here**
+
 - [Documentation index](https://github.com/david-engelmann/westering/blob/main/docs/README.md)
 - [Install](https://github.com/david-engelmann/westering/blob/main/docs/install.md), from crates.io, from a clone, or from a release archive
+- [Terminal demo](https://github.com/david-engelmann/westering/blob/main/docs/demo.md), a captured session from a fresh build
+- [FAQ](https://github.com/david-engelmann/westering/blob/main/docs/faq.md)
+
+**Run it**
+
 - [Command line reference](https://github.com/david-engelmann/westering/blob/main/docs/cli.md), the four subcommands, the version flag and the exit codes
-- [MCP server](https://github.com/david-engelmann/westering/blob/main/docs/mcp.md), detect and intervene as tools for an MCP client
 - [Importing agent logs](https://github.com/david-engelmann/westering/blob/main/docs/import.md), detect and import on OpenAI and Anthropic tool call logs
 - [Observability](https://github.com/david-engelmann/westering/blob/main/docs/observability.md), reading OpenTelemetry traces and writing stalls, traces and sessions back as OTLP spans
 - [Bring your own trace](https://github.com/david-engelmann/westering/blob/main/docs/bring-your-own-trace.md), writing a trace by hand and running detect on it
 - [Trace format](https://github.com/david-engelmann/westering/blob/main/docs/trace-format.md), the JSON shape detect reads and its refusals
+- [Examples](https://github.com/david-engelmann/westering/blob/main/examples/README.md), the committed traces and logs, the six session records, and the script that checks them
+
+**How it decides**
+
 - [Detectors](https://github.com/david-engelmann/westering/blob/main/docs/detectors.md), the looping and tool fixation rules
 - [Ladder and scenarios](https://github.com/david-engelmann/westering/blob/main/docs/ladder.md), the four rungs and the six scripted scenarios
 - [Judgment fixtures](https://github.com/david-engelmann/westering/blob/main/docs/judgment-fixtures.md), how recorded answers enter a scenario
 - [Performance](https://github.com/david-engelmann/westering/blob/main/docs/performance.md), how detect scales to a million events and the measured numbers
-- [Terminal demo](https://github.com/david-engelmann/westering/blob/main/docs/demo.md), a captured session from a fresh build
-- [Examples](https://github.com/david-engelmann/westering/blob/main/examples/README.md), the committed traces and logs, the six session records, and the script that checks them
-- [FAQ](https://github.com/david-engelmann/westering/blob/main/docs/faq.md)
+
+**With an AI agent**
+
+- [MCP server](https://github.com/david-engelmann/westering/blob/main/docs/mcp.md), detect and intervene as tools for an MCP client
 - [Agent Skill](https://github.com/david-engelmann/westering/blob/main/skills/westering/SKILL.md), for running westering from an AI agent
 - [An agent uses the skill](https://github.com/david-engelmann/westering/blob/main/docs/agent-session.md), three Claude Code sessions that use the skill and the MCP server, step by step
+
+**The project**
+
 - [Reading the contract](https://github.com/david-engelmann/westering/blob/main/docs/contract.md), how CONTRACT.md, the spec, is ordered
 - [Contributing](https://github.com/david-engelmann/westering/blob/main/CONTRIBUTING.md) and [security policy](https://github.com/david-engelmann/westering/blob/main/SECURITY.md)
 
@@ -131,7 +145,11 @@ claude plugin install westering --marketplace david-engelmann/westering
 
 Inside a session the same step is `/plugin install westering --marketplace david-engelmann/westering`.
 
-What was tested. The steps above were run in an empty directory, with the binary installed from crates.io and the skill copied into a temporary home folder instead of a real one, and every command in SKILL.md was run with the installed binary and printed the output the skill shows. Before the release, with a build of westering from this repository first on the path, the skill was loaded and used inside Claude Code 2.1.326, in two print mode sessions in a synthetic project, and a third session reached the same tools through `westering mcp`. [An agent uses the skill](https://github.com/david-engelmann/westering/blob/main/docs/agent-session.md) shows the three sessions step by step, each westering command and tool call the agent made with what it returned. The plugin manifests pass `claude plugin validate --strict` on Claude Code 2.1.326, and a print session given the plugin with `--plugin-dir` reported its server connected with both tools and its skill loaded.
+What was tested. The skill was loaded and used inside Claude Code 2.1.326, and [An agent uses the skill](https://github.com/david-engelmann/westering/blob/main/docs/agent-session.md) shows each session step by step, every westering command and tool call the agent made with what it returned.
+
+- The steps above were run in an empty directory, with the binary installed from crates.io and the skill copied into a temporary home folder instead of a real one, and every command in SKILL.md printed the output the skill shows.
+- Before the release, with a build of westering from this repository first on the path, two print mode sessions in a synthetic project used the skill, and a third reached the same tools through `westering mcp`.
+- The plugin manifests pass `claude plugin validate --strict` on Claude Code 2.1.326, and a print session given the plugin with `--plugin-dir` reported its server connected with both tools and its skill loaded.
 
 ## Install
 
@@ -153,7 +171,7 @@ cd westering
 cargo build
 ```
 
-The binary lands at target/debug/westering, and the test suite runs with `cargo test`.
+The binary lands at `target/debug/westering`, and the test suite runs with `cargo test`.
 
 ## Usage
 
@@ -186,7 +204,9 @@ $ westering detect --trace examples/fixation_trace.json
 
 ### intervene
 
-`westering intervene --scenario <name>` runs one of the committed scenarios in a sandbox and prints the session record as JSON, the whole rescue with every rung tried and the outcome of the stall. The scenarios cover stalls that clear on each rung and a stall that never clears. With `--fixtures <dir>` the scenario also consults the recorded judgment fixtures in that directory at the two judgment points, severity and recovery. A trusted severity answer records its score on the intervention under the name severity, and a trusted recovery answer records its choice under the name recovery. An abstention, a malformed answer, or an answer whose confidence falls below the trust threshold records nothing at that point, and at that point the scenario runs exactly as it runs without the flag. The committed fixtures live in the fixtures directory at the repository root, and `westering intervene --scenario loop-clears-on-nudge --fixtures fixtures` runs the nudge scenario against them.
+`westering intervene --scenario <name>` runs one of the committed scenarios in a sandbox and prints the session record as JSON, the whole rescue with every rung tried and the outcome of the stall. The scenarios cover stalls that clear on each rung and a stall that never clears.
+
+With `--fixtures <dir>` the scenario also consults the recorded judgment fixtures in that directory at the two judgment points, severity and recovery. A trusted severity answer records its score on the intervention under the name severity, and a trusted recovery answer records its choice under the name recovery. An abstention, a malformed answer, or an answer whose confidence falls below the trust threshold records nothing at that point, and at that point the scenario runs exactly as it runs without the flag. The committed fixtures live in the fixtures directory at the repository root, and `westering intervene --scenario loop-clears-on-nudge --fixtures fixtures` runs the nudge scenario against them.
 
 The ladder steps of the nudge scenario read like this.
 

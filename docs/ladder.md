@@ -45,4 +45,4 @@ $ ./target/debug/westering intervene --scenario loop-never-clears | grep -E '"(a
 
 ## Session record
 
-The session record is one JSON document. It carries the `goal`, every event the agent emitted, the `detections` that fired, one entry in `interventions` per rung with its step, message, and the detection that fired it, and the `outcome`. The [README](https://github.com/david-engelmann/westering#intervene) shows the full record for `loop-clears-on-nudge`. The same scenario always prints the same bytes.
+The session record is one JSON document. It carries the `goal`, every event the agent emitted, the `detections` that fired, one entry in `interventions` per rung with its step, message, and the detection that fired it, and the `outcome`. The [README](https://github.com/david-engelmann/westering#intervene) shows the ladder steps of `loop-clears-on-nudge`, and the full record is committed as [examples/scenarios/loop-clears-on-nudge.json](https://github.com/david-engelmann/westering/blob/main/examples/scenarios/loop-clears-on-nudge.json). The same scenario always prints the same bytes.
