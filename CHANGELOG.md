@@ -4,6 +4,15 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 
 ## Unreleased
 
+### Added
+
+- westering 0.1.0 is published on crates.io. The README and the install page give `cargo install westering --locked` and `cargo binstall westering`, and the README carries crates.io and docs.rs badges.
+
+### Changed
+
+- The security policy covers the MCP server, which reads the files its tool calls name.
+- The release workflow refuses a tag pushed while the Unreleased section of the changelog holds an entry, and CONTRIBUTING.md adds publishing the crate from the tag to the order of a release.
+
 ## 0.1.0 - 2026-12-05
 
 ### Changed
