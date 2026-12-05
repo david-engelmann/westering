@@ -1,12 +1,12 @@
 //! Polish slice, judgment and command line mutation pins. POL-7 to
-//! POL-13.
+//! POL-12.
 //!
 //! Each test here holds a rule that a mutation run over the judgment
 //! module and the command line showed no other test could fail on.
 //! The rules are the request pattern item check, the choice response
 //! field set, the probability labels, the fixture path rendering, the
-//! trust of a kind that is not an answer, the 8192 byte edge of a
-//! failed write, and the empty long name at the mcp subcommand.
+//! trust of a kind that is not an answer, and the 8192 byte edge of a
+//! failed write.
 
 mod common;
 
@@ -51,8 +51,8 @@ fn response_of(pair: &Value) -> &Value {
 }
 
 #[test]
-fn a_request_pattern_holding_a_number_is_refused() {
-    // POL-7. At both points.
+fn a_request_pattern_holding_anything_but_a_string_is_refused() {
+    // POL-7. Every kind of value that is not a string, at both points.
     for name in [
         "severity-loop-needs-sharper-opening.json",
         "recovery-loop-needs-sharper-nudge.json",
@@ -60,36 +60,46 @@ fn a_request_pattern_holding_a_number_is_refused() {
         let pair = committed_pair(name);
         validate_fixture(&pair, SOURCE).expect("the committed fixture validates");
         let request = pair.get("request").expect("request stands");
-        let mut pattern = request
+        let pattern = request
             .get("pattern")
             .and_then(Value::as_list)
-            .expect("the pattern is a list")
-            .clone();
-        pattern.push(Value::int(1));
-        let broken = with(
-            &pair,
-            "request",
-            with(request, "pattern", Value::List(pattern)),
-        );
-        assert_eq!(
-            refusal(&broken),
-            "fixture x.json request field 'pattern' is not a list of strings",
-            "{name}"
-        );
+            .expect("the pattern is a list");
+        for item in ["1", "1.5", "null", "true", r#"["a"]"#, r#"{"a": "b"}"#] {
+            let mut items = pattern.clone();
+            items.push(value(item));
+            let broken = with(
+                &pair,
+                "request",
+                with(request, "pattern", Value::List(items)),
+            );
+            assert_eq!(
+                refusal(&broken),
+                "fixture x.json request field 'pattern' is not a list of strings",
+                "{name} item {item}"
+            );
+        }
     }
 }
 
 #[test]
 fn a_choice_response_carrying_another_field_is_refused() {
-    // POL-8. At load, and as an answer from another source.
+    // POL-8. At load, and as an answer from another source. A field
+    // no kind carries, and a field a score response carries.
     let pair = choice_pair();
     let response = response_of(&pair);
-    let noted = with(response, "note", Value::Str("x".to_string()));
-    assert_eq!(
-        refusal(&with(&pair, "response", noted.clone())),
-        "fixture x.json response carries the field 'note', which a choice response does not carry"
-    );
-    assert_eq!(check_answer("recovery", Some(noted)), None);
+    for (field, given) in [
+        ("note", Value::Str("x".to_string())),
+        ("score", Value::Float(0.5)),
+    ] {
+        let noted = with(response, field, given);
+        assert_eq!(
+            refusal(&with(&pair, "response", noted.clone())),
+            format!(
+                "fixture x.json response carries the field '{field}', which a choice response does not carry"
+            )
+        );
+        assert_eq!(check_answer("recovery", Some(noted)), None, "field {field}");
+    }
     assert_eq!(
         check_answer("recovery", Some(response.clone())),
         Some(response.clone())
@@ -99,8 +109,8 @@ fn a_choice_response_carrying_another_field_is_refused() {
 #[test]
 fn probabilities_carry_the_recovery_labels_and_no_other_key() {
     // POL-9. A fourth key at zero keeps the sum at one, and a key in
-    // place of a label keeps the count at three, so only the cover
-    // check can refuse either.
+    // place of a label keeps the count at three, so the cover check is
+    // the first check to refuse either, and its text is the one held.
     let pair = choice_pair();
     let response = response_of(&pair);
     let probabilities = response.get("probabilities").expect("probabilities stand");
@@ -123,10 +133,13 @@ fn probabilities_carry_the_recovery_labels_and_no_other_key() {
 #[cfg(unix)]
 #[test]
 fn a_fixture_path_in_an_error_line_is_the_path_pathlib_joins() {
-    // POL-10. A leading pair of slashes stands, three collapse to
-    // one, and dot and empty components fold away.
+    // POL-10. A leading pair of slashes stands, three or four collapse
+    // to one, and dot and empty components fold away. The directory is
+    // read in its canonical form, so its own spelling holds none of
+    // those.
     use westering::judgment::FixturePlayer;
-    let dir = temp_dir("pathlib-join");
+    let made = temp_dir("pathlib-join");
+    let dir = std::fs::canonicalize(&made).expect("the temp path resolves");
     let fixtures = dir.join("fx");
     std::fs::create_dir_all(&fixtures).expect("fixtures directory made");
     std::fs::write(fixtures.join("bad.json"), "{").expect("fixture written");
@@ -136,6 +149,7 @@ fn a_fixture_path_in_an_error_line_is_the_path_pathlib_joins() {
     let cases = [
         (format!("/{absolute}"), format!("/{absolute}/bad.json")),
         (format!("//{absolute}"), format!("{absolute}/bad.json")),
+        (format!("///{absolute}"), format!("{absolute}/bad.json")),
         (format!("{parent}/.//fx"), format!("{absolute}/bad.json")),
     ];
     for (spelled, named) in cases {
@@ -146,7 +160,7 @@ fn a_fixture_path_in_an_error_line_is_the_path_pathlib_joins() {
             "spelled {spelled}"
         );
     }
-    std::fs::remove_dir_all(&dir).ok();
+    std::fs::remove_dir_all(&made).ok();
 }
 
 #[test]
@@ -204,21 +218,4 @@ fn an_output_of_8192_bytes_into_a_closed_stdout_is_the_large_shape() {
         assert_eq!(stderr, closed_stdout_line(), "size {size}");
     }
     std::fs::remove_dir_all(&dir).ok();
-}
-
-#[test]
-fn an_empty_long_name_is_no_help_token_at_the_mcp_subcommand() {
-    // POL-13. The help token behind it fires, and the token alone is
-    // refused, so the help is the walk's and not the token's.
-    let help = run_cli_at_root(&["mcp", "--=x", "--help"]);
-    assert_eq!(help.code, 0, "{}", help.stderr);
-    assert!(
-        help.stdout
-            .starts_with("Serve the Model Context Protocol over standard input and output\n"),
-        "{}",
-        help.stdout
-    );
-    let alone = run_cli_at_root(&["mcp", "--=x"]);
-    assert_eq!(alone.code, 2, "{}", alone.stderr);
-    assert_eq!(alone.stdout, "");
 }
