@@ -1,11 +1,14 @@
 # Changelog
 
-All notable changes to westering are listed here. The format follows Keep a Changelog, and the crate follows semantic versioning once a release is published.
+All notable changes to westering are listed here. The format follows Keep a Changelog, and the crate follows semantic versioning.
 
 ## Unreleased
 
+## 0.1.0 - 2026-12-05
+
 ### Changed
 
+- The install page, the security policy and the README speak of the published release, and the install page gives the two steps that fetch install.sh and run it.
 - README rebuilt around one first screen, the mechanism, a run with real captured output, the scope table, the sibling tools, and the docs index. The status section no longer carries a round ledger.
 - AGENTS.md now carries plain contributor guidance.
 - CI runs once per pull request push instead of twice, and runs on main are never cancelled.
@@ -14,7 +17,7 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 - The trace format page documents negative steps and the depth refusal, SECURITY.md says which readers run on the sized stack, and the FAQ describes the capability test as the marker scan it is.
 - Source comments describe what the code does, without reference to an earlier implementation.
 - The command line corpus in tests/cli_corpus.json drops the final files map from every case whose final files equal the setup files overlaid by its seeds, which takes the file from 47.9 MB to 2.4 MB with no case changed, and its harness runs the cases on several threads and names every failing case with the fields that differed.
-- Library API settled before the first release. Version 0.1.0 is not yet published, so no released version breaks. The renames and removals below would be breaking changes after a release, and the additions would not.
+- Library API settled before the first release, so no released version breaks. The renames and removals below would be breaking changes after a release, and the additions would not.
   - `detect` takes the trace alone and returns the detections the detect command prints. The form with a from step is now `detect_from`.
   - The JSON layer is the `json` module, with `Value`, `ParseError`, `parse`, `to_compact_string`, and `to_pretty_string`. The `pyjson` module is hidden from the documentation and is internal to the test suite and the binary, with no stability promise.
   - `py_repr_str`, `py_str`, `py_path_display`, `parse_with_depth`, and `MAX_DEPTH` in pyjson, `severity_request` and `recovery_request` in judgment, `MAX_STEPS` in sandbox, and the six detector threshold constants in detect are no longer public.
