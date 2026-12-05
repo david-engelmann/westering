@@ -363,18 +363,20 @@ fn obs2_spans_out_of_start_order_import_in_start_order() {
         text_at(spans.last().expect("a span"), "name"),
         "invoke_agent probe_fixer"
     );
-    // Two calls that start together keep the order the file holds.
+    // Two calls that start together keep the order the file holds,
+    // and their span ids run against it, so a sort on the span id
+    // fails here (OBS-16).
     let tie = export(&[
         span(
             TRACE_A,
-            "00f067aa0ba902b1",
+            "00f067aa0ba902b2",
             5,
             &genai_tool("second", "{}", "r"),
             "{}",
         ),
         span(
             TRACE_A,
-            "00f067aa0ba902b2",
+            "00f067aa0ba902b1",
             5,
             &genai_tool("first", "{}", "r"),
             "{}",
@@ -1764,4 +1766,411 @@ fn obs13_no_token_of_the_corpus_begins_with_the_new_long() {
             );
         }
     }
+}
+
+/// A span text with each field given or left out, the attributes as
+/// JSON text.
+fn loose_span(
+    trace: Option<&str>,
+    id: Option<&str>,
+    parent: Option<&str>,
+    start: Option<&str>,
+    end: Option<&str>,
+    attributes: &str,
+) -> String {
+    let mut fields = Vec::new();
+    for (key, value) in [
+        ("traceId", trace),
+        ("spanId", id),
+        ("parentSpanId", parent),
+        ("startTimeUnixNano", start),
+        ("endTimeUnixNano", end),
+    ] {
+        if let Some(value) = value {
+            fields.push(format!(r#""{key}":{value}"#));
+        }
+    }
+    fields.push(r#""name":"execute_tool t""#.to_string());
+    fields.push(format!(r#""attributes":[{attributes}]"#));
+    format!("{{{}}}", fields.join(","))
+}
+
+fn quoted(text: &str) -> String {
+    format!("\"{text}\"")
+}
+
+/// The span id of the call at a place of the loop exports below.
+fn loop_id(place: usize) -> String {
+    format!("00f067aa0ba902b{place}")
+}
+
+/// Four calls of one tool with the same arguments and result, the
+/// first of which makes progress, so detect finds one looping stall
+/// over the calls at places 1 to 3. Each call takes its parent,
+/// start and end from the lists, and every call carries the trace
+/// id and span ids when `ids` is set.
+fn loop_export(
+    ids: bool,
+    parents: [Option<&str>; 4],
+    starts: [Option<&str>; 4],
+    ends: [Option<&str>; 4],
+) -> String {
+    let spans: Vec<String> = (0..4)
+        .map(|place| {
+            let trace = quoted(TRACE_A);
+            let id = quoted(&loop_id(place));
+            let parent = parents[place].map(quoted);
+            loose_span(
+                ids.then_some(trace.as_str()),
+                ids.then_some(id.as_str()),
+                parent.as_deref(),
+                starts[place],
+                ends[place],
+                &genai_tool("t", r#"{"a":1}"#, "same"),
+            )
+        })
+        .collect();
+    export(&spans)
+}
+
+/// The stall spans of the request detect prints for a file read
+/// under the otel format.
+fn otel_request(path: &str) -> Value {
+    parsed(&ran(&[
+        "detect", "--trace", path, "--format", "otel", "--output", "otlp",
+    ]))
+}
+
+const STARTS: [Option<&str>; 4] = [Some("10"), Some("20"), Some("30"), Some("40")];
+const ENDS: [Option<&str>; 4] = [Some("11"), Some("21"), Some("31"), Some("41")];
+const NO_PARENTS: [Option<&str>; 4] = [None; 4];
+
+#[test]
+fn obs14_an_id_that_is_not_hex_of_its_length_reads_as_none() {
+    let dir = temp_dir("otel-bad-ids");
+    let call = genai_tool("t", "{}", "r");
+    for (name, trace) in [
+        ("base64", "W46/95gDgQPSabYzgT/GDA=="),
+        ("short", "0af7651916cd43dd8448eb211c80319"),
+        ("letters", "0af7651916cd43dd8448eb211c80319g"),
+    ] {
+        let request = export(&[span(trace, "00f067aa0ba902b1", 1, &call, "{}")]);
+        let path = write(&dir, &format!("{name}.json"), &request);
+        let document = parsed(&ran(&["import", "--trace", &path, "--format", "otel"]));
+        assert_eq!(text_at(&document, "trace_id"), name, "{trace}");
+    }
+    // A parent id of zeros or of the wrong length is no parent, so
+    // the stall over the calls it starts stands as a root.
+    for (parent, expected) in [
+        ("0000000000000000", None),
+        ("00f067aa0ba902", None),
+        ("00F067AA0BA902AA", Some("00f067aa0ba902aa")),
+    ] {
+        let path = write(
+            &dir,
+            "parent.json",
+            &loop_export(true, [Some(parent); 4], STARTS, ENDS),
+        );
+        let request = otel_request(&path);
+        let stalls = spans_of(&request);
+        assert_eq!(stalls.len(), 1, "{parent}");
+        assert_eq!(
+            stalls[0].get("parentSpanId").and_then(Value::as_str),
+            expected,
+            "{parent}"
+        );
+    }
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn obs14_a_time_that_is_not_an_integer_refuses_the_file() {
+    let dir = temp_dir("otel-bad-times");
+    let mut starts = STARTS;
+    let mut ends = ENDS;
+    starts[2] = Some("2.0e9");
+    let float_start = write(
+        &dir,
+        "float_start.json",
+        &loop_export(true, NO_PARENTS, starts, ENDS),
+    );
+    ends[1] = Some(r#""1.5""#);
+    let text_end = write(
+        &dir,
+        "text_end.json",
+        &loop_export(true, NO_PARENTS, STARTS, ends),
+    );
+    for path in [&float_start, &text_end] {
+        let out = run(&["import", "--trace", path, "--format", "otel"]);
+        assert_eq!(out.code, 2, "{path}");
+        assert_eq!(out.stdout, "", "{path}");
+        assert_eq!(
+            out.stderr,
+            format!(
+                "error: log holds a span time that is not an integer in the otel format, {path}\n"
+            )
+        );
+    }
+    // A time left out or written as null reads as zero, and a JSON
+    // integer reads as itself.
+    let mut starts = STARTS;
+    starts[0] = Some("null");
+    starts[1] = None;
+    starts[2] = Some("2000000000");
+    let lenient = write(
+        &dir,
+        "lenient.json",
+        &loop_export(true, NO_PARENTS, starts, ENDS),
+    );
+    let tools = events(&parsed(&ran(&[
+        "import", "--trace", &lenient, "--format", "otel",
+    ])));
+    assert_eq!(tools.len(), 4);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+/// Whether a request holds the trace as OBS-8 writes it, with its
+/// one stall under the root and no empty id.
+fn holds_the_written_trace(request: &Value) -> bool {
+    let spans = spans_of(request);
+    let roots = named(spans, "invoke_agent");
+    let calls = named(spans, "execute_tool ");
+    let stalls = named(spans, "stall ");
+    let ids_well_formed = spans
+        .iter()
+        .all(|span| is_hex(text_at(span, "traceId"), 32) && is_hex(text_at(span, "spanId"), 16));
+    roots.len() == 1
+        && calls.len() == 4
+        && stalls.len() == 1
+        && ids_well_formed
+        && stalls[0].get("parentSpanId") == roots[0].get("spanId")
+}
+
+#[test]
+fn obs15_without_ids_or_times_the_stall_stands_under_a_root() {
+    let dir = temp_dir("otel-unjoined");
+    let no_ids = write(
+        &dir,
+        "no_ids.json",
+        &loop_export(false, NO_PARENTS, STARTS, ENDS),
+    );
+    let no_times = write(
+        &dir,
+        "no_times.json",
+        &loop_export(true, NO_PARENTS, [None; 4], ENDS),
+    );
+    let some_times = write(
+        &dir,
+        "some_times.json",
+        &loop_export(
+            true,
+            NO_PARENTS,
+            [Some("10"), None, Some("30"), Some("40")],
+            ENDS,
+        ),
+    );
+    for path in [&no_ids, &no_times] {
+        assert!(holds_the_written_trace(&otel_request(path)), "{path}");
+    }
+    // With every id and some start time the stall joins the input's
+    // trace and the request holds it alone.
+    let joined = write(
+        &dir,
+        "joined.json",
+        &loop_export(true, NO_PARENTS, STARTS, ENDS),
+    );
+    for path in [&joined, &some_times] {
+        let request = otel_request(path);
+        let spans = spans_of(&request);
+        assert_eq!(spans.len(), 1, "{path}");
+        assert_eq!(text_at(&spans[0], "traceId"), TRACE_A, "{path}");
+        assert!(!holds_the_written_trace(&request), "{path}");
+    }
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn obs15_a_joined_stall_ends_at_the_latest_end_its_evidence_records() {
+    let dir = temp_dir("otel-ends");
+    for (ends, expected) in [
+        // The last call records no end.
+        ([Some("11"), Some("21"), Some("31"), None], "31"),
+        // An earlier call ends after the last one.
+        ([Some("11"), Some("45"), Some("31"), Some("41")], "45"),
+        // No call of the evidence records an end.
+        ([Some("11"), None, None, None], "20"),
+    ] {
+        let path = write(
+            &dir,
+            "ends.json",
+            &loop_export(true, NO_PARENTS, STARTS, ends),
+        );
+        let request = otel_request(&path);
+        let stall = &spans_of(&request)[0];
+        assert_eq!(text_at(stall, "startTimeUnixNano"), "20", "{ends:?}");
+        assert_eq!(text_at(stall, "endTimeUnixNano"), expected, "{ends:?}");
+    }
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn obs15_the_stall_stands_under_the_parent_of_its_first_call() {
+    let dir = temp_dir("otel-parents");
+    let first = "00f067aa0ba90201";
+    let other = "00f067aa0ba90202";
+    for (parents, expected) in [
+        (
+            [Some(other), Some(first), Some(other), Some(other)],
+            Some(first),
+        ),
+        ([Some(first), None, Some(other), Some(other)], None),
+    ] {
+        let path = write(
+            &dir,
+            "parents.json",
+            &loop_export(true, parents, STARTS, ENDS),
+        );
+        let request = otel_request(&path);
+        let stall = &spans_of(&request)[0];
+        assert_eq!(
+            stall.get("parentSpanId").and_then(Value::as_str),
+            expected,
+            "{parents:?}"
+        );
+        // The evidence starts at the call at place 1.
+        assert_eq!(text_at(&list_at(stall, "links")[0], "spanId"), loop_id(1));
+    }
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn obs15_a_stall_joined_to_a_written_request_takes_an_id_of_its_own() {
+    let dir = temp_dir("otel-rejoin");
+    let written = ran(&[
+        "detect",
+        "--trace",
+        "examples/looping_trace.json",
+        "--output",
+        "otlp",
+    ]);
+    let path = write(&dir, "written.json", &written);
+    let input_ids: Vec<String> = spans_of(&parsed(&written))
+        .iter()
+        .map(|span| text_at(span, "spanId").to_string())
+        .collect();
+    let request = otel_request(&path);
+    let stalls = spans_of(&request);
+    assert_eq!(stalls.len(), 1);
+    let stall = &stalls[0];
+    let trace = text_at(stall, "traceId");
+    let first_call = text_at(&list_at(stall, "links")[0], "spanId");
+    assert_eq!(
+        text_at(stall, "spanId"),
+        fnv_digest(&format!("{trace} stall {first_call} 0"))
+    );
+    assert!(!input_ids.contains(&text_at(stall, "spanId").to_string()));
+    // The input already holds a stall span, under its root.
+    assert_eq!(named(spans_of(&parsed(&written)), "stall ").len(), 1);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn obs16_a_repeated_llm_tools_key_declares_its_last_value() {
+    let llm = [
+        string_pair("openinference.span.kind", "LLM"),
+        string_pair("llm.tools.0.tool.name", "first_tool"),
+        string_pair("llm.tools.0.tool.name", "last_tool"),
+    ]
+    .join(",");
+    let request = export(&[
+        span(TRACE_A, "00f067aa0ba902b1", 1, &llm, "{}"),
+        span(
+            TRACE_A,
+            "00f067aa0ba902b2",
+            2,
+            &genai_tool("t", "{}", "r"),
+            "{}",
+        ),
+    ]);
+    let dir = temp_dir("otel-llm-tools");
+    let path = write(&dir, "tools.json", &request);
+    let document = parsed(&ran(&["import", "--trace", &path, "--format", "otel"]));
+    let tools: Vec<&str> = list_at(&document, "tools_available")
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    assert_eq!(tools, ["last_tool"]);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn obs16_the_genai_arguments_and_result_win() {
+    let mark = string_pair("gen_ai.operation.name", "execute_tool");
+    let name = string_pair("gen_ai.tool.name", "t");
+    let genai = string_pair("gen_ai.tool.call.arguments", r#"{"a":1}"#);
+    let function = string_pair("tool_call.function.arguments", r#"{"b":2}"#);
+    let input = string_pair("input.value", r#"{"c":3}"#);
+    let calls = [
+        [
+            mark.clone(),
+            name.clone(),
+            genai,
+            function.clone(),
+            input.clone(),
+        ]
+        .join(","),
+        [mark.clone(), name.clone(), function, input.clone()].join(","),
+        [mark.clone(), name.clone(), input].join(","),
+    ];
+    let spans: Vec<String> = calls
+        .iter()
+        .enumerate()
+        .map(|(place, attributes)| {
+            span(TRACE_A, &loop_id(place), place as u64 + 1, attributes, "{}")
+        })
+        .collect();
+    let dir = temp_dir("otel-precedence");
+    let path = write(&dir, "arguments.json", &export(&spans));
+    let texts: Vec<String> = events(&parsed(&ran(&[
+        "import", "--trace", &path, "--format", "otel",
+    ])))
+    .into_iter()
+    .map(|(_, _, call, _)| call)
+    .collect();
+    assert_eq!(texts, ["t(a=1)", "t(b=2)", "t(c=3)"]);
+    // Two calls whose GenAI results agree read as the same result,
+    // so the second makes no progress, whatever their output.value.
+    // Without the GenAI results the texts that differ make progress.
+    for (with_genai, second_progress) in [(true, false), (false, true)] {
+        let spans: Vec<String> = ["x1", "x2"]
+            .iter()
+            .enumerate()
+            .map(|(place, output)| {
+                let mut attributes = vec![
+                    mark.clone(),
+                    name.clone(),
+                    string_pair("output.value", output),
+                ];
+                if with_genai {
+                    attributes.push(string_pair("gen_ai.tool.call.result", "same"));
+                }
+                span(
+                    TRACE_A,
+                    &loop_id(place),
+                    place as u64 + 1,
+                    &attributes.join(","),
+                    "{}",
+                )
+            })
+            .collect();
+        let path = write(&dir, "results.json", &export(&spans));
+        let progress: Vec<bool> = events(&parsed(&ran(&[
+            "import", "--trace", &path, "--format", "otel",
+        ])))
+        .into_iter()
+        .map(|(_, _, _, progress)| progress)
+        .collect();
+        assert_eq!(progress, [true, second_progress], "{with_genai}");
+    }
+    std::fs::remove_dir_all(&dir).ok();
 }
