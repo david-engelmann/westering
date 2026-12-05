@@ -787,8 +787,46 @@ fn the_readme_shows_the_recording_under_its_badges() {
 
 #[test]
 fn the_package_leaves_the_media_scripts_out() {
-    // LAUNCH-3.
-    assert!(read("Cargo.toml").contains("\n  \"scripts/media/**\",\n"));
+    // LAUNCH-3. POL-1 widens the exclusion from scripts/media/** to
+    // scripts/**, so this pin holds the wider entry, which still
+    // leaves scripts/media out.
+    assert!(read("Cargo.toml").contains("\n  \"scripts/**\",\n"));
+}
+
+#[test]
+fn the_package_carries_no_script() {
+    // POL-1. Cargo lists the package files from git in a checkout
+    // and by walking the tree in a fresh extraction, which leaves
+    // the dot files out and on Windows may print backslashes, so
+    // each listed path is read with forward slashes. Either list
+    // names src/lib.rs, and neither may name a file under scripts.
+    let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
+    let output = std::process::Command::new(cargo)
+        .args([
+            "package",
+            "--list",
+            "--offline",
+            "--locked",
+            "--allow-dirty",
+        ])
+        .current_dir(root())
+        .output()
+        .expect("cargo runs");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let listed = String::from_utf8(output.stdout).unwrap();
+    let files: Vec<String> = listed.lines().map(|line| line.replace('\\', "/")).collect();
+    assert!(files.iter().any(|file| file == "src/lib.rs"), "{listed}");
+    let scripts: Vec<&String> = files
+        .iter()
+        .filter(|file| file.starts_with("scripts/"))
+        .collect();
+    assert!(scripts.is_empty(), "{scripts:?}");
+    // The wider entry stands in place of the narrower one.
+    assert!(!read("Cargo.toml").contains("\"scripts/media/**\""));
 }
 
 /// Every file under a directory, at any depth.
