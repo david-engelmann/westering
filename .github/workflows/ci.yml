@@ -45,6 +45,8 @@ jobs:
         run: |
           cargo build --locked
           python3 scripts/check_console_blocks.py
+      - name: Check the figures match the data they draw
+        run: python3 scripts/media/diagrams.py --check
       - name: Check package
         run: cargo package --locked
 
