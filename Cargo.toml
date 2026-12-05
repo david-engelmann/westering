@@ -2,7 +2,7 @@
 name = "westering"
 version = "0.1.0"
 edition = "2024"
-description = "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to show which rescue, from a nudge to a fork, clears each stall."
+description = "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall."
 license = "MIT"
 rust-version = "1.88"
 repository = "https://github.com/david-engelmann/westering"
@@ -14,6 +14,7 @@ categories = ["command-line-utilities", "development-tools::testing"]
 exclude = [
   ".gitattributes",
   ".gitignore",
+  ".claude-plugin/**",
   "AGENTS.md",
   "CONTRACT.md",
   "ROADMAP.md",

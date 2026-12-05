@@ -57,7 +57,7 @@ mod mcp;
 
 #[derive(Parser)]
 #[command(
-    about = "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to show which rescue, from a nudge to a fork, clears each stall.",
+    about = "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.",
     bin_name = "westering",
     version,
     subcommand_required = true,
