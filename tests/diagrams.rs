@@ -92,10 +92,10 @@ fn elements(svg: &str) -> Vec<Element> {
             attributes.push((key, unescape(&after[..end])));
             body = after[end + 1..].trim_start();
         }
-        if name == "style" {
-            if let Some(end) = rest.find("</style>") {
-                rest = &rest[end..];
-            }
+        if name == "style"
+            && let Some(end) = rest.find("</style>")
+        {
+            rest = &rest[end..];
         }
         out.push(Element { name, attributes });
     }
@@ -467,6 +467,10 @@ fn the_ladder_figure_draws_each_scenario_record() {
     }
 }
 
+/// A measured mark of the performance figure, the log10 of its
+/// events and of its seconds, then its x and its y.
+type Point = (f64, f64, f64, f64);
+
 /// The results table of docs/performance.md, each row its shape,
 /// events, seconds before and seconds after, in the table's order.
 fn results() -> Vec<(String, String, String, String)> {
@@ -542,7 +546,7 @@ fn the_performance_figure_draws_each_row_of_the_results_table() {
         .collect();
     for (index, &place) in starts.iter().enumerate() {
         let end = starts.get(index + 1).copied().unwrap_or(all.len());
-        let points: Vec<(f64, f64, f64, f64)> = all[place..end]
+        let points: Vec<Point> = all[place..end]
             .iter()
             .filter(|element| element.name == "circle" && element.get("data-series").is_some())
             .map(|mark| {
@@ -556,7 +560,7 @@ fn the_performance_figure_draws_each_row_of_the_results_table() {
             .collect();
         let shape = all[place].at("data-shape");
         assert!(points.len() >= 7, "{shape}");
-        let fits = |axis: fn(&(f64, f64, f64, f64)) -> (f64, f64), rising: bool| {
+        let fits = |axis: fn(&Point) -> (f64, f64), rising: bool| {
             let (low, high) = points.iter().map(axis).fold(
                 ((f64::MAX, 0.0), (f64::MIN, 0.0)),
                 |(low, high), point| {
