@@ -23,7 +23,7 @@ exclude = [
   "examples/**",
   "!examples/looping_trace.json",
   "fixtures/**",
-  "scripts/media/**",
+  "scripts/**",
   "tests/**",
 ]
 
