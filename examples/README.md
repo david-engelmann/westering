@@ -1,6 +1,6 @@
 # Examples
 
-Synthetic traces and tool call logs, the detection documents a run over them produces, and the session record of every scripted scenario.
+Synthetic traces, tool call logs and OpenTelemetry trace exports, the detection documents a run over them produces, and the session record of every scripted scenario.
 
 | File | What it holds |
 | --- | --- |
@@ -14,8 +14,17 @@ Synthetic traces and tool call logs, the detection documents a run over them pro
 | `logs/codex_session.jsonl` | A Codex style log whose agent reapplies a patch and reruns the same failing test |
 | `logs/claude_code_session.jsonl` | A Claude Code style log whose agent greps under new patterns while Glob and Read go unused |
 | `logs/<name>_detections.json` | The output of `detect --format auto` over each log |
+| `otel/genai.json` | An OTLP/JSON trace export of one scripted run of seven tool calls under the OpenTelemetry GenAI conventions, in which `run_tests` runs four times in a row with the same result and a read of a missing file then fails |
+| `otel/genai.jsonl` | The same export as JSON Lines, one request on each line, as a collector's file exporter writes it |
+| `otel/genai_string_args.json` | The same run with its arguments and results written as JSON texts |
+| `otel/genai_chat.json` | The same run with a chat span before each call |
+| `otel/openinference.json` | The same run under the OpenInference conventions |
+| `otel/openinference_llm.json` | The OpenInference run with an LLM span declaring the tools before each call |
+| `otel/openinference_genai_bridge.json` | The OpenInference run written through the GenAI bridge, with both conventions on each tool span |
+| `otel/<name>_detections.json` | The output of `detect --format otel` over the GenAI and the OpenInference export |
+| `otel/<name>_stalls.json` | The output of `detect --format otel --output otlp` over the same two, the stall span joined to the input's trace |
 | `scenarios/<name>.json` | The output of `intervene --scenario <name>` for each of the six scenarios |
-| `check.sh` | Builds the binary, reruns every trace, log and scenario, and diffs each output against its committed document |
+| `check.sh` | Builds the binary, reruns every trace, log, trace export and scenario, and diffs each output against its committed document |
 | `perf/` | The performance measurement, a Rust example that writes synthetic traces in eight shapes and times a release binary over them, described on the [performance page](../docs/performance.md) |
 
 Run the check from the repository root.
@@ -28,6 +37,10 @@ examples/bring_your_own_trace.json matches examples/bring_your_own_detections.js
 examples/logs/openai_chat.json matches examples/logs/openai_chat_detections.json
 examples/logs/codex_session.jsonl matches examples/logs/codex_session_detections.json
 examples/logs/claude_code_session.jsonl matches examples/logs/claude_code_session_detections.json
+examples/otel/genai.json matches examples/otel/genai_detections.json
+examples/otel/genai.json matches examples/otel/genai_stalls.json
+examples/otel/openinference.json matches examples/otel/openinference_detections.json
+examples/otel/openinference.json matches examples/otel/openinference_stalls.json
 scenario fixation-clears-on-nudge matches examples/scenarios/fixation-clears-on-nudge.json
 scenario loop-clears-on-nudge matches examples/scenarios/loop-clears-on-nudge.json
 scenario loop-needs-fork matches examples/scenarios/loop-needs-fork.json

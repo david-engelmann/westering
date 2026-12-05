@@ -82,7 +82,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n  -h, --help                 Print help\n",
+    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, otel, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n      --output <OUTPUT>      The output form, json for the document or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -95,7 +95,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n  -h, --help                 Print help\n",
+    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, otel, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n      --output <OUTPUT>      The output form, json for the document or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -108,7 +108,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n  -h, --help                 Print help\n",
+    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n      --output <OUTPUT>      The output form, json for the session record or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -121,7 +121,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n  -h, --help                 Print help\n",
+    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n      --output <OUTPUT>      The output form, json for the session record or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -134,7 +134,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n  -h, --help                 Print help\n",
+    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n      --output <OUTPUT>      The output form, json for the session record or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -399,7 +399,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n  -h, --help                 Print help\n",
+    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, otel, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n      --output <OUTPUT>      The output form, json for the document or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -413,7 +413,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n  -h, --help                 Print help\n",
+    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, otel, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n      --output <OUTPUT>      The output form, json for the document or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -428,7 +428,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n  -h, --help                 Print help\n",
+    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, otel, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n      --output <OUTPUT>      The output form, json for the document or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -506,7 +506,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n  -h, --help                 Print help\n",
+    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, otel, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n      --output <OUTPUT>      The output form, json for the document or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -519,7 +519,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n  -h, --help                 Print help\n",
+    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, otel, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n      --output <OUTPUT>      The output form, json for the document or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -1038,7 +1038,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n  -h, --help                 Print help\n",
+    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n      --output <OUTPUT>      The output form, json for the session record or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -1158,7 +1158,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n  -h, --help                 Print help\n",
+    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, otel, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n      --output <OUTPUT>      The output form, json for the document or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -1173,7 +1173,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n  -h, --help                 Print help\n",
+    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n      --output <OUTPUT>      The output form, json for the session record or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -6141,7 +6141,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n  -h, --help                 Print help\n",
+    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n      --output <OUTPUT>      The output form, json for the session record or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -6154,7 +6154,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n  -h, --help                 Print help\n",
+    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n      --output <OUTPUT>      The output form, json for the session record or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -6167,7 +6167,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n  -h, --help                 Print help\n",
+    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n      --output <OUTPUT>      The output form, json for the session record or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -6256,7 +6256,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n  -h, --help                 Print help\n",
+    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, otel, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n      --output <OUTPUT>      The output form, json for the document or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -6269,7 +6269,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n  -h, --help                 Print help\n",
+    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, otel, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n      --output <OUTPUT>      The output form, json for the document or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -6282,7 +6282,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n  -h, --help                 Print help\n",
+    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, otel, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n      --output <OUTPUT>      The output form, json for the document or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -6295,7 +6295,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n  -h, --help                 Print help\n",
+    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n      --output <OUTPUT>      The output form, json for the session record or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -6308,7 +6308,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n  -h, --help                 Print help\n",
+    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n      --output <OUTPUT>      The output form, json for the session record or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -6488,7 +6488,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n  -h, --help                 Print help\n",
+    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n      --output <OUTPUT>      The output form, json for the session record or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -6503,7 +6503,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n  -h, --help                 Print help\n",
+    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n      --output <OUTPUT>      The output form, json for the session record or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -6517,7 +6517,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n  -h, --help                 Print help\n",
+    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n      --output <OUTPUT>      The output form, json for the session record or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -6884,7 +6884,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n  -h, --help                 Print help\n",
+    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, otel, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n      --output <OUTPUT>      The output form, json for the document or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -6928,7 +6928,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n  -h, --help                 Print help\n",
+    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, otel, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n      --output <OUTPUT>      The output form, json for the document or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -6957,7 +6957,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n  -h, --help                 Print help\n",
+    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n      --output <OUTPUT>      The output form, json for the session record or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -7003,7 +7003,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n  -h, --help                 Print help\n",
+    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n      --output <OUTPUT>      The output form, json for the session record or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -7053,7 +7053,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n  -h, --help                 Print help\n",
+    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n      --output <OUTPUT>      The output form, json for the session record or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -7107,7 +7107,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n  -h, --help                 Print help\n",
+    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, otel, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n      --output <OUTPUT>      The output form, json for the document or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -7138,7 +7138,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n  -h, --help                 Print help\n",
+    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, otel, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n      --output <OUTPUT>      The output form, json for the document or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -7167,7 +7167,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n  -h, --help                 Print help\n",
+    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n      --output <OUTPUT>      The output form, json for the session record or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -7213,7 +7213,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n  -h, --help                 Print help\n",
+    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n      --output <OUTPUT>      The output form, json for the session record or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -7263,7 +7263,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n  -h, --help                 Print help\n",
+    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n      --output <OUTPUT>      The output form, json for the session record or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -7317,7 +7317,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n  -h, --help                 Print help\n",
+    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, otel, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n      --output <OUTPUT>      The output form, json for the document or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -7348,7 +7348,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n  -h, --help                 Print help\n",
+    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, otel, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n      --output <OUTPUT>      The output form, json for the document or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -7377,7 +7377,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n  -h, --help                 Print help\n",
+    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n      --output <OUTPUT>      The output form, json for the session record or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -7423,7 +7423,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n  -h, --help                 Print help\n",
+    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n      --output <OUTPUT>      The output form, json for the session record or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -7473,7 +7473,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n  -h, --help                 Print help\n",
+    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n      --output <OUTPUT>      The output form, json for the session record or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -7527,7 +7527,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n  -h, --help                 Print help\n",
+    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, otel, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n      --output <OUTPUT>      The output form, json for the document or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -7558,7 +7558,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n  -h, --help                 Print help\n",
+    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, otel, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n      --output <OUTPUT>      The output form, json for the document or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -7587,7 +7587,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n  -h, --help                 Print help\n",
+    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n      --output <OUTPUT>      The output form, json for the session record or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -7633,7 +7633,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n  -h, --help                 Print help\n",
+    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n      --output <OUTPUT>      The output form, json for the session record or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -7683,7 +7683,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n  -h, --help                 Print help\n",
+    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n      --output <OUTPUT>      The output form, json for the session record or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -7737,7 +7737,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n  -h, --help                 Print help\n",
+    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, otel, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n      --output <OUTPUT>      The output form, json for the document or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -7768,7 +7768,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n  -h, --help                 Print help\n",
+    "stdout": "Run the stall detectors over a trace file or a tool call log\n\nUsage: westering detect [OPTIONS] --trace <TRACE>\n\nOptions:\n      --trace <TRACE>        Path to a trace file or a tool call log\n      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, otel, auto]\n      --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]\n      --output <OUTPUT>      The output form, json for the document or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -7797,7 +7797,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n  -h, --help                 Print help\n",
+    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n      --output <OUTPUT>      The output form, json for the session record or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -7843,7 +7843,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n  -h, --help                 Print help\n",
+    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n      --output <OUTPUT>      The output form, json for the session record or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },
@@ -7893,7 +7893,7 @@
    ],
    "expect": {
     "code": 0,
-    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n  -h, --help                 Print help\n",
+    "stdout": "Run a scripted sandbox session\n\nUsage: westering intervene [OPTIONS] --scenario <SCENARIO>\n\nOptions:\n      --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]\n      --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures\n      --output <OUTPUT>      The output form, json for the session record or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]\n  -h, --help                 Print help\n",
     "stderr": ""
    }
   },

@@ -161,7 +161,11 @@ fn ran(text: &str) -> String {
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// The tool list exactly as the server prints it. MCP-7.
-const TOOLS: &str = r#"[{"annotations": {"openWorldHint": false, "readOnlyHint": true}, "description": "Run the looping and tool fixation stall detectors over one recorded trace of agent tool calls and return the detections, the document the westering detect command prints. Give the input inline as trace or as a file path as path, exactly one of the two. A relative path is read from the directory the server runs in.", "inputSchema": {"additionalProperties": false, "properties": {"format": {"default": "trace", "description": "How to read the input. trace is the native trace format, openai and anthropic read a tool call log, and auto decides from the file and takes only path.", "enum": ["trace", "openai", "anthropic", "auto"], "type": "string"}, "path": {"description": "Path to a trace file or a tool call log file.", "type": "string"}, "progress": {"description": "For a tool call log, the rule that derives progress. tool-result counts a call as progress when its result differs from every earlier result of the same tool, and call-result counts it unless an earlier identical call returned the same result. The default is tool-result.", "enum": ["tool-result", "call-result"], "type": "string"}, "trace": {"description": "A native trace document, or a tool call log when format is openai or anthropic, given inline.", "type": "object"}}, "type": "object"}, "name": "detect"}, {"annotations": {"openWorldHint": false, "readOnlyHint": true}, "description": "Run one of the six scripted sandbox scenarios against the graded rescue ladder and return the session record, the document the westering intervene command prints. fixtures names a directory of recorded judgment answers to play back.", "inputSchema": {"additionalProperties": false, "properties": {"fixtures": {"description": "Path to a directory of recorded judgment fixtures.", "type": "string"}, "scenario": {"description": "The scripted scenario to run.", "enum": ["fixation-clears-on-nudge", "loop-clears-on-nudge", "loop-needs-fork", "loop-needs-sharper", "loop-needs-subtask", "loop-never-clears"], "type": "string"}}, "required": ["scenario"], "type": "object"}, "name": "intervene"}]"#;
+//
+// Altered by the observability slice, OBS-6, a named consequence of
+// the otel format. The format enum names otel before auto, and the
+// format and trace descriptions name it.
+const TOOLS: &str = r#"[{"annotations": {"openWorldHint": false, "readOnlyHint": true}, "description": "Run the looping and tool fixation stall detectors over one recorded trace of agent tool calls and return the detections, the document the westering detect command prints. Give the input inline as trace or as a file path as path, exactly one of the two. A relative path is read from the directory the server runs in.", "inputSchema": {"additionalProperties": false, "properties": {"format": {"default": "trace", "description": "How to read the input. trace is the native trace format, openai and anthropic read a tool call log, otel reads an OpenTelemetry trace export in OTLP JSON, and auto decides from the file and takes only path.", "enum": ["trace", "openai", "anthropic", "otel", "auto"], "type": "string"}, "path": {"description": "Path to a trace file or a tool call log file.", "type": "string"}, "progress": {"description": "For a tool call log, the rule that derives progress. tool-result counts a call as progress when its result differs from every earlier result of the same tool, and call-result counts it unless an earlier identical call returned the same result. The default is tool-result.", "enum": ["tool-result", "call-result"], "type": "string"}, "trace": {"description": "A native trace document, or a tool call log or trace export when format is openai, anthropic or otel, given inline.", "type": "object"}}, "type": "object"}, "name": "detect"}, {"annotations": {"openWorldHint": false, "readOnlyHint": true}, "description": "Run one of the six scripted sandbox scenarios against the graded rescue ladder and return the session record, the document the westering intervene command prints. fixtures names a directory of recorded judgment answers to play back.", "inputSchema": {"additionalProperties": false, "properties": {"fixtures": {"description": "Path to a directory of recorded judgment fixtures.", "type": "string"}, "scenario": {"description": "The scripted scenario to run.", "enum": ["fixation-clears-on-nudge", "loop-clears-on-nudge", "loop-needs-fork", "loop-needs-sharper", "loop-needs-subtask", "loop-never-clears"], "type": "string"}}, "required": ["scenario"], "type": "object"}, "name": "intervene"}]"#;
 
 /// The detect result for examples/looping_trace.json, exactly as the
 /// server prints it.
@@ -780,13 +784,15 @@ fn each_argument_rule_is_refused_at_its_edge() {
     assert_eq!(detect(r#"{"trace":[]}"#), "trace must be a JSON object");
     assert_eq!(detect(r#"{"path":""}"#), "path must be a non-empty string");
     assert_eq!(detect(r#"{"path":7}"#), "path must be a non-empty string");
+    // Altered by the observability slice, OBS-6, a named consequence
+    // of the otel format joining the spoken list before auto.
     assert_eq!(
         detect(r#"{"path":"examples/looping_trace.json","format":"Trace"}"#),
-        "format must be one of trace, openai, anthropic and auto"
+        "format must be one of trace, openai, anthropic, otel and auto"
     );
     assert_eq!(
         detect(r#"{"path":"examples/looping_trace.json","format":1}"#),
-        "format must be one of trace, openai, anthropic and auto"
+        "format must be one of trace, openai, anthropic, otel and auto"
     );
     assert_eq!(
         detect(

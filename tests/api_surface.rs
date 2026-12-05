@@ -81,12 +81,17 @@ fn api1_crate_root_declares_exactly_the_documented_surface() {
     // amendment to API-1. The importing agent logs slice declared
     // pub mod import in src/lib.rs, so the documented module list
     // gained import in its sorted place.
+    //
+    // Altered by the observability slice, OBS-12, the amendment to
+    // API-1. src/lib.rs declares pub mod otel, so the documented
+    // module list gains otel in its sorted place.
     let expected_modules: Vec<(String, bool)> = [
         ("detect", false),
         ("import", false),
         ("json", false),
         ("judgment", false),
         ("ladder", false),
+        ("otel", false),
         ("sandbox", false),
         ("trace", false),
         ("pyjson", true),

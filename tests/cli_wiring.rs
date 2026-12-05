@@ -218,6 +218,10 @@ fn the_two_progress_rules_disagree_on_one_log() {
 
 /// CLI-1. A value outside the set of either flag is refused by clap
 /// in its own voice at status 2, with the possible values.
+//
+// Altered by the observability slice, OBS-13, a named consequence of
+// the otel format joining the possible values of --format before
+// auto.
 #[test]
 fn a_value_outside_either_set_is_refused_by_clap() {
     let out = run(&["detect", "--trace", "x.json", "--format", "json"]);
@@ -225,7 +229,7 @@ fn a_value_outside_either_set_is_refused_by_clap() {
     assert_eq!(out.stdout, "");
     assert!(
         out.stderr.starts_with(
-            "error: invalid value 'json' for '--format <FORMAT>'\n  [possible values: trace, openai, anthropic, auto]\n"
+            "error: invalid value 'json' for '--format <FORMAT>'\n  [possible values: trace, openai, anthropic, otel, auto]\n"
         ),
         "{}",
         out.stderr

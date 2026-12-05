@@ -47,10 +47,11 @@ use clap::{Args, CommandFactory, Parser, Subcommand};
 
 use westering::import::{self, Format, LoadLogError, ProgressRule, Sniffed};
 use westering::json::{self, Value};
+use westering::otel::{self, ToolSpan};
 use westering::pyjson::decimal_digit_value;
 use westering::{
     FixtureLoadError, FixturePlayer, JudgmentSource, LoadTraceError, RunSessionError, Trace,
-    detect, load_trace, run_session, scenario_names,
+    detect, load_trace, run_session, scenario_names, scenarios,
 };
 
 mod mcp;
@@ -96,6 +97,9 @@ struct DetectArgs {
     /// The rule that marks a logged call as progress, tool-result when not named.
     #[arg(long, value_parser = progress_value_parser())]
     progress: Option<String>,
+    /// The output form, json for the document or otlp for an OpenTelemetry trace export request.
+    #[arg(long, default_value = "json", value_parser = output_value_parser())]
+    output: String,
 }
 
 #[derive(Args)]
@@ -109,6 +113,9 @@ struct ImportArgs {
     /// The rule that marks a logged call as progress, tool-result when not named.
     #[arg(long, value_parser = progress_value_parser())]
     progress: Option<String>,
+    /// The output form, json for the document or otlp for an OpenTelemetry trace export request.
+    #[arg(long, default_value = "json", value_parser = output_value_parser())]
+    output: String,
 }
 
 #[derive(Args)]
@@ -119,6 +126,9 @@ struct InterveneArgs {
     /// Path to a directory of recorded judgment fixtures.
     #[arg(long)]
     fixtures: Option<PathBuf>,
+    /// The output form, json for the session record or otlp for an OpenTelemetry trace export request.
+    #[arg(long, default_value = "json", value_parser = output_value_parser())]
+    output: String,
 }
 
 fn scenario_value_parser() -> clap::builder::PossibleValuesParser {
@@ -139,10 +149,11 @@ enum ReadAs {
 /// schema list them, each with the reading it names. The clap
 /// parsers, the MCP input schema, and the MCP refusal text all read
 /// this one table, so the names cannot drift apart.
-const FORMATS: [(&str, ReadAs); 4] = [
+const FORMATS: [(&str, ReadAs); 5] = [
     ("trace", ReadAs::Native),
     ("openai", ReadAs::Log(Format::Openai)),
     ("anthropic", ReadAs::Log(Format::Anthropic)),
+    ("otel", ReadAs::Log(Format::Otel)),
     ("auto", ReadAs::Auto),
 ];
 
@@ -187,6 +198,19 @@ fn format_value_parser() -> clap::builder::PossibleValuesParser {
 
 fn progress_value_parser() -> clap::builder::PossibleValuesParser {
     clap::builder::PossibleValuesParser::new(progress_names())
+}
+
+/// The output forms the detect, import and intervene commands take,
+/// the JSON document and the OTLP/JSON request.
+const OUTPUTS: [&str; 2] = ["json", "otlp"];
+
+fn output_value_parser() -> clap::builder::PossibleValuesParser {
+    clap::builder::PossibleValuesParser::new(OUTPUTS)
+}
+
+/// Whether an output flag names the OTLP/JSON request.
+fn otlp(output: &str) -> bool {
+    output == "otlp"
 }
 
 /// An internal failure outside the tool's own refusals, such as a
@@ -308,12 +332,15 @@ fn log_failure(error: LoadLogError) -> anyhow::Error {
 /// trace reader, where a progress rule is refused as beside the
 /// trace format, a log is read by the importer in the format
 /// sniffed, and a file of neither kind is refused. An imported
-/// format runs under the rule tool-result when none is named.
+/// format runs under the rule tool-result when none is named. A file
+/// read under the otel format answers the tool span of each event
+/// beside the trace, so a stall span can join the trace it was found
+/// in, and every other input answers none.
 fn read_trace_input(
     input: Input<'_>,
     read_as: ReadAs,
     progress: Option<ProgressRule>,
-) -> anyhow::Result<Trace> {
+) -> anyhow::Result<(Trace, Option<Vec<ToolSpan>>)> {
     if read_as == ReadAs::Auto && matches!(input, Input::Inline(_)) {
         return Err(anyhow::anyhow!(AUTO_INLINE));
     }
@@ -322,33 +349,44 @@ fn read_trace_input(
     }
     let rule = progress.unwrap_or(ProgressRule::ToolResult);
     match (read_as, input) {
-        (ReadAs::Native, Input::File(path)) => read_trace_file(path),
-        (ReadAs::Native, Input::Inline(document)) => Ok(Trace::from_dict(document)?),
-        (ReadAs::Log(format), Input::File(path)) => {
-            import::load_log(path, format, rule).map_err(log_failure)
-        }
-        (ReadAs::Log(format), Input::Inline(document)) => Ok(import::import_log(
-            &json::to_compact_string(document),
-            format,
-            rule,
-            "inline",
-        )?),
+        (ReadAs::Native, Input::File(path)) => Ok((read_trace_file(path)?, None)),
+        (ReadAs::Native, Input::Inline(document)) => Ok((Trace::from_dict(document)?, None)),
+        (ReadAs::Log(format), Input::File(path)) => read_log_file(path, format, rule),
+        (ReadAs::Log(format), Input::Inline(document)) => Ok((
+            import::import_log(&json::to_compact_string(document), format, rule, "inline")?,
+            None,
+        )),
         (ReadAs::Auto, Input::File(path)) => {
             match import::sniff_file(path).map_err(log_failure)? {
                 Some(Sniffed::Trace) => {
                     if progress.is_some() {
                         return Err(anyhow::anyhow!(PROGRESS_ON_TRACE));
                     }
-                    read_trace_file(path)
+                    Ok((read_trace_file(path)?, None))
                 }
-                Some(Sniffed::Log(format)) => {
-                    import::load_log(path, format, rule).map_err(log_failure)
-                }
+                Some(Sniffed::Log(format)) => read_log_file(path, format, rule),
                 None => Err(import::no_format_refusal(path).into()),
             }
         }
         (ReadAs::Auto, Input::Inline(_)) => Err(anyhow::anyhow!(AUTO_INLINE)),
     }
+}
+
+/// Import a log file in a format, keeping the tool spans of an
+/// OpenTelemetry export.
+fn read_log_file(
+    path: &Path,
+    format: Format,
+    rule: ProgressRule,
+) -> anyhow::Result<(Trace, Option<Vec<ToolSpan>>)> {
+    if format == Format::Otel {
+        let read = otel::load_otel(path, rule).map_err(log_failure)?;
+        return Ok((read.trace, Some(read.spans)));
+    }
+    Ok((
+        import::load_log(path, format, rule).map_err(log_failure)?,
+        None,
+    ))
 }
 
 /// The reading and the rule the command line flags name. The clap
@@ -435,21 +473,38 @@ fn document_text(document: &Value) -> String {
 
 fn cmd_detect(args: &DetectArgs) -> anyhow::Result<i32> {
     let (read_as, rule) = flags_reading(&args.format, args.progress.as_deref())?;
-    let trace = read_trace_input(Input::File(&args.trace), read_as, rule)?;
-    print_out(&document_text(&detect_document(&trace)))?;
+    let (trace, spans) = read_trace_input(Input::File(&args.trace), read_as, rule)?;
+    let document = if otlp(&args.output) {
+        otel::detect_request(&trace, spans.as_deref(), &detect(&trace))
+    } else {
+        detect_document(&trace)
+    };
+    print_out(&document_text(&document))?;
     Ok(0)
 }
 
 fn cmd_import(args: &ImportArgs) -> anyhow::Result<i32> {
     let (read_as, rule) = flags_reading(&args.format, args.progress.as_deref())?;
-    let trace = read_trace_input(Input::File(&args.trace), read_as, rule)?;
-    print_out(&document_text(&trace_document(&trace)))?;
+    let (trace, _) = read_trace_input(Input::File(&args.trace), read_as, rule)?;
+    let document = if otlp(&args.output) {
+        otel::trace_request(&trace)
+    } else {
+        trace_document(&trace)
+    };
+    print_out(&document_text(&document))?;
     Ok(0)
 }
 
 fn cmd_intervene(args: &InterveneArgs) -> anyhow::Result<i32> {
     let record = intervene_document(&args.scenario, args.fixtures.as_deref())?;
-    print_out(&document_text(&record))?;
+    let document = match scenarios()
+        .iter()
+        .find(|scenario| scenario.name == args.scenario)
+    {
+        Some(scenario) if otlp(&args.output) => otel::session_request(scenario, &record),
+        _ => record,
+    };
+    print_out(&document_text(&document))?;
     Ok(0)
 }
 
@@ -1861,9 +1916,18 @@ mod tests {
 
     /// CLI-4. The two tables name each reading and rule once, in
     /// the order the help and the tool schema list them.
+    //
+    // Altered by the observability slice, OBS-6, a named consequence
+    // of the otel format joining the table before auto. The two
+    // lists and the spoken list name otel, and otel names its
+    // reading.
     #[test]
     fn the_tables_name_each_reading_and_rule_once() {
-        assert_eq!(format_names(), vec!["trace", "openai", "anthropic", "auto"]);
+        assert_eq!(
+            format_names(),
+            vec!["trace", "openai", "anthropic", "otel", "auto"]
+        );
+        assert_eq!(read_as_named("otel"), Some(ReadAs::Log(Format::Otel)));
         assert_eq!(progress_names(), vec!["tool-result", "call-result"]);
         assert_eq!(read_as_named("trace"), Some(ReadAs::Native));
         assert_eq!(read_as_named("openai"), Some(ReadAs::Log(Format::Openai)));
@@ -1880,7 +1944,7 @@ mod tests {
         assert_eq!(progress_named("tool_result"), None);
         assert_eq!(
             spoken_list(&format_names()),
-            "trace, openai, anthropic and auto"
+            "trace, openai, anthropic, otel and auto"
         );
     }
 }

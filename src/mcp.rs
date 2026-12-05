@@ -334,7 +334,7 @@ fn annotations() -> Value {
 fn tool_list() -> Value {
     let mut format = property(
         "string",
-        "How to read the input. trace is the native trace format, openai and anthropic read a tool call log, and auto decides from the file and takes only path.",
+        "How to read the input. trace is the native trace format, openai and anthropic read a tool call log, otel reads an OpenTelemetry trace export in OTLP JSON, and auto decides from the file and takes only path.",
     );
     format.push(entry("enum", string_list(&format_names())));
     format.push(entry("default", text("trace")));
@@ -362,7 +362,7 @@ fn tool_list() -> Value {
                             "trace",
                             Value::object(property(
                                 "object",
-                                "A native trace document, or a tool call log when format is openai or anthropic, given inline.",
+                                "A native trace document, or a tool call log or trace export when format is openai, anthropic or otel, given inline.",
                             )),
                         ),
                         entry(
@@ -513,7 +513,8 @@ fn run_detect(arguments: &Value) -> Result<Value, String> {
             format!("progress must be one of {}", spoken_list(&progress_names()))
         })?),
     };
-    let trace = read_trace_input(input, read_as, progress).map_err(|error| error.to_string())?;
+    let (trace, _) =
+        read_trace_input(input, read_as, progress).map_err(|error| error.to_string())?;
     Ok(detect_document(&trace))
 }
 

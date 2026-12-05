@@ -33,6 +33,16 @@ westering import --trace session.jsonl
 
 The output of detect reads as step 3 below describes.
 
+## Check an OpenTelemetry trace for a stall
+
+If your tool calls are recorded as OpenTelemetry spans, under the GenAI conventions or the OpenInference ones, export the trace as OTLP JSON and run detect on the file.
+
+```sh
+westering detect --trace export.json --format otel
+```
+
+One file holds one trace. With `--output otlp` detect prints each stall as a span in that trace, linked to the tool spans that make it, ready to post to the collector at `/v1/traces`.
+
 ## Check your own trace for a stall
 
 1. Write your recent tool calls to a JSON file, one event per call in step order. Every field below is required.
