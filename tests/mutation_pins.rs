@@ -208,6 +208,10 @@ fn an_anthropic_record_whose_message_is_not_an_object_is_read_as_it_stands() {
             .map(|event| event.tool.as_str())
             .collect();
         assert_eq!(tools, vec!["grep"], "message {message}");
+        // The call makes progress only when its result record is
+        // read, since a call with no result makes none.
+        let progress: Vec<bool> = trace.events.iter().map(|event| event.progress).collect();
+        assert_eq!(progress, vec![true], "message {message}");
     }
 }
 
