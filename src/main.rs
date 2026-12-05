@@ -57,7 +57,7 @@ mod mcp;
 
 #[derive(Parser)]
 #[command(
-    about = "An offline policy lab for a graded stall rescue ladder. It reads recorded traces of agent work, detects looping and fixation stalls, and replays scripted scenarios against the ladder, recording which rung clears the stall.",
+    about = "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to show which rescue, from a nudge to a fork, clears each stall.",
     bin_name = "westering",
     version,
     subcommand_required = true,
