@@ -81,6 +81,9 @@ jobs:
             echo "error: CHANGELOG.md holds an entry under ## Unreleased, which this release would leave out" >&2
             exit 1
           fi
+          if [[ "$EVENT_NAME" == "workflow_dispatch" && "$UNRELEASED_ENTRY" == true ]]; then
+            echo "::warning::CHANGELOG.md holds an entry under ## Unreleased, so a tag push of this commit would be refused"
+          fi
           PRERELEASE=false
           if [[ "$TAG" == *-* ]]; then
             PRERELEASE=true
