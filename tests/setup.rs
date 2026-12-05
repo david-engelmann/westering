@@ -97,7 +97,7 @@ fn readme_follows_the_first_screen_order() {
 #[test]
 fn the_readme_order_check_can_fail() {
     let good = format!(
-        "# westering\n\n{DESCRIPTION}\n\n## Try it\n\n```console\n$ ./target/debug/westering detect --trace x\n{{}}\n```\n\n## Scope\n\n| a | b |\n\n## Related tools\n\n## Documentation\n"
+        "# westering\n\n{DESCRIPTION}\n\n## Try it\n\n```console\n$ westering detect --trace x\n{{}}\n```\n\n## Scope\n\n| a | b |\n\n## Related tools\n\n## Documentation\n"
     );
     assert!(readme_order_problems(&good).is_empty());
     // PUB-2. Each negative control breaks one rule and must be
@@ -160,7 +160,13 @@ fn readme_order_problems(text: &str) -> Vec<String> {
         .nth(1)
         .and_then(|rest| rest.split("\n## ").next())
         .unwrap_or("");
-    if !try_it.contains("```console\n$ ./target/debug/westering ") {
+    // Try it installs the published crate and runs the binary from
+    // the path, so the captured run names a bare westering. This
+    // follows mechanically from the README change that made
+    // `cargo install westering --locked` the first step, and the
+    // console block checker puts target/debug first on PATH, so the
+    // block still reruns against the binary built from this tree.
+    if !try_it.contains("```console\n$ westering ") {
         problems.push("Try it carries no captured run of the binary".to_string());
     }
     let scope = text

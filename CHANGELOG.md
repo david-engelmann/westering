@@ -13,6 +13,8 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 - The security policy covers the MCP server, which reads the files and directories its tool calls name, and says what a result and a refusal can show of them.
 - The release workflow refuses a tag pushed while the Unreleased section of the changelog holds an entry, a dry run warns of one, and CONTRIBUTING.md adds publishing the crate from the tag to the order of a release.
 - The Agent Skill tells an agent to install a missing binary from crates.io.
+- The README opens with a summary in plain words. Its Try it section installs the published crate and fetches the example trace, its agent section installs the binary and the skill the way the Agent Skill does, and the full scenario record it printed now stands as a link to the committed example it matched.
+- The roadmap describes the released 0.1.0 and the open directions the repository names, and no longer speaks of build stages.
 
 ## 0.1.0 - 2026-12-05
 
