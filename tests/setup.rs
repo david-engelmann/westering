@@ -327,7 +327,8 @@ fn sha256_matches_a_known_vector() {
 /// is set aside. A reference definition with nothing after its
 /// label takes its target from the next line. Angle brackets around
 /// a target are dropped. The quoted src and href values of HTML are
-/// read too.
+/// read too, which LAUNCH-5 added so an HTML image in the README is
+/// checked like a markdown one.
 fn link_targets(text: &str) -> Vec<String> {
     let clean = |raw: &str| {
         raw.trim_start_matches('<')

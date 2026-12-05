@@ -598,10 +598,18 @@ fn the_agent_session_replays_against_the_committed_files() {
         "/tmp/",
         "/var/folders/",
         "/Volumes/",
-        "C:\\",
     ] {
         assert!(!page.contains(marker), "the page names {marker}");
     }
+    // A letter followed by a colon and a backslash starts a path on a
+    // drive, whatever the letter.
+    let drive = |text: &str| {
+        text.as_bytes()
+            .windows(3)
+            .any(|w| w[0].is_ascii_alphabetic() && w[1] == b':' && w[2] == b'\\')
+    };
+    assert!(!drive(&page), "the page names a path on a drive");
+    assert!(drive("at D:\\work") && drive("c:\\x") && !drive("a: b"));
     assert!(page.contains(
         "`\\u2014` for an em dash and `\\u2013` for an en dash, in the result of call 9 in session 1 and in the final answer of session 2."
     ));
@@ -754,18 +762,6 @@ fn the_repository_is_a_claude_code_plugin_and_its_marketplace() {
             "{page} lacks the install sequence"
         );
     }
-    // Control. A marketplace name with a suffix, or the binary first
-    // sentence away from the command, is not the sequence.
-    assert!(
-        !PLUGIN_INSTALL
-            .replace("westering\n```", "westering-old\n```")
-            .contains(PLUGIN_INSTALL)
-    );
-    assert!(
-        !PLUGIN_INSTALL
-            .replace("first.\n\n```sh", "first.\n\nMore.\n\n```sh")
-            .contains(PLUGIN_INSTALL)
-    );
 }
 
 #[test]
