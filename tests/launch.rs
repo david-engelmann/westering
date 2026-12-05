@@ -795,8 +795,11 @@ fn the_package_leaves_the_media_scripts_out() {
 
 #[test]
 fn the_package_carries_no_script() {
-    // POL-1. Cargo lists the package files the same way with or
-    // without a git checkout, so this runs in a fresh extraction too.
+    // POL-1. Cargo lists the package files from git in a checkout
+    // and by walking the tree in a fresh extraction, which leaves
+    // the dot files out and on Windows may print backslashes, so
+    // each listed path is read with forward slashes. Either list
+    // names src/lib.rs, and neither may name a file under scripts.
     let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
     let output = std::process::Command::new(cargo)
         .args([
@@ -815,13 +818,15 @@ fn the_package_carries_no_script() {
         String::from_utf8_lossy(&output.stderr)
     );
     let listed = String::from_utf8(output.stdout).unwrap();
-    let files: Vec<&str> = listed.lines().collect();
-    assert!(files.contains(&"src/lib.rs"), "{listed}");
-    let scripts: Vec<&&str> = files
+    let files: Vec<String> = listed.lines().map(|line| line.replace('\\', "/")).collect();
+    assert!(files.iter().any(|file| file == "src/lib.rs"), "{listed}");
+    let scripts: Vec<&String> = files
         .iter()
         .filter(|file| file.starts_with("scripts/"))
         .collect();
     assert!(scripts.is_empty(), "{scripts:?}");
+    // The wider entry stands in place of the narrower one.
+    assert!(!read("Cargo.toml").contains("\"scripts/media/**\""));
 }
 
 /// Every file under a directory, at any depth.
