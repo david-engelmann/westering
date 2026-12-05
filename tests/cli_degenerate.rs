@@ -23,31 +23,49 @@ fn printed_help(args: &[&str], usage: &str) {
 }
 
 /// A refusal on standard error at status 2, with nothing printed on
-/// standard output.
-fn refused(args: &[&str]) {
+/// standard output, whose first line is clap's own.
+fn refused(args: &[&str], first_line: &str) {
     let out = run_cli_at_root(args);
     assert_eq!(out.code, 2, "args {args:?}, stdout {}", out.stdout);
     assert_eq!(out.stdout, "", "args {args:?}");
-    assert!(
-        out.stderr.starts_with("error: "),
+    assert_eq!(
+        out.stderr.lines().next(),
+        Some(first_line),
         "args {args:?}, stderr {}",
         out.stderr
     );
 }
 
+/// The line clap refuses the token with where it reads it as a
+/// positional the parser does not take.
+const UNEXPECTED: &str = "error: unexpected argument '--' found";
+
 #[test]
 fn a_degenerate_token_refuses_ahead_of_a_help_token_behind_it() {
     // CLI-17. At the root, with an empty value, ahead of the version
     // token, and at every subcommand.
-    refused(&["--=x", "--help"]);
-    refused(&["--=", "--help"]);
-    refused(&["--=x", "--version"]);
-    refused(&["--=x", "-h"]);
-    for subcommand in ["detect", "import", "intervene", "mcp"] {
-        refused(&[subcommand, "--=x", "--help"]);
-        refused(&[subcommand, "--=", "-h"]);
+    refused(&["--=x", "--help"], UNEXPECTED);
+    refused(&["--=", "--help"], UNEXPECTED);
+    refused(&["--=x", "--version"], UNEXPECTED);
+    refused(&["--=x", "-h"], UNEXPECTED);
+    for subcommand in ["detect", "import", "intervene"] {
+        refused(&[subcommand, "--=x", "--help"], UNEXPECTED);
+        refused(&[subcommand, "--=", "-h"], UNEXPECTED);
     }
-    refused(&["detect", "--trace", "t.json", "--=x", "--help"]);
+    // The one long of mcp is --help, so clap reads the empty long as
+    // that flag carrying the text after the equals sign.
+    refused(
+        &["mcp", "--=x", "--help"],
+        "error: unexpected value 'x' for '--help' found; no more were expected",
+    );
+    refused(
+        &["mcp", "--=", "-h"],
+        "error: unexpected value '' for '--help' found; no more were expected",
+    );
+    refused(
+        &["detect", "--trace", "t.json", "--=x", "--help"],
+        UNEXPECTED,
+    );
 }
 
 #[test]

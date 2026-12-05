@@ -28,7 +28,7 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 
 ### Fixed
 
-- A token that begins with two dashes and an equals sign, such as `--=x`, is refused at status 2 where the command line reaches it, at the root and after every subcommand, so a help or version token behind it no longer prints help, as the argparse the command line follows refuses it.
+- A token that begins with two dashes and an equals sign, such as `--=x`, is refused at status 2 where the command line reaches it, at the root and after every subcommand, so a help or version token behind it no longer fires, as the argparse the command line follows refuses it.
 
 ## 0.1.0 - 2026-12-05
 
