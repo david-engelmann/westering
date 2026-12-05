@@ -61,3 +61,4 @@ The table lists every section of the contract in order, with the identifiers of 
 | Polish slice, value equality and float rendering mutation pins | POL-13 to POL-16 | 4 |
 | Naming slice, plain description and package contents | NAME-1 to NAME-5 | 5 |
 | Command line slice, the degenerate long token | CLI-17 | 1 |
+| Observability slice, OpenTelemetry traces in and out | OBS-1 to OBS-13 | 13 |
