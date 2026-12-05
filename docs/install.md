@@ -51,7 +51,7 @@ An installed binary runs as `westering` from the path, and a build from a clone 
 
 ```console
 $ ./target/debug/westering --help
-Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to show which rescue, from a nudge to a fork, clears each stall.
+Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.
 
 Usage: westering <COMMAND>
 

@@ -1,8 +1,8 @@
 # westering
 
-Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to show which rescue, from a nudge to a fork, clears each stall.
+Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.
 
-Hand it a log of the tool calls an agent made, and it reports whether the agent kept repeating the same call or kept calling one tool that found nothing, with the steps where that happened. It also runs six scripted scenarios that show which kind of prompt, from a short nudge up to splitting the work, clears each kind of stall. It works offline on the files you give it. It never calls a model and never touches a running agent.
+Hand it a log of the tool calls an agent made, and it reports whether the agent kept repeating the same call or kept calling one tool that found nothing, with the steps where that happened. It also runs six scripted scenarios that test which kind of prompt, from a short nudge up to splitting the work, gets a stuck agent moving again, and one where nothing does. It works offline on the files you give it. It never calls a model and never touches a running agent.
 
 [![CI](https://github.com/david-engelmann/westering/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/westering/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/david-engelmann/westering/blob/main/LICENSE) [![crates.io](https://img.shields.io/crates/v/westering.svg)](https://crates.io/crates/westering) [![docs.rs](https://img.shields.io/docsrs/westering)](https://docs.rs/westering)
 
