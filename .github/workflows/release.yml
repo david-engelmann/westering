@@ -62,6 +62,25 @@ jobs:
             echo "error: CHANGELOG.md dates $VERSION $RELEASE_DATE, not $TODAY, the UTC date of this push" >&2
             exit 1
           fi
+          IN_UNRELEASED=false
+          UNRELEASED_ENTRY=false
+          while IFS= read -r LINE; do
+            if [[ "$IN_UNRELEASED" == true ]]; then
+              if [[ "$LINE" == "## "* ]]; then
+                break
+              fi
+              if [[ -n "${LINE//[[:space:]]/}" ]]; then
+                UNRELEASED_ENTRY=true
+                break
+              fi
+            elif [[ "$LINE" == "## Unreleased" ]]; then
+              IN_UNRELEASED=true
+            fi
+          done < CHANGELOG.md
+          if [[ "$EVENT_NAME" == "push" && "$UNRELEASED_ENTRY" == true ]]; then
+            echo "error: CHANGELOG.md holds an entry under ## Unreleased, which this release would leave out" >&2
+            exit 1
+          fi
           PRERELEASE=false
           if [[ "$TAG" == *-* ]]; then
             PRERELEASE=true
