@@ -2,7 +2,7 @@
 
 An offline policy lab for a graded stall rescue ladder. It reads recorded traces of agent work, detects looping and fixation stalls, and replays scripted scenarios against the ladder, recording which rung clears the stall.
 
-[![CI](https://github.com/david-engelmann/westering/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/westering/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/david-engelmann/westering/blob/main/LICENSE)
+[![CI](https://github.com/david-engelmann/westering/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/westering/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/david-engelmann/westering/blob/main/LICENSE) [![crates.io](https://img.shields.io/crates/v/westering.svg)](https://crates.io/crates/westering) [![docs.rs](https://img.shields.io/docsrs/westering)](https://docs.rs/westering)
 
 ![A terminal recording of westering finding a loop in a trace, a tool fixation in a trace and in a Claude Code log, and the ladder clearing a stall at the smaller subtask rung](https://raw.githubusercontent.com/david-engelmann/westering/main/docs/media/demo.gif)
 
@@ -81,7 +81,7 @@ $ ./target/debug/westering detect --trace examples/logs/claude_code_session.json
 ## Documentation
 
 - [Documentation index](https://github.com/david-engelmann/westering/blob/main/docs/README.md)
-- [Install](https://github.com/david-engelmann/westering/blob/main/docs/install.md), from source, with cargo install, or from a release archive
+- [Install](https://github.com/david-engelmann/westering/blob/main/docs/install.md), from crates.io, from a clone, or from a release archive
 - [Command line reference](https://github.com/david-engelmann/westering/blob/main/docs/cli.md), the four subcommands, the version flag and the exit codes
 - [MCP server](https://github.com/david-engelmann/westering/blob/main/docs/mcp.md), detect and intervene as tools for an MCP client
 - [Importing agent logs](https://github.com/david-engelmann/westering/blob/main/docs/import.md), detect and import on OpenAI and Anthropic tool call logs
@@ -148,7 +148,17 @@ $ westering detect --trace examples/looping_trace.json
 
 ## Install
 
-Westering is a Rust crate that builds from source with cargo.
+Westering is published on [crates.io](https://crates.io/crates/westering), and cargo builds and installs it with Rust 1.88 or newer.
+
+```sh
+cargo install westering --locked
+```
+
+`cargo binstall westering` installs the release archive for the machine instead of building from source.
+
+Prebuilt binaries for Linux, macOS and Windows are attached to each [release](https://github.com/david-engelmann/westering/releases), and the [install page](https://github.com/david-engelmann/westering/blob/main/docs/install.md) gives the script that fetches one and checks its sum.
+
+From a clone, cargo builds it in place.
 
 ```sh
 git clone https://github.com/david-engelmann/westering.git
@@ -157,8 +167,6 @@ cargo build
 ```
 
 The binary lands at target/debug/westering, and the test suite runs with `cargo test`.
-
-Prebuilt binaries for Linux, macOS and Windows are attached to each [release](https://github.com/david-engelmann/westering/releases), and the [install page](https://github.com/david-engelmann/westering/blob/main/docs/install.md) gives the script that fetches one and checks its sum.
 
 ## Usage
 

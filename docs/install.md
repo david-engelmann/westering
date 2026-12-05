@@ -1,6 +1,14 @@
 # Install
 
-Westering is a Rust command line tool. It builds from source with cargo and needs Rust 1.88 or newer.
+Westering is a Rust command line tool, published on crates.io. Cargo builds it from source with Rust 1.88 or newer, and each release also carries prebuilt binaries.
+
+## From crates.io
+
+```sh
+cargo install westering --locked
+```
+
+This builds the latest published version and puts `westering` in the cargo bin directory, usually `~/.cargo/bin`. With [cargo-binstall](https://github.com/cargo-bins/cargo-binstall) on the machine, `cargo binstall westering` installs instead the archive each release carries for the machine, which the section on prebuilt binaries below describes.
 
 ## From a clone
 
@@ -12,13 +20,13 @@ cargo build --release
 
 The binary lands at `target/release/westering`. A debug build with `cargo build` lands at `target/debug/westering`, which is the path every example in these docs uses.
 
-## With cargo install
+## From the main branch
 
 ```sh
 cargo install --git https://github.com/david-engelmann/westering --locked
 ```
 
-This puts `westering` in the cargo bin directory, usually `~/.cargo/bin`.
+This builds the main branch, which can hold changes that no release carries yet, and puts `westering` in the cargo bin directory.
 
 ## Prebuilt binaries
 
@@ -33,7 +41,7 @@ curl -fsSLO https://raw.githubusercontent.com/david-engelmann/westering/main/ins
 sh install.sh
 ```
 
-On Windows, download the zip from the release page, compare the hash `Get-FileHash -Algorithm SHA256 <zip>` prints with the zip's line in `SHA256SUMS`, ignoring the case of the letters since `Get-FileHash` prints uppercase hex and `SHA256SUMS` holds lowercase, and put `westering.exe` on your PATH. Once the crate is also published to crates.io, `cargo binstall westering` will read the same archives.
+On Windows, download the zip from the release page, compare the hash `Get-FileHash -Algorithm SHA256 <zip>` prints with the zip's line in `SHA256SUMS`, ignoring the case of the letters since `Get-FileHash` prints uppercase hex and `SHA256SUMS` holds lowercase, and put `westering.exe` on your PATH.
 
 ## Check the install
 
