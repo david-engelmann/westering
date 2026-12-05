@@ -6,6 +6,7 @@
 - [Command line reference](cli.md)
 - [MCP server](mcp.md)
 - [Importing agent logs](import.md)
+- [Observability](observability.md)
 - [Trace format](trace-format.md)
 - [Bring your own trace](bring-your-own-trace.md)
 - [Detectors](detectors.md)

@@ -68,15 +68,17 @@ $ westering detect --trace examples/logs/claude_code_session.jsonl --format auto
 }
 ```
 
+Detect reads the traces an OpenTelemetry stack records too, under the GenAI or the OpenInference conventions, with `--format otel`. With `--output otlp` it writes each stall back as a span in the agent's own trace, linked to the calls that make it, and import and intervene write a trace or a session as spans the same way. The [observability page](https://github.com/david-engelmann/westering/blob/main/docs/observability.md) shows both directions.
+
 ## Scope
 
 | Area | Westering does | Westering does not |
 | --- | --- | --- |
-| Input | Reads recorded traces and OpenAI and Anthropic tool call logs, and runs six scripted sandbox scenarios | Watch or touch a live agent |
+| Input | Reads recorded traces, OpenAI and Anthropic tool call logs, and OpenTelemetry trace exports, and runs six scripted sandbox scenarios | Watch or touch a live agent |
 | Detection | Catches looping and tool fixation, each with an evidence span | Decide with a model whether a stall happened |
 | Rescue | Escalates through nudge, sharper prompt, smaller subtask, and fork in that order | Build or call the kill rung |
 | Judgment | Plays back recorded severity and recovery answers from fixture files | Call a model or the network |
-| Record | Prints every scenario as one JSON session record | Record rescues only a human could make |
+| Record | Prints every scenario as one JSON session record, and any answer as OpenTelemetry spans on request | Record rescues only a human could make |
 
 ## Related tools
 
@@ -90,6 +92,7 @@ $ westering detect --trace examples/logs/claude_code_session.jsonl --format auto
 - [Command line reference](https://github.com/david-engelmann/westering/blob/main/docs/cli.md), the four subcommands, the version flag and the exit codes
 - [MCP server](https://github.com/david-engelmann/westering/blob/main/docs/mcp.md), detect and intervene as tools for an MCP client
 - [Importing agent logs](https://github.com/david-engelmann/westering/blob/main/docs/import.md), detect and import on OpenAI and Anthropic tool call logs
+- [Observability](https://github.com/david-engelmann/westering/blob/main/docs/observability.md), reading OpenTelemetry traces and writing stalls, traces and sessions back as OTLP spans
 - [Bring your own trace](https://github.com/david-engelmann/westering/blob/main/docs/bring-your-own-trace.md), writing a trace by hand and running detect on it
 - [Trace format](https://github.com/david-engelmann/westering/blob/main/docs/trace-format.md), the JSON shape detect reads and its refusals
 - [Detectors](https://github.com/david-engelmann/westering/blob/main/docs/detectors.md), the looping and tool fixation rules

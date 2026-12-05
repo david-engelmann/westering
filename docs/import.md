@@ -1,8 +1,8 @@
 # Importing agent logs
 
-This page shows how to point westering at a log of tool calls that an agent already wrote.
+This page shows how to point westering at a log of tool calls that an agent already wrote, or at the trace an OpenTelemetry stack recorded of it.
 
-`detect` and `import` read the tool call logs that agent frameworks write, as well as the native [trace format](trace-format.md). A log records the tool, the arguments and the result of each call, and no log records whether a call moved the work forward, so westering derives that progress flag from the recorded results under a rule you can name.
+`detect` and `import` read the tool call logs that agent frameworks write and the OpenTelemetry trace exports that observability stacks record, as well as the native [trace format](trace-format.md). A log records the tool, the arguments and the result of each call, and no log records whether a call moved the work forward, so westering derives that progress flag from the recorded results under a rule you can name.
 
 The repository carries three synthetic logs under `examples/logs`, each written for this repository and each showing a stall.
 
@@ -82,7 +82,8 @@ The goal of the imported trace is the first user message that carries words of i
 | `trace` | The native trace format, the detect default |
 | `openai` | Chat Completions `tool_calls` and `tool` messages, and Responses `function_call`, `custom_tool_call` and their output items, in one JSON document or in JSON Lines |
 | `anthropic` | `tool_use` blocks in assistant messages and `tool_result` blocks in user messages, with `is_error` read as a failed call, in one JSON document or in JSON Lines |
-| `auto` | A native trace when the file is one object holding `trace_id` and `events`, then anthropic when the anthropic reader finds a tool call in it, then openai when the openai reader finds one, the import default |
+| `otel` | Tool spans of an OTLP/JSON trace export under the OpenTelemetry GenAI or the OpenInference conventions, in one request or in JSON Lines, as the [observability](observability.md) page describes |
+| `auto` | A native trace when the file is one object holding `trace_id` and `events`, then anthropic when the anthropic reader finds a tool call in it, then openai when the openai reader finds one, then otel when the otel reader finds one, the import default |
 
 A JSON Lines record wrapped under `message`, as Claude Code logs write it, or under `payload` with the type `response_item`, as Codex logs write it, is unwrapped first.
 
@@ -123,7 +124,7 @@ error: log holds no tool calls in the openai format, examples/logs/claude_code_s
 exit 2
 ```
 
-Under `auto` a file that is none of the three is refused.
+Under `auto` a file that is none of the four is refused.
 
 ```console
 $ printf '{"note": "no calls here"}' > target/neither.json && ./target/debug/westering import --trace target/neither.json; echo "exit $?"

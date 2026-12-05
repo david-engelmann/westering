@@ -2,7 +2,7 @@
 
 This page lists every command westering understands and what each one prints.
 
-Westering has four subcommands. detect, import and intervene each print one JSON document to standard output and read only the files they are handed, and mcp serves detect and intervene as tools to an MCP client. The root also prints the version.
+Westering has four subcommands. detect, import and intervene each print one JSON document to standard output, or with `--output otlp` an OpenTelemetry trace export request, and read only the files they are handed, and mcp serves detect and intervene as tools to an MCP client. The root also prints the version.
 
 ```console
 $ ./target/debug/westering --help
@@ -31,14 +31,15 @@ Usage: westering detect [OPTIONS] --trace <TRACE>
 
 Options:
       --trace <TRACE>        Path to a trace file or a tool call log
-      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, auto]
+      --format <FORMAT>      How to read the file [default: trace] [possible values: trace, openai, anthropic, otel, auto]
       --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]
+      --output <OUTPUT>      The output form, json for the document or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]
   -h, --help                 Print help
 ```
 
 `detect` reads one trace file, runs the looping and tool fixation detectors over it, and prints the detections. The [trace format](trace-format.md) page describes the input and the [detectors](detectors.md) page describes the rules.
 
-`--format` names how the file is read. `trace`, the default, is the native trace format, `openai` and `anthropic` read a tool call log, and `auto` decides from the file. `--progress` names the rule that marks a logged call as progress, `tool-result` when it is not named, and it is refused beside the trace format. The [importing agent logs](import.md) page describes the formats and the rules.
+`--format` names how the file is read. `trace`, the default, is the native trace format, `openai` and `anthropic` read a tool call log, `otel` reads an OpenTelemetry trace export in OTLP JSON, and `auto` decides from the file. `--progress` names the rule that marks a logged call as progress, `tool-result` when it is not named, and it is refused beside the trace format. The [importing agent logs](import.md) page describes the formats and the rules. `--output otlp` prints each detection as a stall span in an OTLP JSON export request, joined to the input's own trace when the input was read under the otel format, as the [observability](observability.md) page describes.
 
 ```console
 $ ./target/debug/westering detect --trace examples/logs/openai_chat.json --format auto
@@ -71,12 +72,13 @@ Usage: westering import [OPTIONS] --trace <TRACE>
 
 Options:
       --trace <TRACE>        Path to a trace file or a tool call log
-      --format <FORMAT>      How to read the file [default: auto] [possible values: trace, openai, anthropic, auto]
+      --format <FORMAT>      How to read the file [default: auto] [possible values: trace, openai, anthropic, otel, auto]
       --progress <PROGRESS>  The rule that marks a logged call as progress, tool-result when not named [possible values: tool-result, call-result]
+      --output <OUTPUT>      The output form, json for the document or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]
   -h, --help                 Print help
 ```
 
-`import` prints the native trace a trace file or a tool call log reads as, the document detect reads, in the same pretty form. Its `--format` defaults to `auto`, and its `--progress` is the one detect takes. Detect run on the printed document gives the detections it gives on the log, so an imported log can be kept and run again as a trace.
+`import` prints the native trace a trace file or a tool call log reads as, the document detect reads, in the same pretty form. Its `--format` defaults to `auto`, and its `--progress` is the one detect takes. Detect run on the printed document gives the detections it gives on the log, so an imported log can be kept and run again as a trace. `--output otlp` prints the trace as spans instead, which the otel format reads back as the same trace.
 
 ```console
 $ ./target/debug/westering import --trace examples/logs/openai_chat.json > target/imported.json && ./target/debug/westering detect --trace target/imported.json | grep -E '"(shape|start_step|end_step)"'
@@ -96,10 +98,11 @@ Usage: westering intervene [OPTIONS] --scenario <SCENARIO>
 Options:
       --scenario <SCENARIO>  The scripted scenario to run [possible values: fixation-clears-on-nudge, loop-clears-on-nudge, loop-needs-fork, loop-needs-sharper, loop-needs-subtask, loop-never-clears]
       --fixtures <FIXTURES>  Path to a directory of recorded judgment fixtures
+      --output <OUTPUT>      The output form, json for the session record or otlp for an OpenTelemetry trace export request [default: json] [possible values: json, otlp]
   -h, --help                 Print help
 ```
 
-`intervene` runs one of the six committed scripted scenarios in a local sandbox and prints the session record. With `--fixtures <dir>` the session also consults recorded judgment answers, as the [judgment fixtures](judgment-fixtures.md) page describes. Any other scenario name is refused.
+`intervene` runs one of the six committed scripted scenarios in a local sandbox and prints the session record. With `--fixtures <dir>` the session also consults recorded judgment answers, as the [judgment fixtures](judgment-fixtures.md) page describes. `--output otlp` prints the session as one trace of spans, its calls, stalls and rescues. Any other scenario name is refused.
 
 ```console
 $ ./target/debug/westering intervene --scenario no-such-scenario; echo "exit $?"

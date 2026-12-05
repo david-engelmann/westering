@@ -70,6 +70,10 @@ examples/bring_your_own_trace.json matches examples/bring_your_own_detections.js
 examples/logs/openai_chat.json matches examples/logs/openai_chat_detections.json
 examples/logs/codex_session.jsonl matches examples/logs/codex_session_detections.json
 examples/logs/claude_code_session.jsonl matches examples/logs/claude_code_session_detections.json
+examples/otel/genai.json matches examples/otel/genai_detections.json
+examples/otel/genai.json matches examples/otel/genai_stalls.json
+examples/otel/openinference.json matches examples/otel/openinference_detections.json
+examples/otel/openinference.json matches examples/otel/openinference_stalls.json
 scenario fixation-clears-on-nudge matches examples/scenarios/fixation-clears-on-nudge.json
 scenario loop-clears-on-nudge matches examples/scenarios/loop-clears-on-nudge.json
 scenario loop-needs-fork matches examples/scenarios/loop-needs-fork.json

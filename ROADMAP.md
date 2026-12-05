@@ -6,7 +6,7 @@ This page names the open directions the repository already describes. It makes n
 
 ## Open directions
 
-More recorded log formats. Detect and import read the native trace format and the OpenAI and Anthropic tool call logs today, which covers Claude Code logs, Codex logs and saved API messages. Another agent's log format would enter the same way, as a reader that turns its tool calls into a trace, with progress derived under the same two rules.
+More recorded log formats. Detect and import read the native trace format and the OpenAI and Anthropic tool call logs today, which covers Claude Code logs, Codex logs and saved API messages. They also read OpenTelemetry trace exports under the GenAI and OpenInference conventions, which covers any agent an OpenTelemetry stack already traces. Another agent's log format would enter the same way, as a reader that turns its tool calls into a trace, with progress derived under the same two rules.
 
 Scenarios of your own. `intervene` takes only the six committed scenario names, as the [FAQ](https://github.com/david-engelmann/westering/blob/main/docs/faq.md) says. Running a scenario a user writes through the ladder is not supported.
 
