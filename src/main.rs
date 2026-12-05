@@ -332,19 +332,11 @@ fn log_failure(error: LoadLogError) -> anyhow::Error {
 /// trace reader, where a progress rule is refused as beside the
 /// trace format, a log is read by the importer in the format
 /// sniffed, and a file of neither kind is refused. An imported
-/// format runs under the rule tool-result when none is named.
+/// format runs under the rule tool-result when none is named. A file
+/// read under the otel format answers the tool span of each event
+/// beside the trace, so a stall span can join the trace it was found
+/// in, and every other input answers none.
 fn read_trace_input(
-    input: Input<'_>,
-    read_as: ReadAs,
-    progress: Option<ProgressRule>,
-) -> anyhow::Result<Trace> {
-    read_input(input, read_as, progress).map(|(trace, _)| trace)
-}
-
-/// Read the detect input as [`read_trace_input`] does, answering
-/// with the trace the tool spans of a file read under the otel
-/// format, so a stall span can join the trace it was found in.
-fn read_input(
     input: Input<'_>,
     read_as: ReadAs,
     progress: Option<ProgressRule>,
@@ -481,7 +473,7 @@ fn document_text(document: &Value) -> String {
 
 fn cmd_detect(args: &DetectArgs) -> anyhow::Result<i32> {
     let (read_as, rule) = flags_reading(&args.format, args.progress.as_deref())?;
-    let (trace, spans) = read_input(Input::File(&args.trace), read_as, rule)?;
+    let (trace, spans) = read_trace_input(Input::File(&args.trace), read_as, rule)?;
     let document = if otlp(&args.output) {
         otel::detect_request(&trace, spans.as_deref(), &detect(&trace))
     } else {
@@ -493,7 +485,7 @@ fn cmd_detect(args: &DetectArgs) -> anyhow::Result<i32> {
 
 fn cmd_import(args: &ImportArgs) -> anyhow::Result<i32> {
     let (read_as, rule) = flags_reading(&args.format, args.progress.as_deref())?;
-    let trace = read_trace_input(Input::File(&args.trace), read_as, rule)?;
+    let (trace, _) = read_trace_input(Input::File(&args.trace), read_as, rule)?;
     let document = if otlp(&args.output) {
         otel::trace_request(&trace)
     } else {
@@ -1924,9 +1916,18 @@ mod tests {
 
     /// CLI-4. The two tables name each reading and rule once, in
     /// the order the help and the tool schema list them.
+    //
+    // Altered by the observability slice, OBS-6, a named consequence
+    // of the otel format joining the table before auto. The two
+    // lists and the spoken list name otel, and otel names its
+    // reading.
     #[test]
     fn the_tables_name_each_reading_and_rule_once() {
-        assert_eq!(format_names(), vec!["trace", "openai", "anthropic", "auto"]);
+        assert_eq!(
+            format_names(),
+            vec!["trace", "openai", "anthropic", "otel", "auto"]
+        );
+        assert_eq!(read_as_named("otel"), Some(ReadAs::Log(Format::Otel)));
         assert_eq!(progress_names(), vec!["tool-result", "call-result"]);
         assert_eq!(read_as_named("trace"), Some(ReadAs::Native));
         assert_eq!(read_as_named("openai"), Some(ReadAs::Log(Format::Openai)));
@@ -1943,7 +1944,7 @@ mod tests {
         assert_eq!(progress_named("tool_result"), None);
         assert_eq!(
             spoken_list(&format_names()),
-            "trace, openai, anthropic and auto"
+            "trace, openai, anthropic, otel and auto"
         );
     }
 }

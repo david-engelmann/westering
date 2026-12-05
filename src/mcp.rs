@@ -513,7 +513,8 @@ fn run_detect(arguments: &Value) -> Result<Value, String> {
             format!("progress must be one of {}", spoken_list(&progress_names()))
         })?),
     };
-    let trace = read_trace_input(input, read_as, progress).map_err(|error| error.to_string())?;
+    let (trace, _) =
+        read_trace_input(input, read_as, progress).map_err(|error| error.to_string())?;
     Ok(detect_document(&trace))
 }
 
