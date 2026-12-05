@@ -4,7 +4,7 @@ These pages explain how westering reads a trace, what its detectors catch, how t
 
 | Page | What it covers |
 | --- | --- |
-| [Install](install.md) | Building from source, cargo install, and the prebuilt archives a release will carry |
+| [Install](install.md) | Building from source, cargo install, and the prebuilt archives each release carries |
 | [Command line reference](cli.md) | The four subcommands, their flags, the version flag, and the exit codes 0, 1, 2 and 120 |
 | [MCP server](mcp.md) | Serving detect and intervene as tools to an MCP client, with a client configuration |
 | [Importing agent logs](import.md) | Reading OpenAI and Anthropic tool call logs with detect and import, the formats, and the progress rules |

@@ -158,6 +158,8 @@ cargo build
 
 The binary lands at target/debug/westering, and the test suite runs with `cargo test`.
 
+Prebuilt binaries for Linux, macOS and Windows are attached to each [release](https://github.com/david-engelmann/westering/releases), and the [install page](https://github.com/david-engelmann/westering/blob/main/docs/install.md) gives the script that fetches one and checks its sum.
+
 ## Usage
 
 ### detect

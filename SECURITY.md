@@ -6,7 +6,7 @@ westering runs offline as a local command line tool and Rust library. It opens n
 
 ## Supported versions
 
-No release has been published yet. Security fixes land on `main`, and once releases exist, on the latest release series.
+The 0.1.x series is supported. Security fixes land on `main` and in a new release of the latest series.
 
 ## Reporting a vulnerability
 
