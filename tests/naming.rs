@@ -152,3 +152,83 @@ fn the_package_carries_no_git_dot_file() {
         assert!(!files.iter().any(|file| file == dot), "{listed}");
     }
 }
+
+/// The frontmatter description of the Agent Skill.
+fn skill_description() -> String {
+    let skill = read("skills/westering/SKILL.md");
+    let line = skill
+        .lines()
+        .find(|line| line.starts_with("description: "))
+        .expect("SKILL.md carries a description");
+    line["description: ".len()..].to_string()
+}
+
+#[test]
+fn the_skill_description_says_what_then_when() {
+    // NAME-4.
+    let description = skill_description();
+    let sentences: Vec<&str> = description.split_inclusive(". ").map(str::trim).collect();
+    assert_eq!(sentences.len(), 2, "{description}");
+    assert!(
+        sentences[0].starts_with("Check your own log"),
+        "{description}"
+    );
+    assert!(sentences[1].starts_with("Use when "), "{description}");
+    assert!(sentences[1].ends_with('.'), "{description}");
+}
+
+#[test]
+fn a_file_an_agent_wrote_is_a_log() {
+    // NAME-5. The phrases are built here so this file does not hold
+    // them itself.
+    let codex = ["codex session", "file"].join(" ");
+    let claude = ["claude code", "transcript"].join(" ");
+    let session = ["session", "log"].join(" ");
+    let mut found = Vec::new();
+    for path in files_under(&root()) {
+        let relative = path
+            .strip_prefix(root())
+            .expect("under the root")
+            .to_string_lossy()
+            .replace('\\', "/");
+        if relative == "CONTRACT.md" {
+            continue;
+        }
+        let Ok(text) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        let mut lower = text.to_lowercase();
+        if relative == "CHANGELOG.md" {
+            // The released sections are the record, and only the
+            // Unreleased section above the first version heading is
+            // read.
+            let released = lower.find("\n## 0.").unwrap_or(lower.len());
+            lower.truncate(released);
+        }
+        for phrase in [&codex, &claude] {
+            if lower.contains(phrase.as_str()) {
+                found.push(format!("{relative} holds {phrase:?}"));
+            }
+        }
+        if lower.contains(session.as_str()) && relative != "docs/agent-session.md" {
+            found.push(format!("{relative} holds {session:?}"));
+        }
+    }
+    assert!(found.is_empty(), "{found:#?}");
+    let skill = read("skills/westering/SKILL.md");
+    assert!(
+        skill.lines().any(|line| line
+            .starts_with("`intervene` runs a scripted scenario with its own test agent, not you.")),
+        "SKILL.md lacks the line on the test agent"
+    );
+    let crate_docs = read("src/import.rs")
+        .lines()
+        .filter_map(|line| line.strip_prefix("//!"))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let crate_docs = crate_docs.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        crate_docs.contains("the shape of Claude Code logs and of streamed JSON output"),
+        "{crate_docs}"
+    );
+}
