@@ -16,6 +16,10 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 - The README opens with a summary in plain words. Its Try it section installs the published crate and fetches the example trace, its agent section installs the binary and the skill the way the Agent Skill does, and the full scenario record it printed now stands as a link to the committed example it matched.
 - The roadmap describes the released 0.1.0 and the open directions the repository names, and no longer speaks of build stages.
 
+### Removed
+
+- The crate package no longer carries scripts/check_console_blocks.py, the checker of the console blocks in the pages the package leaves out.
+
 ## 0.1.0 - 2026-12-05
 
 ### Changed
