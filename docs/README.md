@@ -2,7 +2,7 @@
 
 These pages show how to use westering, a tool that tells you when an AI agent is stuck.
 
-These pages explain how westering reads a trace, what its detectors catch, how the rescue ladder escalates, and how recorded judgments enter a scenario. Every command on these pages runs from the repository root after `cargo build`, and every output block was captured from a real run of the binary.
+They explain how westering reads a trace, what its detectors catch, how the rescue ladder escalates, and how recorded judgments enter a scenario. Every command on these pages runs from the repository root after `cargo build`, and every output block was captured from a real run of the binary.
 
 | Page | What it covers |
 | --- | --- |

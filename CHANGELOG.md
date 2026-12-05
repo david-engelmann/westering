@@ -11,7 +11,7 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 
 ### Changed
 
-- Every page of the docs and the handbook opens with a sentence in plain words that says what the page is for, and the README, the docs index, the FAQ and the handbook intro use one name for each thing: a trace is the native JSON file, a log is the tool call log an agent wrote, a session record is the JSON that intervene prints, and a scenario is one of the six scripted sandbox runs.
+- Every page of the docs and the handbook opens with a sentence in plain words that says what the page is for, and the README, the docs index, the FAQ and the handbook intro use one name for each thing. A trace is the native JSON file, a log is the tool call log an agent wrote, a session record is the JSON that intervene prints, and a scenario is one of the six scripted sandbox runs.
 - The security policy covers the MCP server, which reads the files and directories its tool calls name, and says what a result and a refusal can show of them.
 - The release workflow refuses a tag pushed while the Unreleased section of the changelog holds an entry, a dry run warns of one, and CONTRIBUTING.md adds publishing the crate from the tag to the order of a release.
 - The Agent Skill tells an agent to install a missing binary from crates.io.

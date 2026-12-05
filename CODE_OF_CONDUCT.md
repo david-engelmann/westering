@@ -4,7 +4,7 @@ Westering adopts the [Contributor Covenant, version 2.1](https://www.contributor
 
 ## What it covers
 
-The Covenant covers how people treat each other wherever they take part in westering: issues, pull requests, review comments, discussions and any other space that belongs to the project. It also covers a person who speaks for the project in public. It asks for kind and respectful behavior, for welcoming people of every background and level of experience, for useful feedback given and taken gracefully, and for putting the community ahead of any one person. It rules out harassment, insults, sexualized attention, personal attacks, and publishing someone's private information. It also sets out what the maintainer may do in response, from a private warning to a permanent ban.
+The Covenant covers how people treat each other wherever they take part in westering, in issues, pull requests, review comments, discussions and any other space that belongs to the project. It also covers a person who speaks for the project in public. It asks for kind and respectful behavior, for welcoming people of every background and level of experience, for useful feedback given and taken gracefully, and for putting the community ahead of any one person. It rules out harassment, insults, sexualized attention, personal attacks, and publishing someone's private information. It also sets out what the maintainer may do in response, from a private warning to a permanent ban.
 
 ## Reporting
 
