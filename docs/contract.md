@@ -65,3 +65,4 @@ The table lists every section of the contract in order, with the identifiers of 
 | Observability slice review amendment | OBS-14 to OBS-16 | 3 |
 | Observability slice second review amendment | OBS-17 | 1 |
 | Visuals slice, figures drawn from the committed data | VIS-1 to VIS-5 | 5 |
+| Docs polish slice, the handbook and the pages catch up | DOC-1 to DOC-5 | 5 |
