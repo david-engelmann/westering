@@ -89,6 +89,9 @@ struct Span {
     end: String,
     attributes: Vec<(String, Value)>,
     failed: bool,
+    /// Whether the span carries a time that is neither a JSON
+    /// integer nor a decimal string, which refuses the file.
+    bad_time: bool,
 }
 
 impl Span {
@@ -150,13 +153,33 @@ fn int_of(value: Option<&Value>) -> Option<String> {
     }
 }
 
-/// An id as text compared without regard to case. An id that is
-/// all zeros names nothing, as the specification says of an
-/// invalid id, and reads as no id.
-fn id_of(value: Option<&Value>) -> String {
+/// An id as lowercase hex, compared without regard to case. An id
+/// of any other length or alphabet, base64 among them, or of all
+/// zeros, which the specification calls invalid, reads as no id.
+fn id_of(value: Option<&Value>, length: usize) -> String {
     match value.and_then(Value::as_str) {
-        Some(text) if !text.bytes().all(|byte| byte == b'0') => text.to_lowercase(),
+        Some(text)
+            if text.len() == length
+                && text.bytes().all(|byte| byte.is_ascii_hexdigit())
+                && !text.bytes().all(|byte| byte == b'0') =>
+        {
+            text.to_lowercase()
+        }
         _ => String::new(),
+    }
+}
+
+/// The length in hex characters of a trace id and of a span id.
+const TRACE_ID_LENGTH: usize = 32;
+const SPAN_ID_LENGTH: usize = 16;
+
+/// A time in nanoseconds, zero when the span leaves it out or
+/// writes null, and none when it is neither a JSON integer nor a
+/// decimal string.
+fn time_of(value: Option<&Value>) -> Option<String> {
+    match value {
+        None | Some(Value::Null) => Some("0".to_string()),
+        present => int_of(present),
     }
 }
 
@@ -215,19 +238,22 @@ fn any_value(value: Option<&Value>) -> Value {
 }
 
 fn read_span(span: &Value) -> Span {
-    let parent = id_of(span.get("parentSpanId"));
+    let parent = id_of(span.get("parentSpanId"), SPAN_ID_LENGTH);
     let status = span.get("status").and_then(|status| status.get("code"));
+    let start = time_of(span.get("startTimeUnixNano"));
+    let end = time_of(span.get("endTimeUnixNano"));
     Span {
-        trace_id: id_of(span.get("traceId")),
-        span_id: id_of(span.get("spanId")),
+        trace_id: id_of(span.get("traceId"), TRACE_ID_LENGTH),
+        span_id: id_of(span.get("spanId"), SPAN_ID_LENGTH),
         parent_span_id: Some(parent).filter(|id| !id.is_empty()),
         name: span
             .get("name")
             .and_then(Value::as_str)
             .unwrap_or_default()
             .to_string(),
-        start: int_of(span.get("startTimeUnixNano")).unwrap_or_else(|| "0".to_string()),
-        end: int_of(span.get("endTimeUnixNano")).unwrap_or_else(|| "0".to_string()),
+        bad_time: start.is_none() || end.is_none(),
+        start: start.unwrap_or_else(|| "0".to_string()),
+        end: end.unwrap_or_else(|| "0".to_string()),
         attributes: items(span.get("attributes"))
             .iter()
             .filter_map(|attribute| {
@@ -360,7 +386,16 @@ fn declared_tools(span: &Span) -> Vec<String> {
         .iter()
         .filter_map(definition_name)
         .collect();
-    for (key, value) in &span.attributes {
+    for (place, (key, value)) in span.attributes.iter().enumerate() {
+        // A key the span repeats is read once, at its last value.
+        if span
+            .attributes
+            .iter()
+            .skip(place + 1)
+            .any(|(later, _)| later == key)
+        {
+            continue;
+        }
         let Some(rest) = key.strip_prefix("llm.tools.") else {
             continue;
         };
@@ -424,6 +459,11 @@ pub(crate) fn import_documents(
     fallback_id: &str,
 ) -> Result<OtelTrace, ImportError> {
     let mut spans = spans_of(documents);
+    if spans.iter().any(|span| span.bad_time) {
+        return Err(ImportError(
+            "log holds a span time that is not an integer in the otel format".to_string(),
+        ));
+    }
     // A stable sort, so spans that start together keep the order
     // the file holds them in.
     spans.sort_by(|a, b| int_text_cmp(&a.start, &b.start));
@@ -799,14 +839,22 @@ pub fn trace_request(trace: &Trace) -> Value {
 /// named `stall` and its shape with an error status.
 ///
 /// Given the tool spans the trace was read from, as [`load_otel`]
-/// answers them, the request holds only the stall spans, each in
-/// the input's trace under the parent of the first call of its
-/// evidence, timed from the start of that call to the end of the
-/// last, and linked to every tool span of its evidence. Without
-/// them the request holds the trace as [`trace_request`] writes it
-/// with each stall span under its root.
+/// answers them, each carrying a trace id and a span id and some
+/// carrying a start time, the request holds only the stall spans, each in the
+/// input's trace under the parent of the first call of its
+/// evidence, timed from the start of that call to the latest end
+/// its evidence records, never before that start, and linked to
+/// every tool span of its evidence. Otherwise the request holds the
+/// trace as [`trace_request`] writes it with each stall span under
+/// its root.
 pub fn detect_request(trace: &Trace, spans: Option<&[ToolSpan]>, detections: &[Value]) -> Value {
-    let Some(spans) = spans else {
+    let joinable = |spans: &&[ToolSpan]| {
+        spans
+            .iter()
+            .all(|span| !span.trace_id.is_empty() && !span.span_id.is_empty())
+            && spans.iter().any(|span| span.start_time_unix_nano != "0")
+    };
+    let Some(spans) = spans.filter(joinable) else {
         let mut written = write_trace(trace, "invoke_agent", Vec::new());
         for (place, detection) in detections.iter().enumerate() {
             let stall = stall_under_root(&written, trace, place, detection);
@@ -821,16 +869,23 @@ pub fn detect_request(trace: &Trace, spans: Option<&[ToolSpan]>, detections: &[V
             Some((first, last)) => spans.get(first..=last).unwrap_or_default(),
             None => &[],
         };
-        let (Some(first), Some(last)) = (evidence.first(), evidence.last()) else {
+        let Some(first) = evidence.first() else {
             continue;
         };
+        let start = &first.start_time_unix_nano;
+        let end = evidence
+            .iter()
+            .map(|span| &span.end_time_unix_nano)
+            .chain([start])
+            .max_by(|a, b| int_text_cmp(a, b))
+            .unwrap_or(start);
         out.push(Out {
             trace_id: first.trace_id.clone(),
-            span_id: span_hex(&first.trace_id, "stall", place),
+            span_id: span_hex(&first.trace_id, &format!("stall {}", first.span_id), place),
             parent_span_id: first.parent_span_id.clone(),
             name: format!("stall {shape}"),
-            start: first.start_time_unix_nano.clone(),
-            end: last.end_time_unix_nano.clone(),
+            start: start.clone(),
+            end: end.clone(),
             attributes,
             error: Some(detail),
             links: evidence

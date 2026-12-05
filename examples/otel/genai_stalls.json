@@ -81,7 +81,7 @@
               ],
               "name": "stall looping",
               "parentSpanId": "5a00000000000001",
-              "spanId": "2fb28ed113bd6017",
+              "spanId": "dfe92aeb3bd8fdec",
               "startTimeUnixNano": "1767225600110000123",
               "status": {
                 "code": 2,
