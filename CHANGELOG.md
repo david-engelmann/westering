@@ -18,7 +18,7 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 
 ### Removed
 
-- The crate package no longer carries scripts/check_console_blocks.py, the checker of the console blocks in the pages the package leaves out.
+- The crate package no longer carries scripts/check_console_blocks.py, the checker that reruns the console blocks of the README and the docs pages, which cannot run from the package.
 
 ## 0.1.0 - 2026-12-05
 
