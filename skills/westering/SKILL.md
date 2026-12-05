@@ -15,7 +15,7 @@ The `westering` binary must be on PATH. Check with this command, which exits 0 a
 westering --help
 ```
 
-If it is missing, build it from a clone of https://github.com/david-engelmann/westering with `cargo install --path . --locked` (Rust 1.88 or newer). westering builds on Linux, macOS, and Windows.
+If it is missing, install it from crates.io with `cargo install westering --locked` (Rust 1.88 or newer), or build it from a clone of https://github.com/david-engelmann/westering with `cargo install --path . --locked`. westering builds on Linux, macOS, and Windows.
 
 ## Check your own session log for a stall
 

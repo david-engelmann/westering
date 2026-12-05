@@ -8,7 +8,7 @@ Westering is a Rust command line tool, published on crates.io. Cargo builds it f
 cargo install westering --locked
 ```
 
-This builds the latest published version and puts `westering` in the cargo bin directory, usually `~/.cargo/bin`. With [cargo-binstall](https://github.com/cargo-bins/cargo-binstall) on the machine, `cargo binstall westering` installs instead the archive each release carries for the machine, which the section on prebuilt binaries below describes.
+This builds the latest published version and puts `westering` in the cargo bin directory, usually `~/.cargo/bin`. With [cargo-binstall](https://github.com/cargo-bins/cargo-binstall) installed, `cargo binstall westering` fetches the archive a release carries for the machine, where it carries one, instead of building from source. The section on prebuilt binaries below names those archives.
 
 ## From a clone
 
@@ -44,6 +44,8 @@ sh install.sh
 On Windows, download the zip from the release page, compare the hash `Get-FileHash -Algorithm SHA256 <zip>` prints with the zip's line in `SHA256SUMS`, ignoring the case of the letters since `Get-FileHash` prints uppercase hex and `SHA256SUMS` holds lowercase, and put `westering.exe` on your PATH.
 
 ## Check the install
+
+An installed binary runs as `westering` from the path, and a build from a clone runs as `./target/debug/westering`, the path the block below uses.
 
 ```console
 $ ./target/debug/westering --help

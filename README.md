@@ -154,7 +154,7 @@ Westering is published on [crates.io](https://crates.io/crates/westering), and c
 cargo install westering --locked
 ```
 
-`cargo binstall westering` installs the release archive for the machine instead of building from source.
+With cargo-binstall installed, `cargo binstall westering` fetches the release archive for the machine, where a release carries one, instead of building from source.
 
 Prebuilt binaries for Linux, macOS and Windows are attached to each [release](https://github.com/david-engelmann/westering/releases), and the [install page](https://github.com/david-engelmann/westering/blob/main/docs/install.md) gives the script that fetches one and checks its sum.
 
