@@ -1,5 +1,5 @@
 //! Naming slice, plain description and package contents. NAME-1 to
-//! NAME-3.
+//! NAME-5.
 
 mod common;
 
@@ -8,11 +8,34 @@ use std::path::{Path, PathBuf};
 use common::root;
 
 /// The description NAME-1 restates.
-const DESCRIPTION: &str = "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to show which rescue, from a nudge to a fork, clears each stall.";
+const DESCRIPTION: &str = "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.";
 
 fn read(relative: &str) -> String {
     std::fs::read_to_string(root().join(relative))
         .unwrap_or_else(|error| panic!("{relative} reads, {error}"))
+}
+
+/// A text folded for a phrase scan. Comment markers at the start of
+/// a line are dropped and every run of whitespace, line breaks among
+/// it, becomes one space, so a phrase wrapped across lines or across
+/// comment lines still reads as one run of words.
+fn folded(text: &str) -> String {
+    let lines: Vec<&str> = text
+        .lines()
+        .map(|line| {
+            let trimmed = line.trim_start();
+            ["//!", "///", "//", "#"]
+                .iter()
+                .find_map(|marker| trimmed.strip_prefix(marker))
+                .unwrap_or(trimmed)
+        })
+        .collect();
+    lines
+        .join(" ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase()
 }
 
 /// Every file under a directory, at any depth, leaving out the git
@@ -82,6 +105,22 @@ fn the_restated_description_stands_at_every_position() {
     }
     let readme = read("README.md");
     assert!(!readme.contains("In plain words"));
+    // The paragraph after the description says what the scenarios
+    // test and that in one of them nothing clears the stall.
+    let paragraphs: Vec<&str> = readme.split("\n\n").collect();
+    assert_eq!(paragraphs.get(1).copied(), Some(DESCRIPTION), "{readme}");
+    assert!(
+        paragraphs.get(2).is_some_and(|paragraph| paragraph.contains(
+            "It also runs six scripted scenarios that test which kind of prompt, from a short nudge up to splitting the work, gets a stuck agent moving again, and one where nothing does."
+        )),
+        "{readme}"
+    );
+    assert!(
+        read("ROADMAP.md").lines().any(|line| line.starts_with(
+            "Westering is an offline tool for recorded traces and scripted scenarios, "
+        )),
+        "ROADMAP.md does not call westering an offline tool"
+    );
 }
 
 #[test]
@@ -100,7 +139,7 @@ fn no_text_outside_the_contract_keeps_the_old_frame() {
         let Ok(text) = std::fs::read_to_string(&path) else {
             continue;
         };
-        let lower = text.to_lowercase();
+        let lower = folded(&text);
         for phrase in &phrases {
             if lower.contains(phrase.as_str()) {
                 found.push(format!("{} holds {phrase:?}", path.display()));
@@ -148,9 +187,13 @@ fn the_package_carries_no_git_dot_file() {
     let listed = String::from_utf8(output.stdout).expect("the list is UTF-8");
     let files: Vec<String> = listed.lines().map(|line| line.replace('\\', "/")).collect();
     assert!(files.iter().any(|file| file == "src/lib.rs"), "{listed}");
-    for dot in [".gitattributes", ".gitignore"] {
-        assert!(!files.iter().any(|file| file == dot), "{listed}");
-    }
+    // Cargo writes .cargo_vcs_info.json itself when it packages a
+    // checkout, and no other dot path belongs in the package.
+    let dotted: Vec<&String> = files
+        .iter()
+        .filter(|file| file.starts_with('.') && file.as_str() != ".cargo_vcs_info.json")
+        .collect();
+    assert!(dotted.is_empty(), "{listed}");
 }
 
 /// The frontmatter description of the Agent Skill.
@@ -163,10 +206,14 @@ fn skill_description() -> String {
     line["description: ".len()..].to_string()
 }
 
+/// The description NAME-4 states.
+const SKILL_DESCRIPTION: &str = "Check your own log, or a recorded trace of your tool calls, for looping or tool fixation stalls with the westering command line tool, and run its six scripted rescue scenarios to see which ladder rung clears a stall. Use when you suspect you are repeating the same calls without progress, or when asked to analyse an agent trace for stalls.";
+
 #[test]
 fn the_skill_description_says_what_then_when() {
     // NAME-4.
     let description = skill_description();
+    assert_eq!(description, SKILL_DESCRIPTION);
     let sentences: Vec<&str> = description.split_inclusive(". ").map(str::trim).collect();
     assert_eq!(sentences.len(), 2, "{description}");
     assert!(
@@ -194,27 +241,56 @@ fn a_file_an_agent_wrote_is_a_log() {
         if relative == "CONTRACT.md" {
             continue;
         }
-        let Ok(text) = std::fs::read_to_string(&path) else {
+        let Ok(mut text) = std::fs::read_to_string(&path) else {
             continue;
         };
-        let mut lower = text.to_lowercase();
         if relative == "CHANGELOG.md" {
             // The released sections are the record, and only the
             // Unreleased section above the first version heading is
             // read.
-            let released = lower.find("\n## 0.").unwrap_or(lower.len());
-            lower.truncate(released);
+            let released = text.find("\n## 0.").unwrap_or(text.len());
+            text.truncate(released);
         }
-        for phrase in [&codex, &claude] {
+        if relative == "docs/agent-session.md" {
+            // The tool descriptions a real client run wrote are
+            // quoted as captured, and only those lines may hold the
+            // phrase.
+            text = text
+                .lines()
+                .filter(|line| !line.starts_with("  \"description\": \""))
+                .collect::<Vec<_>>()
+                .join("\n");
+        }
+        let lower = folded(&text);
+        for phrase in [&codex, &claude, &session] {
             if lower.contains(phrase.as_str()) {
                 found.push(format!("{relative} holds {phrase:?}"));
             }
         }
-        if lower.contains(session.as_str()) && relative != "docs/agent-session.md" {
-            found.push(format!("{relative} holds {session:?}"));
-        }
     }
     assert!(found.is_empty(), "{found:#?}");
+    // The places that name an agent's log say so in these words.
+    let sentences = [
+        (
+            ".github/ISSUE_TEMPLATE/bug_report.yml",
+            "Please use synthetic input only and never paste a real trace or agent log.",
+        ),
+        (
+            "CONTRIBUTING.md",
+            "- Synthetic fixtures only. Never commit real traces, agent logs, transcripts, names, or paths from a working machine.",
+        ),
+        (
+            "ROADMAP.md",
+            "which covers Claude Code logs, Codex logs and saved API messages.",
+        ),
+        (
+            "docs/bring-your-own-trace.md",
+            "Westering reads OpenAI and Anthropic tool call logs directly, Claude Code and Codex logs among them,",
+        ),
+    ];
+    for (path, sentence) in sentences {
+        assert!(read(path).contains(sentence), "{path} lacks {sentence:?}");
+    }
     let skill = read("skills/westering/SKILL.md");
     assert!(
         skill.lines().any(|line| line
