@@ -1,257 +1,261 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" role="img" aria-labelledby="performance-title performance-desc">
 <title id="performance-title">Seconds per run against events in the trace</title>
-<desc id="performance-desc">8 small multiples, one per synthetic trace shape, each plotting the best time of a detect run at 1000, 10000, 100000, 1000000 events on log scales, before and after the performance slice. After it the slowest shape at 1000000 events is short_windows at 8.5524 seconds. Before it, loop_runs passed the cap of 120 seconds and share_edge took 54.1921 seconds.</desc>
-<style>svg{font-family:-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif}.mono{font-family:'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace}.f-bg{fill:#f7f5f0}.s-bg{stroke:#f7f5f0}.f-card{fill:#ffffff}.s-card{stroke:#ffffff}.f-edge{fill:#ddd8cc}.s-edge{stroke:#ddd8cc}.f-ink{fill:#1d1f24}.s-ink{stroke:#1d1f24}.f-muted{fill:#5d6470}.s-muted{stroke:#5d6470}.f-grid{fill:#ebe7de}.s-grid{stroke:#ebe7de}.f-axis{fill:#b9b3a6}.s-axis{stroke:#b9b3a6}.f-accent{fill:#b4532a}.s-accent{stroke:#b4532a}.f-s1{fill:#257de0}.s-s1{stroke:#257de0}.f-s2{fill:#f47230}.s-s2{stroke:#f47230}.f-s3{fill:#00b894}.s-s3{stroke:#00b894}.f-root{fill:#9aa1ab}.s-root{stroke:#9aa1ab}.f-good{fill:#0aac23}.s-good{stroke:#0aac23}.f-bad{fill:#dc3c3d}.s-bad{stroke:#dc3c3d}.f-idle{fill:#e4e0d6}.s-idle{stroke:#e4e0d6}.f-r1{fill:#84b9f3}.s-r1{stroke:#84b9f3}.f-r2{fill:#338ced}.s-r2{stroke:#338ced}.f-r3{fill:#1b64be}.s-r3{stroke:#1b64be}.f-r4{fill:#0e3d7e}.s-r4{stroke:#0e3d7e}.f-onr1{fill:#0b0b0b}.s-onr1{stroke:#0b0b0b}.f-onr2{fill:#0b0b0b}.s-onr2{stroke:#0b0b0b}.f-onr3{fill:#ffffff}.s-onr3{stroke:#ffffff}.f-onr4{fill:#ffffff}.s-onr4{stroke:#ffffff}@media (prefers-color-scheme: dark){.f-bg{fill:#111318}.s-bg{stroke:#111318}.f-card{fill:#1a1d24}.s-card{stroke:#1a1d24}.f-edge{fill:#2c313b}.s-edge{stroke:#2c313b}.f-ink{fill:#eceae4}.s-ink{stroke:#eceae4}.f-muted{fill:#9aa1ab}.s-muted{stroke:#9aa1ab}.f-grid{fill:#262a33}.s-grid{stroke:#262a33}.f-axis{fill:#4a505b}.s-axis{stroke:#4a505b}.f-accent{fill:#f08a5d}.s-accent{stroke:#f08a5d}.f-s1{fill:#338ced}.s-s1{stroke:#338ced}.f-s2{fill:#e76624}.s-s2{stroke:#e76624}.f-s3{fill:#00a888}.s-s3{stroke:#00a888}.f-root{fill:#5d6470}.s-root{stroke:#5d6470}.f-good{fill:#0aac23}.s-good{stroke:#0aac23}.f-bad{fill:#eb6263}.s-bad{stroke:#eb6263}.f-idle{fill:#2f343e}.s-idle{stroke:#2f343e}.f-r1{fill:#1757ac}.s-r1{stroke:#1757ac}.f-r2{fill:#257de0}.s-r2{stroke:#257de0}.f-r3{fill:#6aabf1}.s-r3{stroke:#6aabf1}.f-r4{fill:#b6d5f8}.s-r4{stroke:#b6d5f8}.f-onr1{fill:#ffffff}.s-onr1{stroke:#ffffff}.f-onr2{fill:#ffffff}.s-onr2{stroke:#ffffff}.f-onr3{fill:#0b0b0b}.s-onr3{stroke:#0b0b0b}.f-onr4{fill:#0b0b0b}.s-onr4{stroke:#0b0b0b}}</style>
+<desc id="performance-desc">8 small multiples, one per synthetic trace shape, each plotting the best time of a detect run at 1000, 10000, 100000 and 1000000 events on log scales, before and after the performance slice. After it the slowest shape at 1000000 events is short_windows at 8.5524 seconds. Before it, loop_runs passed the cap of 120 seconds and share_edge took 54.1921 seconds.</desc>
+<style>svg{font-family:-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif}.mono{font-family:'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace}.f-bg{fill:#f7f5f0}.s-bg{stroke:#f7f5f0}.f-card{fill:#ffffff}.s-card{stroke:#ffffff}.f-edge{fill:#ddd8cc}.s-edge{stroke:#ddd8cc}.f-ink{fill:#1d1f24}.s-ink{stroke:#1d1f24}.f-muted{fill:#5d6470}.s-muted{stroke:#5d6470}.f-grid{fill:#ebe7de}.s-grid{stroke:#ebe7de}.f-axis{fill:#b9b3a6}.s-axis{stroke:#b9b3a6}.f-accent{fill:#b4532a}.s-accent{stroke:#b4532a}.f-s1{fill:#257de0}.s-s1{stroke:#257de0}.f-s2{fill:#f47230}.s-s2{stroke:#f47230}.f-s3{fill:#00b894}.s-s3{stroke:#00b894}.f-root{fill:#9aa1ab}.s-root{stroke:#9aa1ab}.f-good{fill:#0aac23}.s-good{stroke:#0aac23}.f-bad{fill:#dc3c3d}.s-bad{stroke:#dc3c3d}.f-badtext{fill:#b3261e}.s-badtext{stroke:#b3261e}.f-idle{fill:#e4e0d6}.s-idle{stroke:#e4e0d6}.f-r1{fill:#84b9f3}.s-r1{stroke:#84b9f3}.f-r2{fill:#338ced}.s-r2{stroke:#338ced}.f-r3{fill:#1b64be}.s-r3{stroke:#1b64be}.f-r4{fill:#0e3d7e}.s-r4{stroke:#0e3d7e}.f-onr1{fill:#0b0b0b}.s-onr1{stroke:#0b0b0b}.f-onr2{fill:#0b0b0b}.s-onr2{stroke:#0b0b0b}.f-onr3{fill:#ffffff}.s-onr3{stroke:#ffffff}.f-onr4{fill:#ffffff}.s-onr4{stroke:#ffffff}@media (prefers-color-scheme: dark){.f-bg{fill:#111318}.s-bg{stroke:#111318}.f-card{fill:#1a1d24}.s-card{stroke:#1a1d24}.f-edge{fill:#2c313b}.s-edge{stroke:#2c313b}.f-ink{fill:#eceae4}.s-ink{stroke:#eceae4}.f-muted{fill:#9aa1ab}.s-muted{stroke:#9aa1ab}.f-grid{fill:#262a33}.s-grid{stroke:#262a33}.f-axis{fill:#4a505b}.s-axis{stroke:#4a505b}.f-accent{fill:#f08a5d}.s-accent{stroke:#f08a5d}.f-s1{fill:#338ced}.s-s1{stroke:#338ced}.f-s2{fill:#e76624}.s-s2{stroke:#e76624}.f-s3{fill:#00a888}.s-s3{stroke:#00a888}.f-root{fill:#5d6470}.s-root{stroke:#5d6470}.f-good{fill:#0aac23}.s-good{stroke:#0aac23}.f-bad{fill:#eb6263}.s-bad{stroke:#eb6263}.f-badtext{fill:#ff8a80}.s-badtext{stroke:#ff8a80}.f-idle{fill:#2f343e}.s-idle{stroke:#2f343e}.f-r1{fill:#1757ac}.s-r1{stroke:#1757ac}.f-r2{fill:#2370cd}.s-r2{stroke:#2370cd}.f-r3{fill:#6aabf1}.s-r3{stroke:#6aabf1}.f-r4{fill:#b6d5f8}.s-r4{stroke:#b6d5f8}.f-onr1{fill:#ffffff}.s-onr1{stroke:#ffffff}.f-onr2{fill:#ffffff}.s-onr2{stroke:#ffffff}.f-onr3{fill:#0b0b0b}.s-onr3{stroke:#0b0b0b}.f-onr4{fill:#0b0b0b}.s-onr4{stroke:#0b0b0b}}</style>
 <rect x="0" y="0" width="960" height="600" class="f-bg"/>
 <text x="32" y="40" font-size="21" class="f-ink" font-weight="700">Seconds per run against events in the trace</text>
 <text x="32" y="64" font-size="13" class="f-muted">Best of three runs of a release build at four sizes, read from the results table</text>
 <text x="32" y="82" font-size="13" class="f-muted">below. Before is the detector as it stood before the performance slice, after as it stands.</text>
+<g data-legend="after">
 <line x1="846.5" y1="36" x2="868.5" y2="36" class="s-s1" stroke-width="2"/>
 <circle cx="857.5" cy="36" r="4" class="f-s1"/>
 <text x="874.5" y="40" font-size="12" class="f-ink">after</text>
+</g>
+<g data-legend="before">
 <line x1="749.5" y1="36" x2="771.5" y2="36" class="s-s2" stroke-width="2" stroke-dasharray="5 4"/>
 <circle cx="760.5" cy="36" r="4" class="f-s2"/>
 <text x="777.5" y="40" font-size="12" class="f-ink">before</text>
+</g>
 <g data-shape="no_windows">
 <rect x="32" y="112" width="212" height="214" class="f-card s-edge" rx="8" stroke-width="1"/>
 <text x="44" y="134" font-size="12" class="f-ink mono" font-weight="700">no_windows</text>
-<line x1="76" y1="271.3" x2="230" y2="271.3" class="s-grid" stroke-width="1"/>
-<text x="70" y="275.3" font-size="10" class="f-muted" text-anchor="end">0.01</text>
-<line x1="76" y1="222" x2="230" y2="222" class="s-grid" stroke-width="1"/>
-<text x="70" y="226" font-size="10" class="f-muted" text-anchor="end">1</text>
-<line x1="76" y1="172.7" x2="230" y2="172.7" class="s-grid" stroke-width="1"/>
-<text x="70" y="176.7" font-size="10" class="f-muted" text-anchor="end">100</text>
-<line x1="76" y1="148" x2="76" y2="296" class="s-grid" stroke-width="1"/>
+<text x="44" y="150" font-size="10" class="f-muted" data-header="4.4899">after 4.4899 s at 1M</text>
+<line x1="76" y1="273.7" x2="230" y2="273.7" class="s-grid" stroke-width="1" data-tick-seconds="0.01"/>
+<text x="70" y="277.7" font-size="10" class="f-muted" text-anchor="end">0.01</text>
+<line x1="76" y1="229" x2="230" y2="229" class="s-grid" stroke-width="1" data-tick-seconds="1"/>
+<text x="70" y="233" font-size="10" class="f-muted" text-anchor="end">1</text>
+<line x1="76" y1="184.3" x2="230" y2="184.3" class="s-grid" stroke-width="1" data-tick-seconds="100"/>
+<text x="70" y="188.3" font-size="10" class="f-muted" text-anchor="end">100</text>
+<line x1="76" y1="162" x2="76" y2="296" class="s-grid" stroke-width="1" data-tick-events="1000"/>
 <text x="76" y="312" font-size="10" class="f-muted" text-anchor="middle">1k</text>
-<line x1="127.3" y1="148" x2="127.3" y2="296" class="s-grid" stroke-width="1"/>
+<line x1="127.3" y1="162" x2="127.3" y2="296" class="s-grid" stroke-width="1" data-tick-events="10000"/>
 <text x="127.3" y="312" font-size="10" class="f-muted" text-anchor="middle">10k</text>
-<line x1="178.7" y1="148" x2="178.7" y2="296" class="s-grid" stroke-width="1"/>
+<line x1="178.7" y1="162" x2="178.7" y2="296" class="s-grid" stroke-width="1" data-tick-events="100000"/>
 <text x="178.7" y="312" font-size="10" class="f-muted" text-anchor="middle">100k</text>
-<line x1="230" y1="148" x2="230" y2="296" class="s-grid" stroke-width="1"/>
+<line x1="230" y1="162" x2="230" y2="296" class="s-grid" stroke-width="1" data-tick-events="1000000"/>
 <text x="230" y="312" font-size="10" class="f-muted" text-anchor="middle">1M</text>
 <line x1="76" y1="296" x2="230" y2="296" class="s-axis" stroke-width="1"/>
-<path d="M76,274.1 L127.3,256.5 L178.7,233.6 L230,207.5" class="s-s2" fill="none" stroke-width="2" stroke-dasharray="5 4"/>
-<circle cx="76" cy="274.1" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000" data-seconds="0.0077"/>
-<circle cx="127.3" cy="256.5" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="10000" data-seconds="0.0399"/>
-<circle cx="178.7" cy="233.6" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="100000" data-seconds="0.3384"/>
-<circle cx="230" cy="207.5" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000000" data-seconds="3.8616"/>
-<path d="M76,275 L127.3,257.3 L178.7,233.9 L230,205.9" class="s-s1" fill="none" stroke-width="2"/>
-<circle cx="76" cy="275" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000" data-seconds="0.0071"/>
-<circle cx="127.3" cy="257.3" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="10000" data-seconds="0.0371"/>
-<circle cx="178.7" cy="233.9" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="100000" data-seconds="0.3297"/>
-<circle cx="230" cy="205.9" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000000" data-seconds="4.4899"/>
-<text x="232" y="134" font-size="11" class="f-muted" text-anchor="end">4.4899 s at 1M</text>
+<path d="M76,276.2 L127.3,260.2 L178.7,239.5 L230,215.9" class="s-s2" fill="none" stroke-width="2" data-line="before" stroke-dasharray="5 4"/>
+<circle cx="76" cy="276.2" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000" data-seconds="0.0077"/>
+<circle cx="127.3" cy="260.2" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="10000" data-seconds="0.0399"/>
+<circle cx="178.7" cy="239.5" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="100000" data-seconds="0.3384"/>
+<circle cx="230" cy="215.9" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000000" data-seconds="3.8616"/>
+<path d="M76,277 L127.3,261 L178.7,239.8 L230,214.4" class="s-s1" fill="none" stroke-width="2" data-line="after"/>
+<circle cx="76" cy="277" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000" data-seconds="0.0071"/>
+<circle cx="127.3" cy="261" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="10000" data-seconds="0.0371"/>
+<circle cx="178.7" cy="239.8" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="100000" data-seconds="0.3297"/>
+<circle cx="230" cy="214.4" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000000" data-seconds="4.4899"/>
 </g>
 <g data-shape="long_distinct">
 <rect x="260" y="112" width="212" height="214" class="f-card s-edge" rx="8" stroke-width="1"/>
 <text x="272" y="134" font-size="12" class="f-ink mono" font-weight="700">long_distinct</text>
-<line x1="304" y1="271.3" x2="458" y2="271.3" class="s-grid" stroke-width="1"/>
-<text x="298" y="275.3" font-size="10" class="f-muted" text-anchor="end">0.01</text>
-<line x1="304" y1="222" x2="458" y2="222" class="s-grid" stroke-width="1"/>
-<text x="298" y="226" font-size="10" class="f-muted" text-anchor="end">1</text>
-<line x1="304" y1="172.7" x2="458" y2="172.7" class="s-grid" stroke-width="1"/>
-<text x="298" y="176.7" font-size="10" class="f-muted" text-anchor="end">100</text>
-<line x1="304" y1="148" x2="304" y2="296" class="s-grid" stroke-width="1"/>
+<text x="272" y="150" font-size="10" class="f-muted" data-header="6.1049">after 6.1049 s at 1M</text>
+<line x1="304" y1="273.7" x2="458" y2="273.7" class="s-grid" stroke-width="1" data-tick-seconds="0.01"/>
+<text x="298" y="277.7" font-size="10" class="f-muted" text-anchor="end">0.01</text>
+<line x1="304" y1="229" x2="458" y2="229" class="s-grid" stroke-width="1" data-tick-seconds="1"/>
+<text x="298" y="233" font-size="10" class="f-muted" text-anchor="end">1</text>
+<line x1="304" y1="184.3" x2="458" y2="184.3" class="s-grid" stroke-width="1" data-tick-seconds="100"/>
+<text x="298" y="188.3" font-size="10" class="f-muted" text-anchor="end">100</text>
+<line x1="304" y1="162" x2="304" y2="296" class="s-grid" stroke-width="1" data-tick-events="1000"/>
 <text x="304" y="312" font-size="10" class="f-muted" text-anchor="middle">1k</text>
-<line x1="355.3" y1="148" x2="355.3" y2="296" class="s-grid" stroke-width="1"/>
+<line x1="355.3" y1="162" x2="355.3" y2="296" class="s-grid" stroke-width="1" data-tick-events="10000"/>
 <text x="355.3" y="312" font-size="10" class="f-muted" text-anchor="middle">10k</text>
-<line x1="406.7" y1="148" x2="406.7" y2="296" class="s-grid" stroke-width="1"/>
+<line x1="406.7" y1="162" x2="406.7" y2="296" class="s-grid" stroke-width="1" data-tick-events="100000"/>
 <text x="406.7" y="312" font-size="10" class="f-muted" text-anchor="middle">100k</text>
-<line x1="458" y1="148" x2="458" y2="296" class="s-grid" stroke-width="1"/>
+<line x1="458" y1="162" x2="458" y2="296" class="s-grid" stroke-width="1" data-tick-events="1000000"/>
 <text x="458" y="312" font-size="10" class="f-muted" text-anchor="middle">1M</text>
 <line x1="304" y1="296" x2="458" y2="296" class="s-axis" stroke-width="1"/>
-<path d="M304,273.7 L355.3,257 L406.7,225.6 L458,203.5" class="s-s2" fill="none" stroke-width="2" stroke-dasharray="5 4"/>
-<circle cx="304" cy="273.7" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000" data-seconds="0.0080"/>
-<circle cx="355.3" cy="257" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="10000" data-seconds="0.0382"/>
-<circle cx="406.7" cy="225.6" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="100000" data-seconds="0.7161"/>
-<circle cx="458" cy="203.5" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000000" data-seconds="5.6475"/>
-<path d="M304,275.2 L355.3,257.1 L406.7,223.7 L458,202.6" class="s-s1" fill="none" stroke-width="2"/>
-<circle cx="304" cy="275.2" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000" data-seconds="0.0070"/>
-<circle cx="355.3" cy="257.1" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="10000" data-seconds="0.0376"/>
-<circle cx="406.7" cy="223.7" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="100000" data-seconds="0.8547"/>
-<circle cx="458" cy="202.6" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000000" data-seconds="6.1049"/>
-<text x="460" y="134" font-size="11" class="f-muted" text-anchor="end">6.1049 s at 1M</text>
+<path d="M304,275.8 L355.3,260.7 L406.7,232.2 L458,212.2" class="s-s2" fill="none" stroke-width="2" data-line="before" stroke-dasharray="5 4"/>
+<circle cx="304" cy="275.8" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000" data-seconds="0.0080"/>
+<circle cx="355.3" cy="260.7" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="10000" data-seconds="0.0382"/>
+<circle cx="406.7" cy="232.2" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="100000" data-seconds="0.7161"/>
+<circle cx="458" cy="212.2" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000000" data-seconds="5.6475"/>
+<path d="M304,277.1 L355.3,260.8 L406.7,230.5 L458,211.5" class="s-s1" fill="none" stroke-width="2" data-line="after"/>
+<circle cx="304" cy="277.1" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000" data-seconds="0.0070"/>
+<circle cx="355.3" cy="260.8" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="10000" data-seconds="0.0376"/>
+<circle cx="406.7" cy="230.5" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="100000" data-seconds="0.8547"/>
+<circle cx="458" cy="211.5" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000000" data-seconds="6.1049"/>
 </g>
 <g data-shape="short_windows">
 <rect x="488" y="112" width="212" height="214" class="f-card s-edge" rx="8" stroke-width="1"/>
 <text x="500" y="134" font-size="12" class="f-ink mono" font-weight="700">short_windows</text>
-<line x1="532" y1="271.3" x2="686" y2="271.3" class="s-grid" stroke-width="1"/>
-<text x="526" y="275.3" font-size="10" class="f-muted" text-anchor="end">0.01</text>
-<line x1="532" y1="222" x2="686" y2="222" class="s-grid" stroke-width="1"/>
-<text x="526" y="226" font-size="10" class="f-muted" text-anchor="end">1</text>
-<line x1="532" y1="172.7" x2="686" y2="172.7" class="s-grid" stroke-width="1"/>
-<text x="526" y="176.7" font-size="10" class="f-muted" text-anchor="end">100</text>
-<line x1="532" y1="148" x2="532" y2="296" class="s-grid" stroke-width="1"/>
+<text x="500" y="150" font-size="10" class="f-muted" data-header="8.5524">after 8.5524 s at 1M</text>
+<line x1="532" y1="273.7" x2="686" y2="273.7" class="s-grid" stroke-width="1" data-tick-seconds="0.01"/>
+<text x="526" y="277.7" font-size="10" class="f-muted" text-anchor="end">0.01</text>
+<line x1="532" y1="229" x2="686" y2="229" class="s-grid" stroke-width="1" data-tick-seconds="1"/>
+<text x="526" y="233" font-size="10" class="f-muted" text-anchor="end">1</text>
+<line x1="532" y1="184.3" x2="686" y2="184.3" class="s-grid" stroke-width="1" data-tick-seconds="100"/>
+<text x="526" y="188.3" font-size="10" class="f-muted" text-anchor="end">100</text>
+<line x1="532" y1="162" x2="532" y2="296" class="s-grid" stroke-width="1" data-tick-events="1000"/>
 <text x="532" y="312" font-size="10" class="f-muted" text-anchor="middle">1k</text>
-<line x1="583.3" y1="148" x2="583.3" y2="296" class="s-grid" stroke-width="1"/>
+<line x1="583.3" y1="162" x2="583.3" y2="296" class="s-grid" stroke-width="1" data-tick-events="10000"/>
 <text x="583.3" y="312" font-size="10" class="f-muted" text-anchor="middle">10k</text>
-<line x1="634.7" y1="148" x2="634.7" y2="296" class="s-grid" stroke-width="1"/>
+<line x1="634.7" y1="162" x2="634.7" y2="296" class="s-grid" stroke-width="1" data-tick-events="100000"/>
 <text x="634.7" y="312" font-size="10" class="f-muted" text-anchor="middle">100k</text>
-<line x1="686" y1="148" x2="686" y2="296" class="s-grid" stroke-width="1"/>
+<line x1="686" y1="162" x2="686" y2="296" class="s-grid" stroke-width="1" data-tick-events="1000000"/>
 <text x="686" y="312" font-size="10" class="f-muted" text-anchor="middle">1M</text>
 <line x1="532" y1="296" x2="686" y2="296" class="s-axis" stroke-width="1"/>
-<path d="M532,273.3 L583.3,253.2 L634.7,223.5 L686,195.2" class="s-s2" fill="none" stroke-width="2" stroke-dasharray="5 4"/>
-<circle cx="532" cy="273.3" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000" data-seconds="0.0083"/>
-<circle cx="583.3" cy="253.2" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="10000" data-seconds="0.0544"/>
-<circle cx="634.7" cy="223.5" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="100000" data-seconds="0.8709"/>
-<circle cx="686" cy="195.2" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000000" data-seconds="12.2416"/>
-<path d="M532,271.8 L583.3,253.8 L634.7,222.9 L686,199" class="s-s1" fill="none" stroke-width="2"/>
-<circle cx="532" cy="271.8" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000" data-seconds="0.0096"/>
-<circle cx="583.3" cy="253.8" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="10000" data-seconds="0.0512"/>
-<circle cx="634.7" cy="222.9" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="100000" data-seconds="0.9236"/>
-<circle cx="686" cy="199" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000000" data-seconds="8.5524"/>
-<text x="688" y="134" font-size="11" class="f-muted" text-anchor="end">8.5524 s at 1M</text>
+<path d="M532,275.5 L583.3,257.2 L634.7,230.3 L686,204.7" class="s-s2" fill="none" stroke-width="2" data-line="before" stroke-dasharray="5 4"/>
+<circle cx="532" cy="275.5" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000" data-seconds="0.0083"/>
+<circle cx="583.3" cy="257.2" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="10000" data-seconds="0.0544"/>
+<circle cx="634.7" cy="230.3" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="100000" data-seconds="0.8709"/>
+<circle cx="686" cy="204.7" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000000" data-seconds="12.2416"/>
+<path d="M532,274.1 L583.3,257.8 L634.7,229.8 L686,208.2" class="s-s1" fill="none" stroke-width="2" data-line="after"/>
+<circle cx="532" cy="274.1" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000" data-seconds="0.0096"/>
+<circle cx="583.3" cy="257.8" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="10000" data-seconds="0.0512"/>
+<circle cx="634.7" cy="229.8" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="100000" data-seconds="0.9236"/>
+<circle cx="686" cy="208.2" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000000" data-seconds="8.5524"/>
 </g>
 <g data-shape="long_identical">
 <rect x="716" y="112" width="212" height="214" class="f-card s-edge" rx="8" stroke-width="1"/>
 <text x="728" y="134" font-size="12" class="f-ink mono" font-weight="700">long_identical</text>
-<line x1="760" y1="271.3" x2="914" y2="271.3" class="s-grid" stroke-width="1"/>
-<text x="754" y="275.3" font-size="10" class="f-muted" text-anchor="end">0.01</text>
-<line x1="760" y1="222" x2="914" y2="222" class="s-grid" stroke-width="1"/>
-<text x="754" y="226" font-size="10" class="f-muted" text-anchor="end">1</text>
-<line x1="760" y1="172.7" x2="914" y2="172.7" class="s-grid" stroke-width="1"/>
-<text x="754" y="176.7" font-size="10" class="f-muted" text-anchor="end">100</text>
-<line x1="760" y1="148" x2="760" y2="296" class="s-grid" stroke-width="1"/>
+<text x="728" y="150" font-size="10" class="f-muted" data-header="4.0180">after 4.0180 s at 1M</text>
+<line x1="760" y1="273.7" x2="914" y2="273.7" class="s-grid" stroke-width="1" data-tick-seconds="0.01"/>
+<text x="754" y="277.7" font-size="10" class="f-muted" text-anchor="end">0.01</text>
+<line x1="760" y1="229" x2="914" y2="229" class="s-grid" stroke-width="1" data-tick-seconds="1"/>
+<text x="754" y="233" font-size="10" class="f-muted" text-anchor="end">1</text>
+<line x1="760" y1="184.3" x2="914" y2="184.3" class="s-grid" stroke-width="1" data-tick-seconds="100"/>
+<text x="754" y="188.3" font-size="10" class="f-muted" text-anchor="end">100</text>
+<line x1="760" y1="162" x2="760" y2="296" class="s-grid" stroke-width="1" data-tick-events="1000"/>
 <text x="760" y="312" font-size="10" class="f-muted" text-anchor="middle">1k</text>
-<line x1="811.3" y1="148" x2="811.3" y2="296" class="s-grid" stroke-width="1"/>
+<line x1="811.3" y1="162" x2="811.3" y2="296" class="s-grid" stroke-width="1" data-tick-events="10000"/>
 <text x="811.3" y="312" font-size="10" class="f-muted" text-anchor="middle">10k</text>
-<line x1="862.7" y1="148" x2="862.7" y2="296" class="s-grid" stroke-width="1"/>
+<line x1="862.7" y1="162" x2="862.7" y2="296" class="s-grid" stroke-width="1" data-tick-events="100000"/>
 <text x="862.7" y="312" font-size="10" class="f-muted" text-anchor="middle">100k</text>
-<line x1="914" y1="148" x2="914" y2="296" class="s-grid" stroke-width="1"/>
+<line x1="914" y1="162" x2="914" y2="296" class="s-grid" stroke-width="1" data-tick-events="1000000"/>
 <text x="914" y="312" font-size="10" class="f-muted" text-anchor="middle">1M</text>
 <line x1="760" y1="296" x2="914" y2="296" class="s-axis" stroke-width="1"/>
-<path d="M760,275.6 L811.3,257.3 L862.7,230.6 L914,207" class="s-s2" fill="none" stroke-width="2" stroke-dasharray="5 4"/>
-<circle cx="760" cy="275.6" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000" data-seconds="0.0067"/>
-<circle cx="811.3" cy="257.3" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="10000" data-seconds="0.0372"/>
-<circle cx="862.7" cy="230.6" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="100000" data-seconds="0.4501"/>
-<circle cx="914" cy="207" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000000" data-seconds="4.0518"/>
-<path d="M760,275.2 L811.3,258 L862.7,233.2 L914,207.1" class="s-s1" fill="none" stroke-width="2"/>
-<circle cx="760" cy="275.2" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000" data-seconds="0.0070"/>
-<circle cx="811.3" cy="258" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="10000" data-seconds="0.0348"/>
-<circle cx="862.7" cy="233.2" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="100000" data-seconds="0.3526"/>
-<circle cx="914" cy="207.1" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000000" data-seconds="4.0180"/>
-<text x="916" y="134" font-size="11" class="f-muted" text-anchor="end">4.0180 s at 1M</text>
+<path d="M760,277.6 L811.3,260.9 L862.7,236.7 L914,215.4" class="s-s2" fill="none" stroke-width="2" data-line="before" stroke-dasharray="5 4"/>
+<circle cx="760" cy="277.6" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000" data-seconds="0.0067"/>
+<circle cx="811.3" cy="260.9" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="10000" data-seconds="0.0372"/>
+<circle cx="862.7" cy="236.7" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="100000" data-seconds="0.4501"/>
+<circle cx="914" cy="215.4" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000000" data-seconds="4.0518"/>
+<path d="M760,277.1 L811.3,261.6 L862.7,239.1 L914,215.5" class="s-s1" fill="none" stroke-width="2" data-line="after"/>
+<circle cx="760" cy="277.1" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000" data-seconds="0.0070"/>
+<circle cx="811.3" cy="261.6" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="10000" data-seconds="0.0348"/>
+<circle cx="862.7" cy="239.1" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="100000" data-seconds="0.3526"/>
+<circle cx="914" cy="215.5" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000000" data-seconds="4.0180"/>
 </g>
 <g data-shape="near_cycles">
 <rect x="32" y="348" width="212" height="214" class="f-card s-edge" rx="8" stroke-width="1"/>
 <text x="44" y="370" font-size="12" class="f-ink mono" font-weight="700">near_cycles</text>
-<line x1="76" y1="507.3" x2="230" y2="507.3" class="s-grid" stroke-width="1"/>
-<text x="70" y="511.3" font-size="10" class="f-muted" text-anchor="end">0.01</text>
-<line x1="76" y1="458" x2="230" y2="458" class="s-grid" stroke-width="1"/>
-<text x="70" y="462" font-size="10" class="f-muted" text-anchor="end">1</text>
-<line x1="76" y1="408.7" x2="230" y2="408.7" class="s-grid" stroke-width="1"/>
-<text x="70" y="412.7" font-size="10" class="f-muted" text-anchor="end">100</text>
-<line x1="76" y1="384" x2="76" y2="532" class="s-grid" stroke-width="1"/>
+<text x="44" y="386" font-size="10" class="f-muted" data-header="3.0548">after 3.0548 s at 1M</text>
+<line x1="76" y1="509.7" x2="230" y2="509.7" class="s-grid" stroke-width="1" data-tick-seconds="0.01"/>
+<text x="70" y="513.7" font-size="10" class="f-muted" text-anchor="end">0.01</text>
+<line x1="76" y1="465" x2="230" y2="465" class="s-grid" stroke-width="1" data-tick-seconds="1"/>
+<text x="70" y="469" font-size="10" class="f-muted" text-anchor="end">1</text>
+<line x1="76" y1="420.3" x2="230" y2="420.3" class="s-grid" stroke-width="1" data-tick-seconds="100"/>
+<text x="70" y="424.3" font-size="10" class="f-muted" text-anchor="end">100</text>
+<line x1="76" y1="398" x2="76" y2="532" class="s-grid" stroke-width="1" data-tick-events="1000"/>
 <text x="76" y="548" font-size="10" class="f-muted" text-anchor="middle">1k</text>
-<line x1="127.3" y1="384" x2="127.3" y2="532" class="s-grid" stroke-width="1"/>
+<line x1="127.3" y1="398" x2="127.3" y2="532" class="s-grid" stroke-width="1" data-tick-events="10000"/>
 <text x="127.3" y="548" font-size="10" class="f-muted" text-anchor="middle">10k</text>
-<line x1="178.7" y1="384" x2="178.7" y2="532" class="s-grid" stroke-width="1"/>
+<line x1="178.7" y1="398" x2="178.7" y2="532" class="s-grid" stroke-width="1" data-tick-events="100000"/>
 <text x="178.7" y="548" font-size="10" class="f-muted" text-anchor="middle">100k</text>
-<line x1="230" y1="384" x2="230" y2="532" class="s-grid" stroke-width="1"/>
+<line x1="230" y1="398" x2="230" y2="532" class="s-grid" stroke-width="1" data-tick-events="1000000"/>
 <text x="230" y="548" font-size="10" class="f-muted" text-anchor="middle">1M</text>
 <line x1="76" y1="532" x2="230" y2="532" class="s-axis" stroke-width="1"/>
-<path d="M76,511.6 L127.3,490.3 L178.7,468.6 L230,439.5" class="s-s2" fill="none" stroke-width="2" stroke-dasharray="5 4"/>
-<circle cx="76" cy="511.6" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000" data-seconds="0.0067"/>
-<circle cx="127.3" cy="490.3" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="10000" data-seconds="0.0491"/>
-<circle cx="178.7" cy="468.6" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="100000" data-seconds="0.3707"/>
-<circle cx="230" cy="439.5" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000000" data-seconds="5.5996"/>
-<path d="M76,511.3 L127.3,492.9 L178.7,468.2 L230,446" class="s-s1" fill="none" stroke-width="2"/>
-<circle cx="76" cy="511.3" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000" data-seconds="0.0069"/>
-<circle cx="127.3" cy="492.9" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="10000" data-seconds="0.0383"/>
-<circle cx="178.7" cy="468.2" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="100000" data-seconds="0.3872"/>
-<circle cx="230" cy="446" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000000" data-seconds="3.0548"/>
-<text x="232" y="370" font-size="11" class="f-muted" text-anchor="end">3.0548 s at 1M</text>
+<path d="M76,513.6 L127.3,494.2 L178.7,474.6 L230,448.3" class="s-s2" fill="none" stroke-width="2" data-line="before" stroke-dasharray="5 4"/>
+<circle cx="76" cy="513.6" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000" data-seconds="0.0067"/>
+<circle cx="127.3" cy="494.2" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="10000" data-seconds="0.0491"/>
+<circle cx="178.7" cy="474.6" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="100000" data-seconds="0.3707"/>
+<circle cx="230" cy="448.3" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000000" data-seconds="5.5996"/>
+<path d="M76,513.3 L127.3,496.6 L178.7,474.2 L230,454.2" class="s-s1" fill="none" stroke-width="2" data-line="after"/>
+<circle cx="76" cy="513.3" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000" data-seconds="0.0069"/>
+<circle cx="127.3" cy="496.6" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="10000" data-seconds="0.0383"/>
+<circle cx="178.7" cy="474.2" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="100000" data-seconds="0.3872"/>
+<circle cx="230" cy="454.2" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000000" data-seconds="3.0548"/>
 </g>
 <g data-shape="fixation_heavy">
 <rect x="260" y="348" width="212" height="214" class="f-card s-edge" rx="8" stroke-width="1"/>
 <text x="272" y="370" font-size="12" class="f-ink mono" font-weight="700">fixation_heavy</text>
-<line x1="304" y1="507.3" x2="458" y2="507.3" class="s-grid" stroke-width="1"/>
-<text x="298" y="511.3" font-size="10" class="f-muted" text-anchor="end">0.01</text>
-<line x1="304" y1="458" x2="458" y2="458" class="s-grid" stroke-width="1"/>
-<text x="298" y="462" font-size="10" class="f-muted" text-anchor="end">1</text>
-<line x1="304" y1="408.7" x2="458" y2="408.7" class="s-grid" stroke-width="1"/>
-<text x="298" y="412.7" font-size="10" class="f-muted" text-anchor="end">100</text>
-<line x1="304" y1="384" x2="304" y2="532" class="s-grid" stroke-width="1"/>
+<text x="272" y="386" font-size="10" class="f-muted" data-header="2.8591">after 2.8591 s at 1M</text>
+<line x1="304" y1="509.7" x2="458" y2="509.7" class="s-grid" stroke-width="1" data-tick-seconds="0.01"/>
+<text x="298" y="513.7" font-size="10" class="f-muted" text-anchor="end">0.01</text>
+<line x1="304" y1="465" x2="458" y2="465" class="s-grid" stroke-width="1" data-tick-seconds="1"/>
+<text x="298" y="469" font-size="10" class="f-muted" text-anchor="end">1</text>
+<line x1="304" y1="420.3" x2="458" y2="420.3" class="s-grid" stroke-width="1" data-tick-seconds="100"/>
+<text x="298" y="424.3" font-size="10" class="f-muted" text-anchor="end">100</text>
+<line x1="304" y1="398" x2="304" y2="532" class="s-grid" stroke-width="1" data-tick-events="1000"/>
 <text x="304" y="548" font-size="10" class="f-muted" text-anchor="middle">1k</text>
-<line x1="355.3" y1="384" x2="355.3" y2="532" class="s-grid" stroke-width="1"/>
+<line x1="355.3" y1="398" x2="355.3" y2="532" class="s-grid" stroke-width="1" data-tick-events="10000"/>
 <text x="355.3" y="548" font-size="10" class="f-muted" text-anchor="middle">10k</text>
-<line x1="406.7" y1="384" x2="406.7" y2="532" class="s-grid" stroke-width="1"/>
+<line x1="406.7" y1="398" x2="406.7" y2="532" class="s-grid" stroke-width="1" data-tick-events="100000"/>
 <text x="406.7" y="548" font-size="10" class="f-muted" text-anchor="middle">100k</text>
-<line x1="458" y1="384" x2="458" y2="532" class="s-grid" stroke-width="1"/>
+<line x1="458" y1="398" x2="458" y2="532" class="s-grid" stroke-width="1" data-tick-events="1000000"/>
 <text x="458" y="548" font-size="10" class="f-muted" text-anchor="middle">1M</text>
 <line x1="304" y1="532" x2="458" y2="532" class="s-axis" stroke-width="1"/>
-<path d="M304,510.3 L355.3,493.3 L406.7,471.2 L458,445.3" class="s-s2" fill="none" stroke-width="2" stroke-dasharray="5 4"/>
-<circle cx="304" cy="510.3" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000" data-seconds="0.0076"/>
-<circle cx="355.3" cy="493.3" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="10000" data-seconds="0.0369"/>
-<circle cx="406.7" cy="471.2" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="100000" data-seconds="0.2928"/>
-<circle cx="458" cy="445.3" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000000" data-seconds="3.2615"/>
-<path d="M304,511.3 L355.3,493.3 L406.7,470.3 L458,446.7" class="s-s1" fill="none" stroke-width="2"/>
-<circle cx="304" cy="511.3" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000" data-seconds="0.0069"/>
-<circle cx="355.3" cy="493.3" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="10000" data-seconds="0.0370"/>
-<circle cx="406.7" cy="470.3" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="100000" data-seconds="0.3159"/>
-<circle cx="458" cy="446.7" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000000" data-seconds="2.8591"/>
-<text x="460" y="370" font-size="11" class="f-muted" text-anchor="end">2.8591 s at 1M</text>
+<path d="M304,512.3 L355.3,497 L406.7,476.9 L458,453.5" class="s-s2" fill="none" stroke-width="2" data-line="before" stroke-dasharray="5 4"/>
+<circle cx="304" cy="512.3" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000" data-seconds="0.0076"/>
+<circle cx="355.3" cy="497" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="10000" data-seconds="0.0369"/>
+<circle cx="406.7" cy="476.9" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="100000" data-seconds="0.2928"/>
+<circle cx="458" cy="453.5" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000000" data-seconds="3.2615"/>
+<path d="M304,513.3 L355.3,497 L406.7,476.2 L458,454.8" class="s-s1" fill="none" stroke-width="2" data-line="after"/>
+<circle cx="304" cy="513.3" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000" data-seconds="0.0069"/>
+<circle cx="355.3" cy="497" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="10000" data-seconds="0.0370"/>
+<circle cx="406.7" cy="476.2" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="100000" data-seconds="0.3159"/>
+<circle cx="458" cy="454.8" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000000" data-seconds="2.8591"/>
 </g>
 <g data-shape="loop_runs">
 <rect x="488" y="348" width="212" height="214" class="f-card s-edge" rx="8" stroke-width="1"/>
 <text x="500" y="370" font-size="12" class="f-ink mono" font-weight="700">loop_runs</text>
-<line x1="532" y1="507.3" x2="686" y2="507.3" class="s-grid" stroke-width="1"/>
-<text x="526" y="511.3" font-size="10" class="f-muted" text-anchor="end">0.01</text>
-<line x1="532" y1="458" x2="686" y2="458" class="s-grid" stroke-width="1"/>
-<text x="526" y="462" font-size="10" class="f-muted" text-anchor="end">1</text>
-<line x1="532" y1="408.7" x2="686" y2="408.7" class="s-grid" stroke-width="1"/>
-<text x="526" y="412.7" font-size="10" class="f-muted" text-anchor="end">100</text>
-<line x1="532" y1="384" x2="532" y2="532" class="s-grid" stroke-width="1"/>
+<text x="500" y="386" font-size="10" class="f-muted" data-header="3.2618">after 3.2618 s at 1M</text>
+<line x1="532" y1="509.7" x2="686" y2="509.7" class="s-grid" stroke-width="1" data-tick-seconds="0.01"/>
+<text x="526" y="513.7" font-size="10" class="f-muted" text-anchor="end">0.01</text>
+<line x1="532" y1="465" x2="686" y2="465" class="s-grid" stroke-width="1" data-tick-seconds="1"/>
+<text x="526" y="469" font-size="10" class="f-muted" text-anchor="end">1</text>
+<line x1="532" y1="420.3" x2="686" y2="420.3" class="s-grid" stroke-width="1" data-tick-seconds="100"/>
+<text x="526" y="424.3" font-size="10" class="f-muted" text-anchor="end">100</text>
+<line x1="532" y1="398" x2="532" y2="532" class="s-grid" stroke-width="1" data-tick-events="1000"/>
 <text x="532" y="548" font-size="10" class="f-muted" text-anchor="middle">1k</text>
-<line x1="583.3" y1="384" x2="583.3" y2="532" class="s-grid" stroke-width="1"/>
+<line x1="583.3" y1="398" x2="583.3" y2="532" class="s-grid" stroke-width="1" data-tick-events="10000"/>
 <text x="583.3" y="548" font-size="10" class="f-muted" text-anchor="middle">10k</text>
-<line x1="634.7" y1="384" x2="634.7" y2="532" class="s-grid" stroke-width="1"/>
+<line x1="634.7" y1="398" x2="634.7" y2="532" class="s-grid" stroke-width="1" data-tick-events="100000"/>
 <text x="634.7" y="548" font-size="10" class="f-muted" text-anchor="middle">100k</text>
-<line x1="686" y1="384" x2="686" y2="532" class="s-grid" stroke-width="1"/>
+<line x1="686" y1="398" x2="686" y2="532" class="s-grid" stroke-width="1" data-tick-events="1000000"/>
 <text x="686" y="548" font-size="10" class="f-muted" text-anchor="middle">1M</text>
 <line x1="532" y1="532" x2="686" y2="532" class="s-axis" stroke-width="1"/>
-<path d="M532,512.5 L583.3,487.1 L634.7,445" class="s-s2" fill="none" stroke-width="2" stroke-dasharray="5 4"/>
-<circle cx="532" cy="512.5" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000" data-seconds="0.0062"/>
-<circle cx="583.3" cy="487.1" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="10000" data-seconds="0.0663"/>
-<circle cx="634.7" cy="445" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="100000" data-seconds="3.3615"/>
-<path d="M686,400.7 l-5,8 l10,0 Z" class="f-s2" data-series="before" data-events="1000000" data-seconds="over 120, stopped"/>
-<text x="678" y="408.7" font-size="10" class="f-ink" font-weight="600" text-anchor="end">over 120 s</text>
-<path d="M532,512.3 L583.3,492.7 L634.7,469.1 L686,445.3" class="s-s1" fill="none" stroke-width="2"/>
-<circle cx="532" cy="512.3" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000" data-seconds="0.0063"/>
-<circle cx="583.3" cy="492.7" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="10000" data-seconds="0.0392"/>
-<circle cx="634.7" cy="469.1" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="100000" data-seconds="0.3563"/>
-<circle cx="686" cy="445.3" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000000" data-seconds="3.2618"/>
-<text x="688" y="370" font-size="11" class="f-muted" text-anchor="end">3.2618 s at 1M</text>
+<path d="M532,514.3 L583.3,491.3 L634.7,453.2" class="s-s2" fill="none" stroke-width="2" data-line="before" stroke-dasharray="5 4"/>
+<circle cx="532" cy="514.3" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000" data-seconds="0.0062"/>
+<circle cx="583.3" cy="491.3" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="10000" data-seconds="0.0663"/>
+<circle cx="634.7" cy="453.2" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="100000" data-seconds="3.3615"/>
+<path d="M686,412.6 l-5,8 l10,0 Z" class="f-s2" data-series="before" data-events="1000000" data-seconds="over 120, stopped"/>
+<text x="678" y="420.6" font-size="10" class="f-ink" font-weight="600" text-anchor="end">over 120 s</text>
+<path d="M532,514.1 L583.3,496.4 L634.7,475 L686,453.5" class="s-s1" fill="none" stroke-width="2" data-line="after"/>
+<circle cx="532" cy="514.1" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000" data-seconds="0.0063"/>
+<circle cx="583.3" cy="496.4" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="10000" data-seconds="0.0392"/>
+<circle cx="634.7" cy="475" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="100000" data-seconds="0.3563"/>
+<circle cx="686" cy="453.5" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000000" data-seconds="3.2618"/>
 </g>
 <g data-shape="share_edge">
 <rect x="716" y="348" width="212" height="214" class="f-card s-edge" rx="8" stroke-width="1"/>
 <text x="728" y="370" font-size="12" class="f-ink mono" font-weight="700">share_edge</text>
-<line x1="760" y1="507.3" x2="914" y2="507.3" class="s-grid" stroke-width="1"/>
-<text x="754" y="511.3" font-size="10" class="f-muted" text-anchor="end">0.01</text>
-<line x1="760" y1="458" x2="914" y2="458" class="s-grid" stroke-width="1"/>
-<text x="754" y="462" font-size="10" class="f-muted" text-anchor="end">1</text>
-<line x1="760" y1="408.7" x2="914" y2="408.7" class="s-grid" stroke-width="1"/>
-<text x="754" y="412.7" font-size="10" class="f-muted" text-anchor="end">100</text>
-<line x1="760" y1="384" x2="760" y2="532" class="s-grid" stroke-width="1"/>
+<text x="728" y="386" font-size="10" class="f-muted" data-header="2.8577">after 2.8577 s at 1M</text>
+<line x1="760" y1="509.7" x2="914" y2="509.7" class="s-grid" stroke-width="1" data-tick-seconds="0.01"/>
+<text x="754" y="513.7" font-size="10" class="f-muted" text-anchor="end">0.01</text>
+<line x1="760" y1="465" x2="914" y2="465" class="s-grid" stroke-width="1" data-tick-seconds="1"/>
+<text x="754" y="469" font-size="10" class="f-muted" text-anchor="end">1</text>
+<line x1="760" y1="420.3" x2="914" y2="420.3" class="s-grid" stroke-width="1" data-tick-seconds="100"/>
+<text x="754" y="424.3" font-size="10" class="f-muted" text-anchor="end">100</text>
+<line x1="760" y1="398" x2="760" y2="532" class="s-grid" stroke-width="1" data-tick-events="1000"/>
 <text x="760" y="548" font-size="10" class="f-muted" text-anchor="middle">1k</text>
-<line x1="811.3" y1="384" x2="811.3" y2="532" class="s-grid" stroke-width="1"/>
+<line x1="811.3" y1="398" x2="811.3" y2="532" class="s-grid" stroke-width="1" data-tick-events="10000"/>
 <text x="811.3" y="548" font-size="10" class="f-muted" text-anchor="middle">10k</text>
-<line x1="862.7" y1="384" x2="862.7" y2="532" class="s-grid" stroke-width="1"/>
+<line x1="862.7" y1="398" x2="862.7" y2="532" class="s-grid" stroke-width="1" data-tick-events="100000"/>
 <text x="862.7" y="548" font-size="10" class="f-muted" text-anchor="middle">100k</text>
-<line x1="914" y1="384" x2="914" y2="532" class="s-grid" stroke-width="1"/>
+<line x1="914" y1="398" x2="914" y2="532" class="s-grid" stroke-width="1" data-tick-events="1000000"/>
 <text x="914" y="548" font-size="10" class="f-muted" text-anchor="middle">1M</text>
 <line x1="760" y1="532" x2="914" y2="532" class="s-axis" stroke-width="1"/>
-<path d="M760,515.9 L811.3,495.5 L862.7,461.3 L914,415.2" class="s-s2" fill="none" stroke-width="2" stroke-dasharray="5 4"/>
-<circle cx="760" cy="515.9" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000" data-seconds="0.0045"/>
-<circle cx="811.3" cy="495.5" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="10000" data-seconds="0.0303"/>
-<circle cx="862.7" cy="461.3" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="100000" data-seconds="0.7317"/>
-<circle cx="914" cy="415.2" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000000" data-seconds="54.1921"/>
-<path d="M760,516.1 L811.3,498.1 L862.7,474.1 L914,446.8" class="s-s1" fill="none" stroke-width="2"/>
-<circle cx="760" cy="516.1" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000" data-seconds="0.0044"/>
-<circle cx="811.3" cy="498.1" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="10000" data-seconds="0.0236"/>
-<circle cx="862.7" cy="474.1" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="100000" data-seconds="0.2230"/>
-<circle cx="914" cy="446.8" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000000" data-seconds="2.8577"/>
-<text x="916" y="370" font-size="11" class="f-muted" text-anchor="end">2.8577 s at 1M</text>
+<path d="M760,517.4 L811.3,498.9 L862.7,468 L914,426.3" class="s-s2" fill="none" stroke-width="2" data-line="before" stroke-dasharray="5 4"/>
+<circle cx="760" cy="517.4" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000" data-seconds="0.0045"/>
+<circle cx="811.3" cy="498.9" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="10000" data-seconds="0.0303"/>
+<circle cx="862.7" cy="468" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="100000" data-seconds="0.7317"/>
+<circle cx="914" cy="426.3" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000000" data-seconds="54.1921"/>
+<path d="M760,517.6 L811.3,501.3 L862.7,479.6 L914,454.8" class="s-s1" fill="none" stroke-width="2" data-line="after"/>
+<circle cx="760" cy="517.6" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000" data-seconds="0.0044"/>
+<circle cx="811.3" cy="501.3" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="10000" data-seconds="0.0236"/>
+<circle cx="862.7" cy="479.6" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="100000" data-seconds="0.2230"/>
+<circle cx="914" cy="454.8" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000000" data-seconds="2.8577"/>
 </g>
 <text x="32" y="582" font-size="11" class="f-muted">Both axes are log scales, so a line that rises one decade per decade of events grows in proportion to the trace.</text>
 </svg>

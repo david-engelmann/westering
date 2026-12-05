@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="500" viewBox="0 0 960 500" role="img" aria-labelledby="how-it-works-title how-it-works-desc">
 <title id="how-it-works-title">How westering works</title>
 <desc id="how-it-works-desc">Four input formats feed westering detect, whose looping and tool fixation detectors look inside stall windows and write detections as JSON or as OTLP stall spans. westering intervene replays a scenario up a ladder of four rungs, nudge, sharper prompt, smaller subtask and fork, and the last rung, kill, belongs to arvin.</desc>
-<style>svg{font-family:-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif}.mono{font-family:'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace}.f-bg{fill:#f7f5f0}.s-bg{stroke:#f7f5f0}.f-card{fill:#ffffff}.s-card{stroke:#ffffff}.f-edge{fill:#ddd8cc}.s-edge{stroke:#ddd8cc}.f-ink{fill:#1d1f24}.s-ink{stroke:#1d1f24}.f-muted{fill:#5d6470}.s-muted{stroke:#5d6470}.f-grid{fill:#ebe7de}.s-grid{stroke:#ebe7de}.f-axis{fill:#b9b3a6}.s-axis{stroke:#b9b3a6}.f-accent{fill:#b4532a}.s-accent{stroke:#b4532a}.f-s1{fill:#257de0}.s-s1{stroke:#257de0}.f-s2{fill:#f47230}.s-s2{stroke:#f47230}.f-s3{fill:#00b894}.s-s3{stroke:#00b894}.f-root{fill:#9aa1ab}.s-root{stroke:#9aa1ab}.f-good{fill:#0aac23}.s-good{stroke:#0aac23}.f-bad{fill:#dc3c3d}.s-bad{stroke:#dc3c3d}.f-idle{fill:#e4e0d6}.s-idle{stroke:#e4e0d6}.f-r1{fill:#84b9f3}.s-r1{stroke:#84b9f3}.f-r2{fill:#338ced}.s-r2{stroke:#338ced}.f-r3{fill:#1b64be}.s-r3{stroke:#1b64be}.f-r4{fill:#0e3d7e}.s-r4{stroke:#0e3d7e}.f-onr1{fill:#0b0b0b}.s-onr1{stroke:#0b0b0b}.f-onr2{fill:#0b0b0b}.s-onr2{stroke:#0b0b0b}.f-onr3{fill:#ffffff}.s-onr3{stroke:#ffffff}.f-onr4{fill:#ffffff}.s-onr4{stroke:#ffffff}@media (prefers-color-scheme: dark){.f-bg{fill:#111318}.s-bg{stroke:#111318}.f-card{fill:#1a1d24}.s-card{stroke:#1a1d24}.f-edge{fill:#2c313b}.s-edge{stroke:#2c313b}.f-ink{fill:#eceae4}.s-ink{stroke:#eceae4}.f-muted{fill:#9aa1ab}.s-muted{stroke:#9aa1ab}.f-grid{fill:#262a33}.s-grid{stroke:#262a33}.f-axis{fill:#4a505b}.s-axis{stroke:#4a505b}.f-accent{fill:#f08a5d}.s-accent{stroke:#f08a5d}.f-s1{fill:#338ced}.s-s1{stroke:#338ced}.f-s2{fill:#e76624}.s-s2{stroke:#e76624}.f-s3{fill:#00a888}.s-s3{stroke:#00a888}.f-root{fill:#5d6470}.s-root{stroke:#5d6470}.f-good{fill:#0aac23}.s-good{stroke:#0aac23}.f-bad{fill:#eb6263}.s-bad{stroke:#eb6263}.f-idle{fill:#2f343e}.s-idle{stroke:#2f343e}.f-r1{fill:#1757ac}.s-r1{stroke:#1757ac}.f-r2{fill:#257de0}.s-r2{stroke:#257de0}.f-r3{fill:#6aabf1}.s-r3{stroke:#6aabf1}.f-r4{fill:#b6d5f8}.s-r4{stroke:#b6d5f8}.f-onr1{fill:#ffffff}.s-onr1{stroke:#ffffff}.f-onr2{fill:#ffffff}.s-onr2{stroke:#ffffff}.f-onr3{fill:#0b0b0b}.s-onr3{stroke:#0b0b0b}.f-onr4{fill:#0b0b0b}.s-onr4{stroke:#0b0b0b}}</style>
+<style>svg{font-family:-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif}.mono{font-family:'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace}.f-bg{fill:#f7f5f0}.s-bg{stroke:#f7f5f0}.f-card{fill:#ffffff}.s-card{stroke:#ffffff}.f-edge{fill:#ddd8cc}.s-edge{stroke:#ddd8cc}.f-ink{fill:#1d1f24}.s-ink{stroke:#1d1f24}.f-muted{fill:#5d6470}.s-muted{stroke:#5d6470}.f-grid{fill:#ebe7de}.s-grid{stroke:#ebe7de}.f-axis{fill:#b9b3a6}.s-axis{stroke:#b9b3a6}.f-accent{fill:#b4532a}.s-accent{stroke:#b4532a}.f-s1{fill:#257de0}.s-s1{stroke:#257de0}.f-s2{fill:#f47230}.s-s2{stroke:#f47230}.f-s3{fill:#00b894}.s-s3{stroke:#00b894}.f-root{fill:#9aa1ab}.s-root{stroke:#9aa1ab}.f-good{fill:#0aac23}.s-good{stroke:#0aac23}.f-bad{fill:#dc3c3d}.s-bad{stroke:#dc3c3d}.f-badtext{fill:#b3261e}.s-badtext{stroke:#b3261e}.f-idle{fill:#e4e0d6}.s-idle{stroke:#e4e0d6}.f-r1{fill:#84b9f3}.s-r1{stroke:#84b9f3}.f-r2{fill:#338ced}.s-r2{stroke:#338ced}.f-r3{fill:#1b64be}.s-r3{stroke:#1b64be}.f-r4{fill:#0e3d7e}.s-r4{stroke:#0e3d7e}.f-onr1{fill:#0b0b0b}.s-onr1{stroke:#0b0b0b}.f-onr2{fill:#0b0b0b}.s-onr2{stroke:#0b0b0b}.f-onr3{fill:#ffffff}.s-onr3{stroke:#ffffff}.f-onr4{fill:#ffffff}.s-onr4{stroke:#ffffff}@media (prefers-color-scheme: dark){.f-bg{fill:#111318}.s-bg{stroke:#111318}.f-card{fill:#1a1d24}.s-card{stroke:#1a1d24}.f-edge{fill:#2c313b}.s-edge{stroke:#2c313b}.f-ink{fill:#eceae4}.s-ink{stroke:#eceae4}.f-muted{fill:#9aa1ab}.s-muted{stroke:#9aa1ab}.f-grid{fill:#262a33}.s-grid{stroke:#262a33}.f-axis{fill:#4a505b}.s-axis{stroke:#4a505b}.f-accent{fill:#f08a5d}.s-accent{stroke:#f08a5d}.f-s1{fill:#338ced}.s-s1{stroke:#338ced}.f-s2{fill:#e76624}.s-s2{stroke:#e76624}.f-s3{fill:#00a888}.s-s3{stroke:#00a888}.f-root{fill:#5d6470}.s-root{stroke:#5d6470}.f-good{fill:#0aac23}.s-good{stroke:#0aac23}.f-bad{fill:#eb6263}.s-bad{stroke:#eb6263}.f-badtext{fill:#ff8a80}.s-badtext{stroke:#ff8a80}.f-idle{fill:#2f343e}.s-idle{stroke:#2f343e}.f-r1{fill:#1757ac}.s-r1{stroke:#1757ac}.f-r2{fill:#2370cd}.s-r2{stroke:#2370cd}.f-r3{fill:#6aabf1}.s-r3{stroke:#6aabf1}.f-r4{fill:#b6d5f8}.s-r4{stroke:#b6d5f8}.f-onr1{fill:#ffffff}.s-onr1{stroke:#ffffff}.f-onr2{fill:#ffffff}.s-onr2{stroke:#ffffff}.f-onr3{fill:#0b0b0b}.s-onr3{stroke:#0b0b0b}.f-onr4{fill:#0b0b0b}.s-onr4{stroke:#0b0b0b}}</style>
 <rect x="0" y="0" width="960" height="500" class="f-bg"/>
 <text x="32" y="40" font-size="21" class="f-ink" font-weight="700">How westering works</text>
 <text x="32" y="64" font-size="13" class="f-muted">It reads a recorded run, finds where the agent stalled, and writes the stalls back.</text>
@@ -15,37 +15,49 @@
 <text x="32" y="108" font-size="11" class="f-muted" font-weight="700" letter-spacing="1.2">READ</text>
 <text x="350" y="108" font-size="11" class="f-muted" font-weight="700" letter-spacing="1.2">DETECT</text>
 <text x="668" y="108" font-size="11" class="f-muted" font-weight="700" letter-spacing="1.2">WRITE</text>
-<rect x="32" y="120" width="260" height="50" class="f-card s-edge" rx="8" stroke-width="1" data-input="trace"/>
+<g data-input="trace">
+<rect x="32" y="120" width="260" height="50" class="f-card s-edge" rx="8" stroke-width="1"/>
 <text x="46" y="141" font-size="13" class="f-ink" font-weight="600">westering trace</text>
 <text x="46" y="158" font-size="11" class="f-muted mono">--format trace</text>
+</g>
 <line x1="296" y1="145" x2="341.4" y2="230.1" class="s-muted" stroke-width="1.5"/><path d="M344,235 L338.3,230.9 L343.7,228 Z" class="f-muted"/>
-<rect x="32" y="180" width="260" height="50" class="f-card s-edge" rx="8" stroke-width="1" data-input="openai"/>
+<g data-input="openai">
+<rect x="32" y="180" width="260" height="50" class="f-card s-edge" rx="8" stroke-width="1"/>
 <text x="46" y="201" font-size="13" class="f-ink" font-weight="600">OpenAI tool call log</text>
 <text x="46" y="218" font-size="11" class="f-muted mono">--format openai</text>
+</g>
 <line x1="296" y1="205" x2="339.3" y2="232" class="s-muted" stroke-width="1.5"/><path d="M344,235 L337,234.2 L340.3,229.1 Z" class="f-muted"/>
-<rect x="32" y="240" width="260" height="50" class="f-card s-edge" rx="8" stroke-width="1" data-input="anthropic"/>
+<g data-input="anthropic">
+<rect x="32" y="240" width="260" height="50" class="f-card s-edge" rx="8" stroke-width="1"/>
 <text x="46" y="261" font-size="13" class="f-ink" font-weight="600">Anthropic or Claude Code log</text>
 <text x="46" y="278" font-size="11" class="f-muted mono">--format anthropic</text>
+</g>
 <line x1="296" y1="265" x2="339.3" y2="238" class="s-muted" stroke-width="1.5"/><path d="M344,235 L340.3,240.9 L337,235.8 Z" class="f-muted"/>
-<rect x="32" y="300" width="260" height="50" class="f-card s-edge" rx="8" stroke-width="1" data-input="otel"/>
+<g data-input="otel">
+<rect x="32" y="300" width="260" height="50" class="f-card s-edge" rx="8" stroke-width="1"/>
 <text x="46" y="321" font-size="13" class="f-ink" font-weight="600">OpenTelemetry trace export</text>
 <text x="46" y="338" font-size="11" class="f-muted mono">--format otel</text>
+</g>
 <line x1="296" y1="325" x2="341.4" y2="239.9" class="s-muted" stroke-width="1.5"/><path d="M344,235 L343.7,242 L338.3,239.1 Z" class="f-muted"/>
 <text x="32" y="370" font-size="11" class="f-muted">--format auto picks one from the file</text>
 <rect x="350" y="120" width="260" height="230" class="f-card s-edge" rx="10" stroke-width="1"/>
 <text x="366" y="148" font-size="14" class="f-ink mono" font-weight="700">westering detect</text>
 <text x="366" y="168" font-size="11" class="f-muted">looks inside each stall window,</text>
 <text x="366" y="183" font-size="11" class="f-muted">a run of calls with no progress</text>
-<rect x="364" y="200" width="232" height="62" class="f-bg" rx="6" data-detector="looping"/>
+<g data-detector="looping">
+<rect x="364" y="200" width="232" height="62" class="f-bg" rx="6"/>
 <rect x="364" y="200" width="4" height="62" class="f-accent" rx="2"/>
 <text x="378" y="220" font-size="13" class="f-ink" font-weight="700">Looping</text>
 <text x="378" y="237" font-size="11" class="f-muted">the same calls repeat</text>
 <text x="378" y="252" font-size="11" class="f-muted">and none makes progress</text>
-<rect x="364" y="272" width="232" height="62" class="f-bg" rx="6" data-detector="tool_fixation"/>
+</g>
+<g data-detector="tool_fixation">
+<rect x="364" y="272" width="232" height="62" class="f-bg" rx="6"/>
 <rect x="364" y="272" width="4" height="62" class="f-accent" rx="2"/>
 <text x="378" y="292" font-size="13" class="f-ink" font-weight="700">Tool fixation</text>
-<text x="378" y="309" font-size="11" class="f-muted">one tool takes the calls that</text>
-<text x="378" y="324" font-size="11" class="f-muted">find nothing, others go unused</text>
+<text x="378" y="309" font-size="11" class="f-muted">one tool called again and again</text>
+<text x="378" y="324" font-size="11" class="f-muted">with varying calls, others unused</text>
+</g>
 <rect x="668" y="160" width="260" height="60" class="f-card s-edge" rx="8" stroke-width="1"/>
 <text x="682" y="185" font-size="13" class="f-ink" font-weight="600">Detections JSON</text>
 <text x="682" y="203" font-size="11" class="f-muted">shape, steps and pattern</text>
@@ -58,17 +70,25 @@
 <rect x="32" y="422" width="110" height="40" class="f-card s-edge" rx="8" stroke-width="1"/>
 <text x="87" y="447" font-size="13" class="f-ink" text-anchor="middle">scenario</text>
 <line x1="146" y1="442" x2="160.4" y2="442" class="s-muted" stroke-width="1.5"/><path d="M166,442 L159.7,445 L159.7,439 Z" class="f-muted"/>
-<rect x="170" y="422" width="124" height="40" class="f-r1" rx="8" data-rung="nudge"/>
+<g data-rung="nudge">
+<rect x="170" y="422" width="124" height="40" class="f-r1" rx="8"/>
 <text x="232" y="447" font-size="13" class="f-onr1" font-weight="600" text-anchor="middle">1  nudge</text>
+</g>
 <line x1="298" y1="442" x2="312.4" y2="442" class="s-muted" stroke-width="1.5"/><path d="M318,442 L311.7,445 L311.7,439 Z" class="f-muted"/>
-<rect x="322" y="422" width="124" height="40" class="f-r2" rx="8" data-rung="sharper_prompt"/>
+<g data-rung="sharper_prompt">
+<rect x="322" y="422" width="124" height="40" class="f-r2" rx="8"/>
 <text x="384" y="447" font-size="13" class="f-onr2" font-weight="600" text-anchor="middle">2  sharper prompt</text>
+</g>
 <line x1="450" y1="442" x2="464.4" y2="442" class="s-muted" stroke-width="1.5"/><path d="M470,442 L463.7,445 L463.7,439 Z" class="f-muted"/>
-<rect x="474" y="422" width="124" height="40" class="f-r3" rx="8" data-rung="smaller_subtask"/>
+<g data-rung="smaller_subtask">
+<rect x="474" y="422" width="124" height="40" class="f-r3" rx="8"/>
 <text x="536" y="447" font-size="13" class="f-onr3" font-weight="600" text-anchor="middle">3  smaller subtask</text>
+</g>
 <line x1="602" y1="442" x2="616.4" y2="442" class="s-muted" stroke-width="1.5"/><path d="M622,442 L615.7,445 L615.7,439 Z" class="f-muted"/>
-<rect x="626" y="422" width="124" height="40" class="f-r4" rx="8" data-rung="fork"/>
+<g data-rung="fork">
+<rect x="626" y="422" width="124" height="40" class="f-r4" rx="8"/>
 <text x="688" y="447" font-size="13" class="f-onr4" font-weight="600" text-anchor="middle">4  fork</text>
+</g>
 <line x1="754" y1="442" x2="768.4" y2="442" class="s-muted" stroke-width="1.5"/><path d="M774,442 L767.7,445 L767.7,439 Z" class="f-muted"/>
 <rect x="778" y="422" width="150" height="40" class="f-bg s-axis" rx="8" stroke-width="1" stroke-dasharray="4 4"/>
 <text x="853" y="447" font-size="12" class="f-muted" text-anchor="middle">kill, owned by arvin</text>
