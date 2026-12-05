@@ -62,3 +62,4 @@ The table lists every section of the contract in order, with the identifiers of 
 | Naming slice, plain description and package contents | NAME-1 to NAME-5 | 5 |
 | Command line slice, the degenerate long token | CLI-17 | 1 |
 | Observability slice, OpenTelemetry traces in and out | OBS-1 to OBS-13 | 13 |
+| Observability slice review amendment | OBS-14 to OBS-16 | 3 |
