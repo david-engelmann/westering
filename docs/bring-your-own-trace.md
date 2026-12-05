@@ -113,4 +113,4 @@ exit 2
 
 ## Where traces come from
 
-Westering reads OpenAI and Anthropic tool call logs directly, Codex session files and Claude Code transcripts among them, as the [importing agent logs](import.md) page shows. For a log in any other shape, convert it into this shape with a short script, and decide per call what counts as progress for your task. Keep real traces out of this repository, as the [contributing guide](https://github.com/david-engelmann/westering/blob/main/CONTRIBUTING.md) asks.
+Westering reads OpenAI and Anthropic tool call logs directly, Claude Code and Codex logs among them, as the [importing agent logs](import.md) page shows. For a log in any other shape, convert it into this shape with a short script, and decide per call what counts as progress for your task. Keep real traces out of this repository, as the [contributing guide](https://github.com/david-engelmann/westering/blob/main/CONTRIBUTING.md) asks.

@@ -6,7 +6,7 @@ Westering has four subcommands. detect, import and intervene each print one JSON
 
 ```console
 $ ./target/debug/westering --help
-An offline policy lab for a graded stall rescue ladder. It reads recorded traces of agent work, detects looping and fixation stalls, and replays scripted scenarios against the ladder, recording which rung clears the stall.
+Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.
 
 Usage: westering <COMMAND>
 

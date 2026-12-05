@@ -204,7 +204,7 @@ It returned this.
 Launching skill: westering
 ```
 
-The client then gave the agent a line naming the folder of the skill, `Base directory for this skill: /work/shipyard/.claude/skills/westering`, and the text of SKILL.md below its frontmatter, which is the same as in skills/westering/SKILL.md in this repository and is not repeated here.
+The client then gave the agent a line naming the folder of the skill, `Base directory for this skill: /work/shipyard/.claude/skills/westering`, and the text of SKILL.md below its frontmatter, which was the text of skills/westering/SKILL.md in this repository when the run was captured and is not repeated here.
 
 #### Call 9, Write
 
@@ -294,7 +294,7 @@ It returned this.
 Launching skill: westering
 ```
 
-The client then gave the agent a line naming the folder of the skill, `Base directory for this skill: /work/shipyard/.claude/skills/westering`, and the text of SKILL.md below its frontmatter, which is the same as in skills/westering/SKILL.md in this repository and is not repeated here, followed by the line `ARGUMENTS: logs/earlier_session.jsonl`.
+The client then gave the agent a line naming the folder of the skill, `Base directory for this skill: /work/shipyard/.claude/skills/westering`, and the text of SKILL.md below its frontmatter, which was the text of skills/westering/SKILL.md in this repository when the run was captured and is not repeated here, followed by the line `ARGUMENTS: logs/earlier_session.jsonl`.
 
 #### Call 2, Bash
 

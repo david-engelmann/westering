@@ -2,16 +2,19 @@
 name = "westering"
 version = "0.1.0"
 edition = "2024"
-description = "An offline policy lab for a graded stall rescue ladder. It reads recorded traces of agent work, detects looping and fixation stalls, and replays scripted scenarios against the ladder, recording which rung clears the stall."
+description = "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall."
 license = "MIT"
 rust-version = "1.88"
 repository = "https://github.com/david-engelmann/westering"
 homepage = "https://david-engelmann.github.io/westering/"
 documentation = "https://docs.rs/westering"
 readme = "README.md"
-keywords = ["agents", "cli", "stall-detection", "llm", "testing"]
+keywords = ["agents", "llm", "mcp", "claude-code", "stall-detection"]
 categories = ["command-line-utilities", "development-tools::testing"]
 exclude = [
+  ".gitattributes",
+  ".gitignore",
+  ".claude-plugin/**",
   "AGENTS.md",
   "CONTRACT.md",
   "ROADMAP.md",

@@ -1,12 +1,12 @@
 # Roadmap
 
-Westering is an offline policy lab over recorded traces and scripted scenarios, and its first version, 0.1.0, is released on crates.io and as prebuilt binaries for Linux, macOS and Windows. It reads recorded traces and agent tool call logs, from Claude Code and Codex sessions and from the OpenAI and Anthropic APIs, and detects looping and tool fixation stalls with the steps that show each one. It runs six scripted sandbox scenarios through the four rung ladder of nudge, sharper prompt, smaller subtask and fork, plays back recorded severity and recovery judgments from fixture files, and serves detect and intervene to an AI client as an MCP server. Everything runs offline against files and scripted test agents.
+Westering is an offline tool for recorded traces and scripted scenarios, and its first version, 0.1.0, is released on crates.io and as prebuilt binaries for Linux, macOS and Windows. It reads recorded traces and agent tool call logs, from Claude Code and Codex sessions and from the OpenAI and Anthropic APIs, and detects looping and tool fixation stalls with the steps that show each one. It runs six scripted sandbox scenarios through the four rung ladder of nudge, sharper prompt, smaller subtask and fork, plays back recorded severity and recovery judgments from fixture files, and serves detect and intervene to an AI client as an MCP server. Everything runs offline against files and scripted test agents.
 
 This page names the open directions the repository already describes. It makes no promises and carries no dates. Any change in these directions lands as every change here does, with its obligations written into CONTRACT.md before the code.
 
 ## Open directions
 
-More recorded log formats. Detect and import read the native trace format and the OpenAI and Anthropic tool call logs today, which covers Claude Code transcripts, Codex session files and saved API messages. Another agent's log format would enter the same way, as a reader that turns its tool calls into a trace, with progress derived under the same two rules.
+More recorded log formats. Detect and import read the native trace format and the OpenAI and Anthropic tool call logs today, which covers Claude Code logs, Codex logs and saved API messages. Another agent's log format would enter the same way, as a reader that turns its tool calls into a trace, with progress derived under the same two rules.
 
 Scenarios of your own. `intervene` takes only the six committed scenario names, as the [FAQ](https://github.com/david-engelmann/westering/blob/main/docs/faq.md) says. Running a scenario a user writes through the ladder is not supported.
 

@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
-<title>westering, An offline policy lab for a graded stall rescue ladder. It reads recorded traces of agent work, detects looping and fixation stalls, and replays scripted scenarios against the ladder, recording which rung clears the stall.</title>
+<title>westering, Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.</title>
 <rect width="1280" height="640" fill="#f7f5f0"/>
 <text x="64" y="100" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="60" font-weight="700" fill="#1d1f24">westering</text>
-<text x="64" y="142" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="21" fill="#5d6470">An offline policy lab for a graded stall rescue ladder. It</text>
-<text x="64" y="171" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="21" fill="#5d6470">reads recorded traces of agent work, detects looping and</text>
-<text x="64" y="200" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="21" fill="#5d6470">fixation stalls, and replays scripted scenarios against</text>
-<text x="64" y="229" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="21" fill="#5d6470">the ladder, recording which rung clears the stall.</text>
+<text x="64" y="142" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="21" fill="#5d6470">Finds where an AI agent got stuck in a recorded trace or</text>
+<text x="64" y="171" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="21" fill="#5d6470">tool call log, looping on the same calls or fixated on one</text>
+<text x="64" y="200" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="21" fill="#5d6470">tool, and replays scripted scenarios offline to test which</text>
+<text x="64" y="229" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="21" fill="#5d6470">rescue, from a nudge to a fork, clears a stall.</text>
 <rect x="64" y="264" width="680" height="310" rx="10" fill="#ffffff" stroke="#ddd8cc"/>
 <text x="84" y="290" font-family="'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" fill="#b4532a">$ westering detect --trace examples/looping_trace.json</text>
 <text x="84" y="306" font-family="'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" fill="#24292f">{</text>

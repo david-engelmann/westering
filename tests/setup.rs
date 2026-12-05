@@ -296,7 +296,9 @@ fn the_standing_boundary_statements_name_arvin() {
     }
 }
 
-const DESCRIPTION: &str = "An offline policy lab for a graded stall rescue ladder. It reads recorded traces of agent work, detects looping and fixation stalls, and replays scripted scenarios against the ladder, recording which rung clears the stall.";
+// Restated by the naming slice, NAME-1, which supersedes the PR-55
+// text, and this pin holds the restated text in the same form.
+const DESCRIPTION: &str = "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.";
 
 #[test]
 fn the_description_stands_on_every_surface() {
