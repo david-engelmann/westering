@@ -22,7 +22,6 @@ The last command prints one looping detection with the repeated call and the ste
 
 ```console
 $ westering detect --trace examples/looping_trace.json
-$ ./target/debug/westering detect --trace examples/looping_trace.json
 {
   "detections": [
     {
