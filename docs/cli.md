@@ -131,7 +131,7 @@ Options:
 
 ```console
 $ ./target/debug/westering --version
-westering 0.1.0
+westering 0.2.0
 ```
 
 `--version` and `-V` print the package version at exit 0. They are read at the root alone, so `westering detect -V` is refused as an unexpected argument.
