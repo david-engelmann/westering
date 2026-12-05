@@ -9,8 +9,8 @@ The repository carries three synthetic logs under `examples/logs`, each written 
 | Log | Shape | Stall |
 | --- | --- | --- |
 | `openai_chat.json` | One OpenAI Chat Completions request with its messages and declared tools | The same search repeated with the same empty result, a loop |
-| `codex_session.jsonl` | OpenAI Responses items wrapped under `payload`, as a Codex session file holds them | The same patch reapplied and the same failing test rerun, a two call cycle |
-| `claude_code_session.jsonl` | Anthropic messages wrapped under `message`, as a Claude Code transcript holds them | Grep searches under new patterns that all find nothing while Glob and Read go unused, a fixation |
+| `codex_session.jsonl` | OpenAI Responses items wrapped under `payload`, as a Codex log holds them | The same patch reapplied and the same failing test rerun, a two call cycle |
+| `claude_code_session.jsonl` | Anthropic messages wrapped under `message`, as a Claude Code log holds them | Grep searches under new patterns that all find nothing while Glob and Read go unused, a fixation |
 
 ## Detect a stall in a log
 
@@ -84,7 +84,7 @@ The goal of the imported trace is the first user message that carries words of i
 | `anthropic` | `tool_use` blocks in assistant messages and `tool_result` blocks in user messages, with `is_error` read as a failed call, in one JSON document or in JSON Lines |
 | `auto` | A native trace when the file is one object holding `trace_id` and `events`, then anthropic when the anthropic reader finds a tool call in it, then openai when the openai reader finds one, the import default |
 
-A JSON Lines record wrapped under `message`, as Claude Code transcripts write it, or under `payload` with the type `response_item`, as Codex session files write it, is unwrapped first.
+A JSON Lines record wrapped under `message`, as Claude Code logs write it, or under `payload` with the type `response_item`, as Codex logs write it, is unwrapped first.
 
 ## Progress rules
 
