@@ -399,7 +399,9 @@ fn definition_name(definition: &Value) -> Option<String> {
         .map(str::to_string)
 }
 
-/// The tool names a span declares, in the order it holds them.
+/// The tool names a span declares, the definitions in the order the
+/// span holds them and then the `llm.tools` entries in the order of
+/// their index.
 fn declared_tools(span: &Span) -> Vec<String> {
     let mut names: Vec<String> = list_or_text(span.attribute("gen_ai.tool.definitions"))
         .iter()
