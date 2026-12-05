@@ -5,12 +5,16 @@
 //!
 //! - [`trace`] reads a recorded trace file and refuses a malformed
 //!   one with one error line.
-//! - [`import`] reads an OpenAI or Anthropic tool call log as a
-//!   trace, deriving the progress of each call from the recorded
-//!   results.
+//! - [`import`] reads an OpenAI or Anthropic tool call log, or an
+//!   OpenTelemetry trace export, as a trace, deriving the progress
+//!   of each call from the recorded results.
 //! - [`detect`](mod@detect) finds looping and tool fixation stalls
 //!   inside the runs of calls that made no progress, each with its
 //!   evidence span.
+//! - [`otel`] reads OpenTelemetry trace exports in OTLP JSON under
+//!   the GenAI and OpenInference conventions, and writes a trace,
+//!   its detections and a session as OTLP JSON for any
+//!   OpenTelemetry backend.
 //! - [`ladder`] and [`sandbox`] answer a stall with the next rung of
 //!   the graded ladder and run the six scripted scenarios, and
 //!   [`judgment`] plays back recorded severity and recovery answers.
@@ -88,6 +92,7 @@ pub mod import;
 pub mod json;
 pub mod judgment;
 pub mod ladder;
+pub mod otel;
 pub mod sandbox;
 pub mod trace;
 

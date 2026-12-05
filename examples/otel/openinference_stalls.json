@@ -1,0 +1,97 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "westering"
+            }
+          },
+          {
+            "key": "service.version",
+            "value": {
+              "stringValue": "0.1.0"
+            }
+          }
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {
+            "name": "westering",
+            "version": "0.1.0"
+          },
+          "spans": [
+            {
+              "attributes": [
+                {
+                  "key": "westering.stall.shape",
+                  "value": {
+                    "stringValue": "looping"
+                  }
+                },
+                {
+                  "key": "westering.stall.detail",
+                  "value": {
+                    "stringValue": "call pattern of length 1 repeated 3 times with no progress"
+                  }
+                },
+                {
+                  "key": "westering.stall.start_step",
+                  "value": {
+                    "intValue": "3"
+                  }
+                },
+                {
+                  "key": "westering.stall.end_step",
+                  "value": {
+                    "intValue": "5"
+                  }
+                },
+                {
+                  "key": "westering.stall.pattern",
+                  "value": {
+                    "arrayValue": {
+                      "values": [
+                        {
+                          "stringValue": "run_tests(target=\"parser\")"
+                        }
+                      ]
+                    }
+                  }
+                }
+              ],
+              "endTimeUnixNano": "1767225600120000123",
+              "kind": 1,
+              "links": [
+                {
+                  "spanId": "5a00000000000005",
+                  "traceId": "9e1d2c3b4a5f60718293a4b5c6d70001"
+                },
+                {
+                  "spanId": "5a00000000000006",
+                  "traceId": "9e1d2c3b4a5f60718293a4b5c6d70001"
+                },
+                {
+                  "spanId": "5a00000000000007",
+                  "traceId": "9e1d2c3b4a5f60718293a4b5c6d70001"
+                }
+              ],
+              "name": "stall looping",
+              "parentSpanId": "5a00000000000001",
+              "spanId": "c7e66d468b4d9739",
+              "startTimeUnixNano": "1767225600070000123",
+              "status": {
+                "code": 2,
+                "message": "call pattern of length 1 repeated 3 times with no progress"
+              },
+              "traceId": "9e1d2c3b4a5f60718293a4b5c6d70001"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

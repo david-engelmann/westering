@@ -7,7 +7,7 @@
 //! progress flag from the results the log recorded, under a rule
 //! the caller picks and the documentation states.
 //!
-//! Two log families are read.
+//! Three log families are read.
 //!
 //! - [`Format::Openai`] reads OpenAI Chat Completions messages,
 //!   where an assistant message carries `tool_calls` and a `tool`
@@ -20,6 +20,10 @@
 //!   user message carries `tool_result` blocks. Lines that wrap a
 //!   message under a `message` field, the shape of Claude Code
 //!   logs and of streamed JSON output, are unwrapped first.
+//! - [`Format::Otel`] reads OpenTelemetry trace exports in OTLP
+//!   JSON, where a span marked as a tool execution under the GenAI
+//!   or the OpenInference conventions is one call, as the
+//!   [`otel`](crate::otel) module states.
 //!
 //! A log is one JSON document, an array of records or an object
 //! that holds them, or JSON Lines with one record on each line.
@@ -29,16 +33,20 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use crate::pyjson::{self, ParseError, Value, py_float_repr, py_path_display};
+use crate::pyjson::{self, ParseError, Value, int_text_cmp, py_float_repr, py_path_display};
 use crate::trace::{Event, Trace};
 
-/// A public log format an importer reads.
+/// A public log format an importer reads. Later versions may add a
+/// format, so a match over the formats needs a wildcard arm.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Format {
     /// OpenAI Chat Completions messages and Responses items.
     Openai,
     /// Anthropic Messages content blocks.
     Anthropic,
+    /// OpenTelemetry trace exports in OTLP JSON.
+    Otel,
 }
 
 impl Format {
@@ -47,6 +55,7 @@ impl Format {
         match self {
             Format::Openai => "openai",
             Format::Anthropic => "anthropic",
+            Format::Otel => "otel",
         }
     }
 }
@@ -106,31 +115,34 @@ const VALUE_SHOWN_WHOLE_MAX: usize = 80;
 const VALUE_PREFIX_CHARS: usize = 60;
 
 /// One tool call as the log records it, before its result is
-/// matched to it.
-struct Call {
-    id: Option<String>,
-    tool: String,
-    text: String,
+/// matched to it. A log that records the call's step or progress
+/// itself, as a trace westering wrote does, gives them here.
+pub(crate) struct Call {
+    pub(crate) id: Option<String>,
+    pub(crate) tool: String,
+    pub(crate) text: String,
+    pub(crate) step: Option<String>,
+    pub(crate) progress: Option<bool>,
 }
 
 /// One recorded result for a call id.
-struct Outcome {
-    text: String,
-    error: bool,
+pub(crate) struct Outcome {
+    pub(crate) text: String,
+    pub(crate) error: bool,
 }
 
 /// What the importer gathers from the records of a log.
 #[derive(Default)]
-struct Gathered {
-    goal: Option<String>,
-    declared_tools: Vec<String>,
-    calls: Vec<Call>,
-    outcomes: BTreeMap<String, Outcome>,
-    seen_ids: BTreeSet<String>,
+pub(crate) struct Gathered {
+    pub(crate) goal: Option<String>,
+    pub(crate) declared_tools: Vec<String>,
+    pub(crate) calls: Vec<Call>,
+    pub(crate) outcomes: BTreeMap<String, Outcome>,
+    pub(crate) seen_ids: BTreeSet<String>,
 }
 
 impl Gathered {
-    fn add_call(&mut self, id: Option<String>, tool: String, text: String) {
+    pub(crate) fn add_call(&mut self, id: Option<String>, tool: String, text: String) {
         // An empty id names no call, so it merges none and matches
         // no result.
         let id = id.filter(|id| !id.is_empty());
@@ -142,16 +154,22 @@ impl Gathered {
                 return;
             }
         }
-        self.calls.push(Call { id, tool, text });
+        self.calls.push(Call {
+            id,
+            tool,
+            text,
+            step: None,
+            progress: None,
+        });
     }
 
-    fn add_outcome(&mut self, id: Option<String>, text: String, error: bool) {
+    pub(crate) fn add_outcome(&mut self, id: Option<String>, text: String, error: bool) {
         if let Some(id) = id.filter(|id| !id.is_empty()) {
             self.outcomes.entry(id).or_insert(Outcome { text, error });
         }
     }
 
-    fn offer_goal(&mut self, text: Option<String>) {
+    pub(crate) fn offer_goal(&mut self, text: Option<String>) {
         if self.goal.is_none()
             && let Some(text) = text
             && !text.trim().is_empty()
@@ -162,8 +180,30 @@ impl Gathered {
 }
 
 /// Read and import one log file. The trace id is the file name
-/// without its last extension.
+/// without its last extension, unless the format records one.
 pub fn load_log(path: &Path, format: Format, rule: ProgressRule) -> Result<Trace, LoadLogError> {
+    let file = read_log_file(path)?;
+    import_records(&file.records, format, rule, &file.trace_id).map_err(|error| file.refusal(error))
+}
+
+/// The records of a log file, with the path as a refusal names it
+/// and the trace id its file name gives.
+pub(crate) struct LogFile {
+    pub(crate) records: Vec<Value>,
+    pub(crate) display: String,
+    pub(crate) trace_id: String,
+}
+
+impl LogFile {
+    /// An import refusal of this file, naming its path.
+    pub(crate) fn refusal(&self, ImportError(message): ImportError) -> LoadLogError {
+        LoadLogError::Import(ImportError(format!("{}, {}", message, self.display)))
+    }
+}
+
+/// Read a log file into its records, refusing it as the log reader
+/// refuses a file it cannot read, decode or parse.
+pub(crate) fn read_log_file(path: &Path) -> Result<LogFile, LoadLogError> {
     let display = py_path_display(path);
     let bytes = std::fs::read(path)
         .map_err(|_| ImportError(format!("log file cannot be read, {}", display)))?;
@@ -175,8 +215,10 @@ pub fn load_log(path: &Path, format: Format, rule: ProgressRule) -> Result<Trace
         .filter(|stem| !stem.is_empty())
         .unwrap_or_else(|| "imported".to_string());
     let records = read_records(&text).map_err(|failure| record_refusal(failure, &display))?;
-    import_records(&records, format, rule, &trace_id).map_err(|ImportError(message)| {
-        LoadLogError::Import(ImportError(format!("{}, {}", message, display)))
+    Ok(LogFile {
+        records,
+        display,
+        trace_id,
     })
 }
 
@@ -247,9 +289,12 @@ fn sniff_documents(documents: &[Value]) -> Option<Sniffed> {
     }
     // A format is named only when its own reader finds a tool call in
     // the file, so a file auto names always imports in that format.
+    // The otel reader is asked last, so a file the two message
+    // readers named before it was added is named as before.
     [Format::Anthropic, Format::Openai]
         .into_iter()
         .find(|format| !gather(documents, *format).calls.is_empty())
+        .or_else(|| crate::otel::finds_tool_call(documents).then_some(Format::Otel))
         .map(Sniffed::Log)
 }
 
@@ -308,6 +353,9 @@ fn import_records(
     rule: ProgressRule,
     trace_id: &str,
 ) -> Result<Trace, ImportError> {
+    if format == Format::Otel {
+        return crate::otel::import_documents(documents, rule, trace_id).map(|read| read.trace);
+    }
     let gathered = gather(documents, format);
     if gathered.calls.is_empty() {
         return Err(ImportError(format!(
@@ -340,6 +388,7 @@ fn gather(documents: &[Value], format: Format) -> Gathered {
             match format {
                 Format::Openai => gather_openai(record, &mut gathered),
                 Format::Anthropic => gather_anthropic(record, &mut gathered),
+                Format::Otel => {}
             }
         }
     }
@@ -351,6 +400,7 @@ fn container_records(document: &Value, format: Format) -> Option<Vec<Value>> {
     let keys: &[&str] = match format {
         Format::Openai => &["messages", "input", "output"],
         Format::Anthropic => &["messages"],
+        Format::Otel => &[],
     };
     let mut found: Option<Vec<Value>> = None;
     for key in keys {
@@ -376,7 +426,7 @@ fn declared_tools(document: &Value, format: Format) -> Vec<String> {
                     .get("function")
                     .and_then(|function| function.get("name"))
                     .or_else(|| tool.get("name")),
-                Format::Anthropic => tool.get("name"),
+                Format::Anthropic | Format::Otel => tool.get("name"),
             };
             name.and_then(Value::as_str).map(str::to_string)
         })
@@ -530,7 +580,7 @@ fn gather_anthropic(record: &Value, gathered: &mut Gathered) {
 
 /// The arguments of one call, named when the log holds an object
 /// and positional otherwise.
-enum Arguments {
+pub(crate) enum Arguments {
     Named(Vec<(String, Value)>),
     Positional(Value),
 }
@@ -538,7 +588,7 @@ enum Arguments {
 /// OpenAI carries function arguments as a JSON text. A text that
 /// parses to an object gives named arguments, and anything else
 /// stands as one positional argument holding the text itself.
-fn openai_arguments(arguments: Option<&Value>) -> Arguments {
+pub(crate) fn openai_arguments(arguments: Option<&Value>) -> Arguments {
     match arguments {
         Some(Value::Str(text)) => match pyjson::parse(text) {
             Ok(Value::Object(entries)) => Arguments::Named(entries),
@@ -566,7 +616,7 @@ pub fn call_text_of(tool: &str, arguments: &Value) -> String {
     call_text(tool, &arguments)
 }
 
-fn call_text(tool: &str, arguments: &Arguments) -> String {
+pub(crate) fn call_text(tool: &str, arguments: &Arguments) -> String {
     let inner = match arguments {
         Arguments::Named(entries) => {
             let mut sorted: Vec<&(String, Value)> = entries.iter().collect();
@@ -687,7 +737,7 @@ fn render_string(text: &str, out: &mut String) {
     out.push('"');
 }
 
-fn build_trace(gathered: Gathered, rule: ProgressRule, trace_id: &str) -> Trace {
+pub(crate) fn build_trace(gathered: Gathered, rule: ProgressRule, trace_id: &str) -> Trace {
     let mut tools_available: Vec<String> = Vec::new();
     let source: Vec<String> = if gathered.declared_tools.is_empty() {
         gathered
@@ -705,6 +755,18 @@ fn build_trace(gathered: Gathered, rule: ProgressRule, trace_id: &str) -> Trace 
     }
     let mut results_by_tool: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
     let mut results_by_call: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+    // A log that gives every call its step, rising, keeps those
+    // steps, and any other log numbers its calls from 0.
+    let given_steps: Option<Vec<String>> = gathered
+        .calls
+        .iter()
+        .map(|call| call.step.clone())
+        .collect::<Option<Vec<String>>>()
+        .filter(|steps| {
+            steps.windows(2).all(
+                |pair| matches!(pair, [a, b] if int_text_cmp(a, b) == std::cmp::Ordering::Less),
+            )
+        });
     let mut events = Vec::new();
     for (step, call) in gathered.calls.iter().enumerate() {
         let outcome = call.id.as_ref().and_then(|id| gathered.outcomes.get(id));
@@ -730,7 +792,16 @@ fn build_trace(gathered: Gathered, rule: ProgressRule, trace_id: &str) -> Trace 
                 fresh && !outcome.error
             }
         };
-        events.push(Event::at(step as i64, &call.tool, &call.text, progress));
+        let step = match given_steps.as_ref().and_then(|steps| steps.get(step)) {
+            Some(given) => given.clone(),
+            None => step.to_string(),
+        };
+        events.push(Event {
+            step,
+            tool: call.tool.clone(),
+            call: call.text.clone(),
+            progress: call.progress.unwrap_or(progress),
+        });
     }
     Trace {
         trace_id: trace_id.to_string(),

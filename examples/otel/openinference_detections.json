@@ -1,0 +1,17 @@
+{
+  "detections": [
+    {
+      "detail": "call pattern of length 1 repeated 3 times with no progress",
+      "evidence_span": {
+        "end_step": 5,
+        "start_step": 3
+      },
+      "pattern": [
+        "run_tests(target=\"parser\")"
+      ],
+      "shape": "looping",
+      "trace_id": "9e1d2c3b4a5f60718293a4b5c6d70001"
+    }
+  ],
+  "trace_id": "9e1d2c3b4a5f60718293a4b5c6d70001"
+}
