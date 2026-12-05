@@ -64,4 +64,4 @@ The table lists every section of the contract in order, with the identifiers of 
 | Observability slice, OpenTelemetry traces in and out | OBS-1 to OBS-13 | 13 |
 | Observability slice review amendment | OBS-14 to OBS-16 | 3 |
 | Observability slice second review amendment | OBS-17 | 1 |
-| Visuals slice, figures drawn from the committed data | VIS-1 to VIS-4 | 4 |
+| Visuals slice, figures drawn from the committed data | VIS-1 to VIS-5 | 5 |
