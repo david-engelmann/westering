@@ -799,7 +799,13 @@ fn the_package_carries_no_script() {
     // without a git checkout, so this runs in a fresh extraction too.
     let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
     let output = std::process::Command::new(cargo)
-        .args(["package", "--list", "--offline", "--locked", "--allow-dirty"])
+        .args([
+            "package",
+            "--list",
+            "--offline",
+            "--locked",
+            "--allow-dirty",
+        ])
         .current_dir(root())
         .output()
         .expect("cargo runs");
