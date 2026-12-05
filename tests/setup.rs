@@ -326,7 +326,8 @@ fn sha256_matches_a_known_vector() {
 /// next space or closing parenthesis, so a title after the target
 /// is set aside. A reference definition with nothing after its
 /// label takes its target from the next line. Angle brackets around
-/// a target are dropped.
+/// a target are dropped. The quoted src and href values of HTML are
+/// read too.
 fn link_targets(text: &str) -> Vec<String> {
     let clean = |raw: &str| {
         raw.trim_start_matches('<')
@@ -356,6 +357,14 @@ fn link_targets(text: &str) -> Vec<String> {
                 after
             };
             found.push(clean(target.split_whitespace().next().unwrap_or("")));
+        }
+    }
+    for attribute in ["src=", "href="] {
+        for piece in text.split(attribute).skip(1) {
+            let mut chars = piece.chars();
+            if let Some(quote) = chars.next().filter(|ch| matches!(ch, '"' | '\'')) {
+                found.push(chars.take_while(|ch| *ch != quote).collect());
+            }
         }
     }
     found
@@ -599,4 +608,8 @@ fn readme_links_are_absolute_and_repository_links_resolve() {
         .filter(|target| !target.starts_with('#') && !target.starts_with("https://"))
         .collect();
     assert_eq!(flagged, ["docs/cli.md", "http://x"]);
+    assert_eq!(
+        link_targets("<img src=\"docs/media/icon.png\" alt=\"x\"> <a href='docs/cli.md'>c</a>"),
+        ["docs/media/icon.png", "docs/cli.md"]
+    );
 }

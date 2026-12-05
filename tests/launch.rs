@@ -591,11 +591,29 @@ fn the_agent_session_replays_against_the_committed_files() {
 
     // The page names the client and changes nothing it does not say.
     assert!(page.contains("Claude Code 2.1.326, with the model claude-opus-5-5,"));
-    for marker in ["/Users/", "/home/", "/private/", "/tmp/", "C:\\"] {
+    for marker in [
+        "/Users/",
+        "/home/",
+        "/private/",
+        "/tmp/",
+        "/var/folders/",
+        "/Volumes/",
+        "C:\\",
+    ] {
         assert!(!page.contains(marker), "the page names {marker}");
     }
     assert!(page.contains(
         "`\\u2014` for an em dash and `\\u2013` for an en dash, in the result of call 9 in session 1 and in the final answer of session 2."
+    ));
+    assert_eq!(
+        page.matches(
+            "a line naming the folder of the skill, `Base directory for this skill: /work/shipyard/.claude/skills/westering`, and the text of SKILL.md below its frontmatter"
+        )
+        .count(),
+        2
+    );
+    assert!(page.contains(
+        "In call 1 the agent searches for the two tools with the client's ToolSearch tool, which loads them so the agent can call them. The allowed tools do not name ToolSearch, and the client ran it without asking."
     ));
     assert_eq!(page.matches("\\u2014").count(), 2);
     assert_eq!(page.matches("\\u2013").count(), 2);
@@ -680,11 +698,9 @@ fn manifest(relative: &str) -> westering::json::Value {
         .unwrap_or_else(|error| panic!("{relative} is JSON, {error:?}"))
 }
 
-const PLUGIN_INSTALL: [&str; 2] = [
-    "claude plugin install westering --marketplace david-engelmann/westering",
-    "/plugin install westering --marketplace david-engelmann/westering",
-];
-const BINARY_FIRST: &str = "The plugin carries the skill and the MCP server but not the binary, so install the binary first.";
+/// The binary first sentence, the shell command alone in its block,
+/// and the session form, in this order with only blank lines between.
+const PLUGIN_INSTALL: &str = "The plugin carries the skill and the MCP server but not the binary, so install the binary first.\n\n```sh\nclaude plugin install westering --marketplace david-engelmann/westering\n```\n\nInside a session the same step is `/plugin install westering --marketplace david-engelmann/westering`.";
 
 #[test]
 fn the_repository_is_a_claude_code_plugin_and_its_marketplace() {
@@ -733,9 +749,76 @@ fn the_repository_is_a_claude_code_plugin_and_its_marketplace() {
         "the icon is a 512 pixel square PNG"
     );
     for page in ["README.md", "docs/install.md", "docs/mcp.md"] {
-        let text = read(page);
-        for line in PLUGIN_INSTALL.iter().chain([&BINARY_FIRST]) {
-            assert!(text.contains(line), "{page} lacks {line}");
+        assert!(
+            read(page).contains(PLUGIN_INSTALL),
+            "{page} lacks the install sequence"
+        );
+    }
+    // Control. A marketplace name with a suffix, or the binary first
+    // sentence away from the command, is not the sequence.
+    assert!(
+        !PLUGIN_INSTALL
+            .replace("westering\n```", "westering-old\n```")
+            .contains(PLUGIN_INSTALL)
+    );
+    assert!(
+        !PLUGIN_INSTALL
+            .replace("first.\n\n```sh", "first.\n\nMore.\n\n```sh")
+            .contains(PLUGIN_INSTALL)
+    );
+}
+
+#[test]
+fn the_readme_shows_the_recording_under_its_badges() {
+    // LAUNCH-4.
+    let readme = read("README.md");
+    let lines: Vec<&str> = readme.lines().collect();
+    let badges = lines
+        .iter()
+        .position(|line| line.starts_with("[![CI]"))
+        .expect("the README has its badge line");
+    let next = lines[badges + 1..]
+        .iter()
+        .find(|line| !line.trim().is_empty())
+        .expect("a line follows the badges");
+    assert!(
+        next.starts_with("![") && next.ends_with(
+            "(https://raw.githubusercontent.com/david-engelmann/westering/main/docs/media/demo.gif)"
+        ),
+        "{next}"
+    );
+}
+
+#[test]
+fn the_package_leaves_the_media_scripts_out() {
+    // LAUNCH-3.
+    assert!(read("Cargo.toml").contains("\n  \"scripts/media/**\",\n"));
+}
+
+/// Every file under a directory, at any depth.
+fn files_under(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let mut files = Vec::new();
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            files.extend(files_under(&path));
+        } else {
+            files.push(path);
         }
+    }
+    files
+}
+
+#[test]
+fn no_test_names_a_nameless_reference_implementation() {
+    // LAUNCH-6. The phrase is assembled from pieces so this pin does
+    // not itself carry it.
+    let phrase = concat!("reference", " implementation");
+    let files = files_under(&root().join("tests"));
+    assert!(files.iter().any(|path| path.ends_with("cli_surface.rs")));
+    for path in files {
+        let bytes = std::fs::read(&path).unwrap();
+        let text = String::from_utf8_lossy(&bytes).to_lowercase();
+        assert!(!text.contains(phrase), "{} says {phrase}", path.display());
     }
 }

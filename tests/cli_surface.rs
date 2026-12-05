@@ -10,6 +10,7 @@
 //! implementation but whose stream text differs is marked clap
 //! and carries the binary's text, because help text and
 //! malformed invocation error text are clap's presentation.
+//! LAUNCH-6 gave this paragraph its wording.
 //! Nothing else can enter the corpus, since a case that differs
 //! in code or files is a functional divergence and stops the
 //! regeneration. The split is pinned below by count, so a case
