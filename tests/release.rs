@@ -590,9 +590,8 @@ fn the_install_page_opens_with_the_published_crate() {
     }
 }
 
-// Batch 2 of the perfection order puts one plain sentence above the opening
-// of the page. The pin keeps INSTALL_OPENING whole and only adds the line
-// that precedes it.
+// The install page opens with one plain sentence that says what the page is
+// for. The pin keeps INSTALL_OPENING whole and only adds the line above it.
 const INSTALL_PURPOSE: &str = "This page shows how to put the westering command on your computer.";
 
 const INSTALL_OPENING: &str = "Westering is a Rust command line tool, published on crates.io. Cargo builds it from source with Rust 1.88 or newer, and each release also carries prebuilt binaries.";
