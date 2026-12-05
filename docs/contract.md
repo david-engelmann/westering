@@ -55,3 +55,4 @@ The table lists every section of the contract in order, with the identifiers of 
 | Launch slice, published crate review amendment | CRATE-8 to CRATE-12 | 5 |
 | Polish slice, package contents | POL-1 | 1 |
 | Polish slice, mutation pins | POL-2 to POL-6 | 5 |
+| Polish slice, judgment and command line mutation pins | POL-7 to POL-12 | 6 |
