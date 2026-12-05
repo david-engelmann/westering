@@ -15,8 +15,9 @@ fn read(relative: &str) -> String {
         .unwrap_or_else(|error| panic!("{relative} reads, {error}"))
 }
 
-/// A text folded for a phrase scan. Comment markers at the start of
-/// a line are dropped and every run of whitespace, line breaks among
+/// A text folded for a phrase scan. The comment markers at the start
+/// of a line, of line comments, block comments and their continuation
+/// lines, are dropped, and every run of whitespace, line breaks among
 /// it, becomes one space, so a phrase wrapped across lines or across
 /// comment lines still reads as one run of words.
 fn folded(text: &str) -> String {
@@ -24,7 +25,7 @@ fn folded(text: &str) -> String {
         .lines()
         .map(|line| {
             let trimmed = line.trim_start();
-            ["//!", "///", "//", "#"]
+            ["//!", "///", "//", "/**", "/*", "*", "#"]
                 .iter()
                 .find_map(|marker| trimmed.strip_prefix(marker))
                 .unwrap_or(trimmed)
@@ -36,6 +37,33 @@ fn folded(text: &str) -> String {
         .collect::<Vec<_>>()
         .join(" ")
         .to_lowercase()
+}
+
+#[test]
+fn the_fold_joins_a_phrase_wrapped_across_comment_lines() {
+    // NAME-5. Each wrapped form must read as the phrase it wraps. The
+    // texts are built here so this file does not hold the phrases.
+    let wrapped = [
+        (
+            ["Codex", "session"],
+            "file",
+            "//! It reads a ",
+            "\n//! ",
+            " too.",
+        ),
+        (["Claude", "Code"], "transcript", "/* ", "\n * ", " */"),
+        (["a", "session"], "log", "/**\n * ", "\n * ", "\n */"),
+        (["a", "policy"], "lab", "# ", "\n# ", ""),
+    ];
+    for (head, tail, open, wrap, close) in wrapped {
+        let text = format!("{open}{}{wrap}{tail}{close}", head.join(" "));
+        let phrase = format!("{} {tail}", head.join(" ")).to_lowercase();
+        assert!(
+            folded(&text).contains(&phrase),
+            "{text:?} folds to {:?}",
+            folded(&text)
+        );
+    }
 }
 
 /// Every file under a directory, at any depth, leaving out the git
@@ -251,21 +279,24 @@ fn a_file_an_agent_wrote_is_a_log() {
             let released = text.find("\n## 0.").unwrap_or(text.len());
             text.truncate(released);
         }
+        let lower = folded(&text);
+        for phrase in [&codex, &claude] {
+            if lower.contains(phrase.as_str()) {
+                found.push(format!("{relative} holds {phrase:?}"));
+            }
+        }
         if relative == "docs/agent-session.md" {
             // The tool descriptions a real client run wrote are
             // quoted as captured, and only those lines may hold the
-            // phrase.
+            // third phrase, so only that phrase is read without them.
             text = text
                 .lines()
                 .filter(|line| !line.starts_with("  \"description\": \""))
                 .collect::<Vec<_>>()
                 .join("\n");
         }
-        let lower = folded(&text);
-        for phrase in [&codex, &claude, &session] {
-            if lower.contains(phrase.as_str()) {
-                found.push(format!("{relative} holds {phrase:?}"));
-            }
+        if folded(&text).contains(session.as_str()) {
+            found.push(format!("{relative} holds {session:?}"));
         }
     }
     assert!(found.is_empty(), "{found:#?}");
