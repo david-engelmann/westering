@@ -29,3 +29,7 @@ The full test suite runs a large committed command line corpus and takes a few m
 ## Pull requests
 
 Keep one pull request per change. Describe what changed, why, and which commands you ran, and fill in the pull request template.
+
+## Releases
+
+A release is cut from main. The version in Cargo.toml names it, and so does the heading `## VERSION - YYYY-MM-DD` in CHANGELOG.md, dated the UTC day on which the tag is pushed, below an empty Unreleased section. A manual dispatch of the release workflow on the merge commit runs the dry run, and an annotated tag `vVERSION` on that commit, pushed on the day the heading names, publishes the release with its archives, `SHA256SUMS` and attestations. The workflow refuses a tag pushed on any other UTC day, so a late push publishes nothing. The tag is then deleted from the remote and the local repository, and pushed again on the merge commit of a pull request that redates the heading. A rerun of a tag run takes only its failed jobs, since a whole rerun on a later UTC day fails the check in the same way.
