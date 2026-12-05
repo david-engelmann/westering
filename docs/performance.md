@@ -1,5 +1,7 @@
 # Performance
 
+This page tells you how fast westering finds a stall, from small traces up to a million events.
+
 This page reports how `westering detect` scales with the size of a trace, from a thousand events to a million. It names the machine the numbers came from, gives the bounds behind each stage of a run, and shows how to rerun the measurement. Every timing and memory number on it was read from a run of a release build. Every count of work now is a count the unit tests pin, and the counts before this change come from one run of an instrumented copy of the old detector that the tree does not keep.
 
 ## What was measured

@@ -1,5 +1,7 @@
 # MCP server
 
+This page shows how to let an AI program call westering as a tool.
+
 `westering mcp` serves the detect and intervene commands as tools over the Model Context Protocol. It reads JSON-RPC 2.0 messages from standard input, one message per line, and writes one response line for each request to standard output. It reads only the files and directories a tool call names, never touches the network, and prints the same bytes for the same input.
 
 ## Connect a client

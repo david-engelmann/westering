@@ -1,5 +1,7 @@
 # Reading the contract
 
+This page explains CONTRACT.md, the written promises that westering's tests check, so that you can find the part you need.
+
 [CONTRACT.md](https://github.com/david-engelmann/westering/blob/main/CONTRACT.md) is the spec of westering. Every obligation in it is stated so that a test can fail on it. This page says how the file is ordered and where each part of it stands.
 
 ## How the record grows

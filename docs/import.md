@@ -1,5 +1,7 @@
 # Importing agent logs
 
+This page shows how to point westering at a log of tool calls that an agent already wrote.
+
 `detect` and `import` read the tool call logs that agent frameworks write, as well as the native [trace format](trace-format.md). A log records the tool, the arguments and the result of each call, and no log records whether a call moved the work forward, so westering derives that progress flag from the recorded results under a rule you can name.
 
 The repository carries three synthetic logs under `examples/logs`, each written for this repository and each showing a stall.

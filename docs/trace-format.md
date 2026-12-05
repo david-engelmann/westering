@@ -1,5 +1,7 @@
 # Trace format
 
+This page describes the trace file westering reads, so that you can write one yourself.
+
 `westering detect --trace <file>` reads one JSON object that records a session of agent work. Every trace in this repository is synthetic and written for it.
 
 ## Fields

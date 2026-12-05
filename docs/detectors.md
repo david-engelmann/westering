@@ -1,5 +1,7 @@
 # Detectors
 
+This page explains how westering decides that an agent is stuck.
+
 The detectors are deterministic rules over a recorded trace. No model decides whether a stall happened.
 
 ## Stall windows

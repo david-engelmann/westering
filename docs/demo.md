@@ -1,5 +1,7 @@
 # Terminal demo
 
+This page shows westering at work in a terminal, so you can see what it prints before you install it.
+
 A captured session from a fresh build. Every block is the real output of the command above it.
 
 The recording below is rendered by scripts/media/render.sh from scripts/media/demo.sh, and a test replays each command in it against the built binary.

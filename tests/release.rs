@@ -548,7 +548,7 @@ fn the_install_page_opens_with_the_published_crate() {
     // the block that checks the install.
     assert!(
         install.starts_with(&format!(
-            "# Install\n\n{INSTALL_OPENING}\n\n## From crates.io\n"
+            "# Install\n\n{INSTALL_PURPOSE}\n\n{INSTALL_OPENING}\n\n## From crates.io\n"
         )),
         "the install page opens with its sentence whole"
     );
@@ -589,6 +589,10 @@ fn the_install_page_opens_with_the_published_crate() {
         }
     }
 }
+
+// PERFECTION-2 puts one plain sentence above the opening of the page. The
+// pin keeps INSTALL_OPENING whole and only adds the line that precedes it.
+const INSTALL_PURPOSE: &str = "This page shows how to put the westering command on your computer.";
 
 const INSTALL_OPENING: &str = "Westering is a Rust command line tool, published on crates.io. Cargo builds it from source with Rust 1.88 or newer, and each release also carries prebuilt binaries.";
 
