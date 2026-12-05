@@ -31,6 +31,8 @@ The machine was shared with other work through every run, so the wall times are 
 
 The before columns are the detector as it stood before this change and the after columns the detector as it stands now. Each time is the best of three runs in seconds. A run that passed the cap of 120 seconds was stopped and its memory was not read.
 
+![Small multiples of detect time against trace size on log scales for the eight shapes, before and after the performance slice, with loop_runs passing the cap of 120 seconds before it](https://raw.githubusercontent.com/david-engelmann/westering/main/docs/media/performance.svg)
+
 | Shape | Events | Detections | Seconds before | Seconds after | Peak RSS MiB before | Peak RSS MiB after |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `no_windows` | 1000 | 0 | 0.0077 | 0.0071 | 2.8 | 2.8 |

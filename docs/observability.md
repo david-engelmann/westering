@@ -73,6 +73,8 @@ exit 2
 
 With `--output otlp`, detect prints each detection as a span named `stall` and its shape, with status code 2 and the detection's detail as its message. When the input was read under the otel format, every tool span of it carries a trace id and a span id, and some tool span records a start time other than zero, the stall span joins the input's own trace, under the parent of the first call of its evidence, timed from the start of that call to the latest end its evidence records, and linked to every tool span of its evidence. The request holds only the stall spans, so posting it adds them beside the calls the backend already stores.
 
+![A waterfall of the spans of examples/otel/genai.json with the stall looping span detect writes below it, linked to the three run_tests calls it covers](https://raw.githubusercontent.com/david-engelmann/westering/main/docs/media/otel-trace.svg)
+
 ```console
 $ ./target/debug/westering detect --trace examples/otel/genai.json --format otel --output otlp | sed -n '/"spans"/,$p'
           "spans": [

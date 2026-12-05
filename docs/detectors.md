@@ -8,6 +8,8 @@ The detectors are deterministic rules over a recorded trace. No model decides wh
 
 A stall window is a maximal run of consecutive events in which no event reports progress. Both detectors look only inside stall windows, so a reported evidence span never contains a call that made progress.
 
+![The two example traces as rows of tool calls, the looping trace repeating one grep over steps 1 to 4 and the fixation trace calling grep under new patterns over steps 0 to 3, each with the evidence span detect reports](https://raw.githubusercontent.com/david-engelmann/westering/main/docs/media/detectors.svg)
+
 ## Looping
 
 Looping is the same call, or a short cycle of calls, repeating with no progress. Inside a window the detector reports a looping stall when one of these holds.

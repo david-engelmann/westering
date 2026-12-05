@@ -4,6 +4,8 @@ These pages show how to use westering, a tool that tells you when an AI agent is
 
 They explain how westering reads a trace, what its detectors catch, how the rescue ladder escalates, and how recorded judgments enter a scenario. Every command on these pages runs from the repository root after `cargo build`, and every output block was captured from a real run of the binary.
 
+![How westering works, four input formats feeding the looping and tool fixation detectors, detections written as JSON or as OTLP stall spans, and the rescue ladder from nudge to fork](https://raw.githubusercontent.com/david-engelmann/westering/main/docs/media/how-it-works.svg)
+
 | Page | What it covers |
 | --- | --- |
 | [Install](install.md) | Installing from crates.io, building from source, and the prebuilt archives each release carries |
