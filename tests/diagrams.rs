@@ -1,6 +1,6 @@
 //! The figures under docs/media that scripts/media/diagrams.py draws,
 //! read back against the committed files they are drawn from. VIS-1
-//! to VIS-4 in CONTRACT.md. Each test reads what a reader sees, the
+//! to VIS-5 in CONTRACT.md. Each test reads what a reader sees, the
 //! place of each mark on the figure's own labelled axes and the text
 //! beside it, as well as the values each mark carries.
 
@@ -237,7 +237,8 @@ fn the_script_reads_only_the_standard_library_and_names_each_figure() {
     );
     assert!(
         read(".github/workflows/ci.yml")
-            .contains("run: python3 scripts/media/diagrams.py --check\n"),
+            .lines()
+            .any(|line| line.trim() == "run: python3 scripts/media/diagrams.py --check"),
         "CI checks the figures"
     );
 }
@@ -335,9 +336,15 @@ fn the_how_it_works_figure_names_the_formats_detectors_and_rungs() {
         .collect();
     let cards = groups(&svg, "<g data-input=");
     assert_eq!(cards.len(), formats.len());
+    let mut above = f64::MIN;
     for (card, format) in cards.iter().zip(&formats) {
-        assert_eq!(elements(card)[0].at("data-input"), *format);
+        let drawn = elements(card);
+        assert_eq!(drawn[0].at("data-input"), *format);
         assert_eq!(texts(card)[1], format!("--format {format}"));
+        // The cards stand top to bottom in the order of the reference.
+        let y = drawn[1].number("y");
+        assert!(y > above, "{format}");
+        above = y + drawn[1].number("height");
     }
     let detectors: Vec<String> = groups(&svg, "<g data-detector=")
         .iter()
@@ -347,13 +354,22 @@ fn the_how_it_works_figure_names_the_formats_detectors_and_rungs() {
     let ladder = read("docs/ladder.md");
     let chips = groups(&svg, "<g data-rung=");
     assert_eq!(chips.len(), RUNGS.len());
+    let mut left = f64::MIN;
     for (place, (chip, (key, name))) in chips.iter().zip(RUNGS).enumerate() {
         let order = place + 1;
         assert!(ladder.contains(&format!("| {order} | `{key}` |")), "{key}");
         let found = elements(chip);
         assert_eq!(found[0].at("data-rung"), key);
         assert_eq!(found[1].at("class"), format!("f-r{order}"));
-        assert_eq!(texts(chip), [format!("{order}  {name}")]);
+        let label = format!("{order}  {name}");
+        assert_eq!(texts(chip), std::slice::from_ref(&label));
+        // The chips run left to right in rung order, each label
+        // centred on its own chip with room to spare.
+        let (x, w) = (found[1].number("x"), found[1].number("width"));
+        assert!(x > left, "{key} stands right of the rung below it");
+        left = x + w;
+        assert!(near(found[2].number("x"), x + w / 2.0), "{key}");
+        assert!(w >= 24.0 + label.len() as f64 * 7.0, "{key} has room");
     }
     assert!(
         texts(&svg)
@@ -375,9 +391,17 @@ fn the_detectors_figure_draws_each_event_and_evidence_span() {
         layout[0].number("data-pitch"),
         layout[0].number("data-width"),
     );
+    // The tiles of a row stand apart and inside the figure.
+    let figure_width = all[0].number("width");
+    assert!(
+        pitch >= width + 8.0,
+        "tiles {width} wide at a pitch of {pitch}"
+    );
+    assert!(x0 >= 32.0 && x0 + 4.0 * pitch + width <= figure_width - 32.0);
     let panels = stretches(&svg, "<g data-trace=");
     assert_eq!(panels.len(), 2);
     let mut details = Vec::new();
+    let mut row_above = f64::MIN;
     let mut used: Vec<String> = Vec::new();
     let mut tools: Vec<String> = Vec::new();
     for (panel, stem) in panels.iter().zip(["looping", "fixation"]) {
@@ -399,17 +423,46 @@ fn the_detectors_figure_draws_each_event_and_evidence_span() {
         let tiles = groups(panel, "<g data-step=");
         assert_eq!(tiles.len(), events.len(), "{stem}");
         let steps = steps_of(&trace);
+        let span = field(detection, "evidence_span");
+        let (first, last) = (int_of(span, "start_step"), int_of(span, "end_step"));
+        let row_y = elements(tiles[0])[1].number("y");
+        assert!(row_y > row_above, "{stem} stands below the panel above it");
+        row_above = row_y + elements(tiles[0])[1].number("height");
         for (place, (tile, event)) in tiles.iter().zip(events).enumerate() {
             let drawn = elements(tile);
             let tool = text_of(event, "tool");
             let progress = progress_of(event);
-            assert_eq!(drawn[0].at("data-step"), int_of(event, "step").to_string());
+            let step = int_of(event, "step");
+            assert_eq!(drawn[0].at("data-step"), step.to_string());
             assert_eq!(drawn[0].at("data-tool"), tool);
             assert_eq!(drawn[0].at("data-progress"), progress.to_string());
             assert!(near(drawn[1].number("x"), x0 + place as f64 * pitch));
             assert_eq!(drawn[1].number("width"), width);
+            assert_eq!(
+                drawn[1].number("y"),
+                row_y,
+                "{stem} {place} stands in its row"
+            );
+            // A tile inside the evidence span is outlined in the
+            // bracket's color, and one outside it is faded.
+            let inside = (first..=last).contains(&step);
+            assert_eq!(drawn[0].at("data-in-span"), inside.to_string());
+            assert_eq!(drawn[0].get("opacity").is_some(), !inside, "{stem} {place}");
+            assert_eq!(
+                drawn[1].at("class"),
+                if inside {
+                    "f-card s-accent"
+                } else {
+                    "f-card s-edge"
+                },
+                "{stem} {place}"
+            );
+            // The strip of the tool's color runs across the tile's top.
             let slot = tools.iter().position(|each| each == tool).unwrap() + 1;
             assert_eq!(drawn[2].at("class"), format!("f-s{slot}"), "{stem} {place}");
+            assert!(near(drawn[2].number("y"), row_y + 1.0), "{stem} {place}");
+            assert!(near(drawn[2].number("x"), drawn[1].number("x") + 1.0));
+            assert!(near(drawn[2].number("width"), width - 2.0));
             let dot = drawn
                 .iter()
                 .find(|element| element.name == "circle")
@@ -428,8 +481,6 @@ fn the_detectors_figure_draws_each_event_and_evidence_span() {
                 used.push(tool.to_string());
             }
         }
-        let span = field(detection, "evidence_span");
-        let (first, last) = (int_of(span, "start_step"), int_of(span, "end_step"));
         let shape = text_of(detection, "shape");
         let brackets = groups(panel, "<g data-evidence=");
         assert_eq!(brackets.len(), 1);
@@ -444,6 +495,9 @@ fn the_detectors_figure_draws_each_event_and_evidence_span() {
             bracket[1].number("x2"),
             x0 + place_of(&steps, last) * pitch + width
         ));
+        // The bracket stands just above the tiles it spans.
+        let bracket_y = bracket[1].number("y1");
+        assert!(bracket_y < row_y && row_y - bracket_y <= 30.0, "{stem}");
         let label = format!("{}, steps {first} to {last}", shape.replace('_', " "));
         assert_eq!(texts(brackets[0]), [label]);
         let detail = text_of(detection, "detail").to_string();
@@ -511,6 +565,12 @@ fn the_trace_figure_places_each_span_at_its_times() {
     let written = otlp_spans(&value(&read("examples/otel/genai_stalls.json")));
     let origin = nanos(&spans[0], "startTimeUnixNano");
     let ms = |span: &Value, key: &str| (nanos(span, key) - origin) as f64 / 1e6;
+    let subtitle_y = text_elements(&svg)
+        .into_iter()
+        .find(|(_, shown)| shown.starts_with("--output otlp writes"))
+        .expect("the subtitle names the output")
+        .0
+        .number("y");
     let scale_group = with(&all, "data-scale");
     assert_eq!(scale_group.len(), 1);
     let scale = scale_group[0].number("data-scale");
@@ -543,6 +603,7 @@ fn the_trace_figure_places_each_span_at_its_times() {
     assert_eq!(rows.len(), spans.len() + written.len());
     let mut tools: Vec<String> = Vec::new();
     let mut bars = Vec::new();
+    let mut row_below = f64::MIN;
     for (place, (row, span)) in rows.iter().zip(spans.iter().chain(&written)).enumerate() {
         let drawn = elements(row);
         assert_eq!(drawn[0].at("data-row"), text_of(span, "spanId"));
@@ -558,6 +619,16 @@ fn the_trace_figure_places_each_span_at_its_times() {
         assert_eq!(bar.at("data-start-ms"), num(start));
         assert_eq!(bar.at("data-end-ms"), num(end));
         let (x, width) = (bar.number("x"), bar.number("width"));
+        // Each row stands below the one before it, its label on the
+        // line of its own bar.
+        let y = bar.number("y");
+        assert!(y >= row_below, "{bar:?} stands below the row above it");
+        row_below = y + bar.number("height");
+        let label = text_elements(row).remove(0).0;
+        assert!(
+            near(label.number("y"), y + 13.0),
+            "{bar:?} beside its label"
+        );
         assert!(near(x, plot_x + start * scale), "{bar:?}");
         assert!(near(width, (end - start) * scale), "{bar:?}");
         assert!(x >= plot_x - NEAR && x + width <= plot_x + last_tick * scale + NEAR);
@@ -579,7 +650,7 @@ fn the_trace_figure_places_each_span_at_its_times() {
         } else {
             assert!(bar.get("data-failed").is_none());
         }
-        bars.push((text_of(span, "spanId").to_string(), x, width));
+        bars.push((text_of(span, "spanId").to_string(), x, width, y));
     }
     assert_eq!(spans.iter().filter(|span| failed(span)).count(), 1);
     // The rings and the link lines stand on the calls the stall links.
@@ -600,10 +671,16 @@ fn the_trace_figure_places_each_span_at_its_times() {
     for ((ring, line), link) in rings.iter().zip(&lines).zip(&links) {
         assert_eq!(ring.at("data-ring"), *link);
         assert_eq!(line.at("data-link"), *link);
-        let (_, x, width) = bars.iter().find(|(id, ..)| id == link).unwrap();
+        let (_, x, width, y) = bars.iter().find(|(id, ..)| id == link).unwrap();
         assert!(near(ring.number("x"), x - 2.0));
         assert!(near(ring.number("width"), width + 4.0));
+        assert!(
+            near(ring.number("y"), y - 2.0),
+            "the ring stands on its own row"
+        );
         assert!(near(line.number("x1"), x + width / 2.0));
+        assert!(near(line.number("y1"), y + 19.0));
+        assert!(near(line.number("y2"), stall_bar.number("y") - 1.0));
     }
     let mut legend: Vec<(f64, String)> = groups(&svg, "<g data-legend=")
         .iter()
@@ -615,7 +692,14 @@ fn the_trace_figure_places_each_span_at_its_times() {
                 None => "f-bad".to_string(),
             };
             assert_eq!(drawn[1].at("class"), role);
-            assert!(texts(entry).contains(&label), "{label}");
+            assert_eq!(texts(entry), std::slice::from_ref(&label));
+            // The legend has a row of its own, under the subtitle and
+            // over the first span.
+            let y = drawn[1].number("y");
+            assert!(
+                y > subtitle_y && y + drawn[1].number("height") < bars[0].3,
+                "{label}"
+            );
             (drawn[1].number("x"), label)
         })
         .collect();
@@ -695,15 +779,63 @@ fn the_ladder_figure_draws_each_scenario_record() {
         .collect();
     drawn_stems.sort_unstable();
     assert_eq!(drawn_stems, stems);
-    let mut longest = 0;
+    // The step axis labels each column with the step the longest
+    // session took there, and stands at the column's centre.
+    let longest = stems
+        .iter()
+        .map(|stem| steps_of(&value(&read(&format!("examples/scenarios/{stem}.json")))))
+        .max_by_key(Vec::len)
+        .unwrap();
+    let axis: Vec<(Element, String)> = text_elements(&svg)
+        .into_iter()
+        .filter(|(element, _)| element.get("data-axis-step").is_some())
+        .collect();
+    assert_eq!(axis.len(), longest.len());
+    for (place, ((element, text), step)) in axis.iter().zip(&longest).enumerate() {
+        assert_eq!(text, &step.to_string());
+        assert_eq!(element.at("data-axis-step"), step.to_string());
+        assert!(near(
+            element.number("x"),
+            grid_x + place as f64 * pitch + cell / 2.0
+        ));
+    }
+    // The legend names each rung beside a mark of its color and digit.
+    let keys: Vec<&Element> = with(&all, "data-legend");
+    assert_eq!(keys.len(), RUNGS.len());
+    let labels = text_elements(&svg);
+    for (place, (key, (rung, name))) in keys.iter().zip(RUNGS).enumerate() {
+        let order = place + 1;
+        assert_eq!(key.at("data-legend"), rung);
+        assert_eq!(key.at("class"), format!("f-r{order}"));
+        let (cx, cy) = (key.number("cx"), key.number("cy"));
+        let beside = |x: f64, shown: &str| {
+            labels.iter().any(|(text, said)| {
+                said == shown && near(text.number("x"), x) && near(text.number("y"), cy + 4.0)
+            })
+        };
+        assert!(beside(cx, &order.to_string()), "{rung} carries its digit");
+        assert!(beside(cx + 15.0, name), "{rung} is named beside its mark");
+    }
+    let mut row_below = f64::MIN;
     for row in &rows {
         let drawn = elements(row);
         let shown = texts(row);
         let stem = drawn[0].at("data-scenario").to_string();
         let record = value(&read(&format!("examples/scenarios/{stem}.json")));
         let steps = steps_of(&record);
-        longest = longest.max(steps.len());
         assert_eq!(shown[0], stem);
+        // The row's label, cells, marks, evidence and outcome share
+        // one band, below the row above it.
+        let label_y = text_elements(row)[0].0.number("y");
+        let cells_y = with(&drawn, "data-progress")[0].number("y");
+        let cells_h = with(&drawn, "data-progress")[0].number("height");
+        let above = row_below;
+        assert!(cells_y > above, "{stem} stands below the row above it");
+        assert!(label_y > cells_y && label_y < cells_y + cells_h, "{stem}");
+        assert!(
+            near(text_elements(row).last().unwrap().0.number("y"), label_y),
+            "{stem} ends in its outcome on its own line"
+        );
         assert_eq!(drawn[0].at("data-outcome"), text_of(&record, "outcome"));
         let cleared = match field(&record, "cleared_by") {
             Value::Str(rung) => Some(rung.as_str()),
@@ -721,6 +853,8 @@ fn the_ladder_figure_draws_each_scenario_record() {
                 near(cell_mark.number("x"), grid_x + place as f64 * pitch),
                 "{stem}"
             );
+            assert_eq!(cell_mark.number("y"), cells_y, "{stem} {place}");
+            assert_eq!(axis[place].1, int_of(event, "step").to_string(), "{stem}");
             let role = if progress { "f-good" } else { "f-idle" };
             assert!(cell_mark.at("class").starts_with(role), "{stem} {place}");
         }
@@ -735,7 +869,14 @@ fn the_ladder_figure_draws_each_scenario_record() {
             let right = grid_x + place_of(&steps, last) * pitch + cell;
             assert!(near(bar.number("x"), left), "{stem}");
             assert!(near(bar.number("width"), right - left), "{stem}");
+            let below = bar.number("y") - (cells_y + cells_h);
+            assert!(
+                (0.0..=6.0).contains(&below),
+                "{stem} evidence under its cells"
+            );
+            row_below = row_below.max(bar.number("y") + bar.number("height"));
         }
+        row_below = row_below.max(cells_y + cells_h);
         let marks = with(&drawn, "data-rung");
         let interventions = list(&record, "interventions");
         assert_eq!(marks.len(), interventions.len(), "{stem}");
@@ -748,6 +889,12 @@ fn the_ladder_figure_draws_each_scenario_record() {
             assert_eq!(mark.at("class"), format!("f-r{}", rung_order(rung)));
             let x = grid_x + place_of(&steps, at) * pitch + cell / 2.0;
             assert!(near(mark.number("cx"), x), "{stem}");
+            let gap = cells_y - (mark.number("cy") + mark.number("r"));
+            assert!((0.0..=14.0).contains(&gap), "{stem} mark over its cell");
+            assert!(
+                mark.number("cy") - mark.number("r") >= above + 8.0,
+                "{stem} mark clear of the row above"
+            );
             digits.push(rung_order(rung).to_string());
         }
         let shown_digits: Vec<String> = shown
@@ -779,20 +926,6 @@ fn the_ladder_figure_draws_each_scenario_record() {
         assert_eq!(icon[0].at("data-icon"), kind, "{stem}");
         assert_eq!(icon[0].at("class"), role, "{stem}");
         assert!(desc.contains(&said), "{said}");
-    }
-    // The step axis labels each column the cells stand in.
-    let axis: Vec<(Element, String)> = text_elements(&svg)
-        .into_iter()
-        .filter(|(element, _)| element.get("data-axis-step").is_some())
-        .collect();
-    assert_eq!(axis.len(), longest);
-    for (place, (element, text)) in axis.iter().enumerate() {
-        assert_eq!(text, &place.to_string());
-        assert_eq!(element.at("data-axis-step"), place.to_string());
-        assert!(near(
-            element.number("x"),
-            grid_x + place as f64 * pitch + cell / 2.0
-        ));
     }
 }
 
@@ -871,10 +1004,12 @@ fn the_performance_figure_draws_each_row_of_the_results_table() {
             .map(|tick| {
                 let label = tick.at("data-tick-seconds");
                 let y = tick.number("y1");
+                // Each tick names its seconds with the unit.
+                let named = format!("{label} s");
                 assert!(
                     labels
                         .iter()
-                        .any(|(text, shown)| shown == label && near(text.number("y"), y + 4.0)),
+                        .any(|(text, shown)| *shown == named && near(text.number("y"), y + 4.0)),
                     "{shape} labels the tick {label}"
                 );
                 (label.parse::<f64>().unwrap().log10(), y)
@@ -931,8 +1066,26 @@ fn the_performance_figure_draws_each_row_of_the_results_table() {
                         assert!(cell.starts_with("over 120"), "{cell}");
                         assert_eq!(mark.name, "path");
                         let tip = path_points(mark.at("d").split(" l").next().unwrap())[0];
+                        let cap = y_of(120f64.log10());
                         assert!(near(tip.0, x_of(events.log10())), "{shape} cap");
-                        assert!(near(tip.1 + 6.0, y_of(120f64.log10())), "{shape} cap");
+                        assert!(near(tip.1 + 6.0, cap), "{shape} cap");
+                        // A dotted line leads from the last measured
+                        // run up to the cap, which is named above it.
+                        let lead = drawn
+                            .iter()
+                            .find(|element| element.get("data-cap-line") == Some(series))
+                            .unwrap_or_else(|| panic!("{shape} leads {series} to the cap"));
+                        let from = *measured.last().unwrap();
+                        assert!(near(lead.number("x1"), from.0) && near(lead.number("y1"), from.1));
+                        assert!(near(lead.number("x2"), tip.0) && near(lead.number("y2"), cap));
+                        assert_eq!(lead.at("class"), format!("s-{slot}"));
+                        let (said, shown) = labels
+                            .iter()
+                            .find(|(text, _)| text.get("data-cap-label") == Some(series))
+                            .unwrap_or_else(|| panic!("{shape} names the cap"));
+                        assert_eq!(shown, "over 120 s");
+                        assert!(said.number("x") < tip.0, "{shape} cap label left of it");
+                        assert!(near(said.number("y"), cap - 8.0), "{shape} cap label above");
                     }
                 }
             }
@@ -955,17 +1108,50 @@ fn the_performance_figure_draws_each_row_of_the_results_table() {
         assert_eq!(header.0.at("data-header"), largest.3);
         let size = events_label(largest.1.parse().unwrap());
         assert_eq!(header.1, format!("after {} s at {size}", largest.3));
+        // A shape whose run at the largest size is at least ten times
+        // faster after the slice is outlined and names its gain, a
+        // lower bound when the run before passed the cap.
+        let before = largest.2.parse::<f64>().ok();
+        let after: f64 = largest.3.parse().unwrap();
+        let gain = before.unwrap_or(120.0) / after;
+        let called = labels
+            .iter()
+            .find(|(text, _)| text.get("data-gain").is_some());
+        let card = drawn.iter().find(|element| element.name == "rect").unwrap();
+        if gain >= 10.0 {
+            let words = match before {
+                Some(_) => format!("{}x faster", gain.round()),
+                None => format!("over {}x faster", gain.floor()),
+            };
+            let (text, shown) = called.unwrap_or_else(|| panic!("{shape} names its gain"));
+            assert_eq!(shown, &words, "{shape}");
+            assert_eq!(text.at("data-gain"), words, "{shape}");
+            assert_eq!(card.at("class"), "f-card s-accent", "{shape}");
+        } else {
+            assert!(called.is_none(), "{shape} names no gain");
+            assert_eq!(card.at("class"), "f-card s-edge", "{shape}");
+        }
     }
-    for entry in groups(&svg, "<g data-legend=") {
-        let drawn = elements(entry);
-        let slot = match drawn[0].at("data-legend") {
-            "before" => "s2",
-            "after" => "s1",
-            other => panic!("the legend names {other}"),
-        };
-        assert_eq!(drawn[1].at("class"), format!("s-{slot}"));
-        assert_eq!(drawn[2].at("class"), format!("f-{slot}"));
-    }
+    let legend = groups(&svg, "<g data-legend=");
+    let named: Vec<String> = legend
+        .iter()
+        .map(|entry| {
+            let drawn = elements(entry);
+            let label = drawn[0].at("data-legend").to_string();
+            let slot = match label.as_str() {
+                "before" => "s2",
+                "after" => "s1",
+                other => panic!("the legend names {other}"),
+            };
+            assert_eq!(drawn[1].at("class"), format!("s-{slot}"));
+            assert_eq!(drawn[2].at("class"), format!("f-{slot}"));
+            assert_eq!(texts(entry), std::slice::from_ref(&label));
+            label
+        })
+        .collect();
+    let mut sorted = named.clone();
+    sorted.sort_unstable();
+    assert_eq!(sorted, ["after", "before"], "the legend names both series");
     // The description names the slowest shape after the slice at the
     // largest size, the shapes that passed the cap before it, and the
     // slowest measured shape before it.
@@ -1047,6 +1233,9 @@ fn each_page_shows_its_figures() {
     let intervene = at("\n### intervene\n");
     let section_end = readme[intervene + 1..]
         .find("\n## ")
+        .into_iter()
+        .chain(readme[intervene + 1..].find("\n### "))
+        .min()
         .map_or(readme.len(), |end| intervene + 1 + end);
     assert!(readme[intervene..section_end].contains(&format!("]({RAW}ladder.svg)")));
 }
