@@ -12,7 +12,7 @@
 <text x="820" y="41" font-size="12" class="f-ink mono">grep</text>
 <g data-trace="trace-loop-001">
 <text x="32" y="110" font-size="16" class="f-ink" font-weight="700">Looping</text>
-<text x="104.2" y="110" font-size="12" class="f-muted mono">examples/looping_trace.json</text>
+<text x="162" y="110" font-size="12" class="f-muted mono">examples/looping_trace.json</text>
 <g data-evidence="1 4" data-shape="looping"><line x1="214" y1="144" x2="928" y2="144" class="s-accent" stroke-width="2.5"/><line x1="214" y1="143" x2="214" y2="153" class="s-accent" stroke-width="2.5"/><line x1="928" y1="143" x2="928" y2="153" class="s-accent" stroke-width="2.5"/><rect x="485.4" y="133" width="171.2" height="22" class="f-bg"/><text x="571" y="148" font-size="12" class="f-ink" font-weight="700" text-anchor="middle">looping, steps 1 to 4</text></g>
 <g data-step="0" data-tool="read" data-progress="true">
 <rect x="32" y="162" width="168" height="86" class="f-card s-edge" rx="8" stroke-width="1"/>
@@ -68,7 +68,7 @@
 </g>
 <g data-trace="trace-fixation-001">
 <text x="32" y="310" font-size="16" class="f-ink" font-weight="700">Tool fixation</text>
-<text x="155.8" y="310" font-size="12" class="f-muted mono">examples/fixation_trace.json</text>
+<text x="162" y="310" font-size="12" class="f-muted mono">examples/fixation_trace.json</text>
 <g data-evidence="0 3" data-shape="tool_fixation"><line x1="32" y1="344" x2="746" y2="344" class="s-accent" stroke-width="2.5"/><line x1="32" y1="343" x2="32" y2="353" class="s-accent" stroke-width="2.5"/><line x1="746" y1="343" x2="746" y2="353" class="s-accent" stroke-width="2.5"/><rect x="281.8" y="333" width="214.4" height="22" class="f-bg"/><text x="389" y="348" font-size="12" class="f-ink" font-weight="700" text-anchor="middle">tool fixation, steps 0 to 3</text></g>
 <g data-step="0" data-tool="grep" data-progress="false">
 <rect x="32" y="362" width="168" height="86" class="f-card s-edge" rx="8" stroke-width="1"/>

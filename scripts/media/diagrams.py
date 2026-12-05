@@ -320,7 +320,7 @@ def detectors():
     for name, stem, trace, detection in panels:
         body.append(f'<g data-trace="{esc(trace["trace_id"])}">')
         body.append(text(32, y, name, size=16, weight="700"))
-        body.append(text(32 + len(name) * 8.6 + 12, y, f"examples/{stem}_trace.json",
+        body.append(text(162, y, f"examples/{stem}_trace.json",
                          size=12, role="muted", mono=True))
         span = detection["evidence_span"]
         first, last = span["start_step"], span["end_step"]
