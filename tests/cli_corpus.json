@@ -17734,9 +17734,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n",
-    "stderr": ""
+    "code": 2,
+    "stdout": "",
+    "stderr": "error: unexpected argument '--scenario' found\n\n  tip: a similar argument exists: '--version'\n\nUsage: westering --version <COMMAND>\n\nFor more information, try '--help'.\n"
    }
   },
   {
@@ -17948,9 +17948,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -17962,9 +17962,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -17976,9 +17976,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -17990,9 +17990,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -18004,9 +18004,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -18018,9 +18018,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -18032,9 +18032,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--TRACE' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -18116,9 +18116,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--bogus' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -18200,9 +18200,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--fixtures' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -18284,9 +18284,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--trace' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -22962,9 +22962,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -22977,9 +22977,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -22992,9 +22992,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23007,9 +23007,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23022,9 +23022,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23037,9 +23037,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23052,9 +23052,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23067,9 +23067,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23082,9 +23082,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23097,9 +23097,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23112,9 +23112,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23127,9 +23127,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23142,9 +23142,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23157,9 +23157,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23172,9 +23172,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23187,9 +23187,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23202,9 +23202,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23217,9 +23217,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23232,9 +23232,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23247,9 +23247,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23262,9 +23262,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23277,9 +23277,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23292,9 +23292,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23307,9 +23307,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23322,9 +23322,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23337,9 +23337,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23352,9 +23352,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23367,9 +23367,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23382,9 +23382,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23397,9 +23397,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23412,9 +23412,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23427,9 +23427,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23442,9 +23442,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23457,9 +23457,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23472,9 +23472,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23487,9 +23487,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23502,9 +23502,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--TRACE' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23517,9 +23517,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--TRACE' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23532,9 +23532,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--TRACE' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23547,9 +23547,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--TRACE' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23562,9 +23562,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--TRACE' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23577,9 +23577,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--TRACE' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23592,9 +23592,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--TRACE' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23682,9 +23682,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--TRACE' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23772,9 +23772,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--TRACE' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23862,9 +23862,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--TRACE' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -23952,9 +23952,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--TRACE' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -24042,9 +24042,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--bogus' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -24057,9 +24057,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--bogus' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -24072,9 +24072,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--bogus' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -24087,9 +24087,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--bogus' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -24102,9 +24102,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--bogus' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -24117,9 +24117,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--bogus' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -24132,9 +24132,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--bogus' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -24222,9 +24222,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--bogus' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -24312,9 +24312,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--bogus' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -24402,9 +24402,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--bogus' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -24492,9 +24492,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--bogus' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -24582,9 +24582,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--fixtures' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -24597,9 +24597,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--fixtures' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -24612,9 +24612,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--fixtures' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -24627,9 +24627,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--fixtures' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -24642,9 +24642,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--fixtures' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -24657,9 +24657,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--fixtures' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -24672,9 +24672,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--fixtures' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -24762,9 +24762,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--fixtures' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -24852,9 +24852,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--fixtures' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -24942,9 +24942,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--fixtures' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -25032,9 +25032,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--fixtures' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -25122,9 +25122,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--scenario' found\n\n  tip: a similar argument exists: '--version'\n\nUsage: westering --version <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -25137,9 +25137,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--scenario' found\n\n  tip: a similar argument exists: '--version'\n\nUsage: westering --version <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -25152,9 +25152,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--scenario' found\n\n  tip: a similar argument exists: '--version'\n\nUsage: westering --version <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -25167,9 +25167,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--scenario' found\n\n  tip: a similar argument exists: '--version'\n\nUsage: westering --version <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -25182,9 +25182,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--scenario' found\n\n  tip: a similar argument exists: '--version'\n\nUsage: westering --version <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -25197,9 +25197,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--scenario' found\n\n  tip: a similar argument exists: '--version'\n\nUsage: westering --version <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -25212,9 +25212,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--scenario' found\n\n  tip: a similar argument exists: '--version'\n\nUsage: westering --version <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -25302,9 +25302,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--scenario' found\n\n  tip: a similar argument exists: '--version'\n\nUsage: westering --version <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -25392,9 +25392,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--scenario' found\n\n  tip: a similar argument exists: '--version'\n\nUsage: westering --version <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -25482,9 +25482,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--scenario' found\n\n  tip: a similar argument exists: '--version'\n\nUsage: westering --version <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -25572,9 +25572,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--scenario' found\n\n  tip: a similar argument exists: '--version'\n\nUsage: westering --version <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -25662,9 +25662,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--trace' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -25677,9 +25677,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--trace' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -25692,9 +25692,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--trace' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -25707,9 +25707,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--trace' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -25722,9 +25722,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--trace' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -25737,9 +25737,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--trace' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -25752,9 +25752,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--trace' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -25842,9 +25842,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--trace' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -25932,9 +25932,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--trace' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -26022,9 +26022,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--trace' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
@@ -26112,9 +26112,9 @@
     "--help"
    ],
    "expect": {
-    "code": 0,
-    "stderr": "",
-    "stdout": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.\n\nUsage: westering <COMMAND>\n\nCommands:\n  detect     Run the stall detectors over a trace file or a tool call log\n  import     Print the native trace a tool call log imports to\n  intervene  Run a scripted sandbox session\n  mcp        Serve the Model Context Protocol over standard input and output\n\nOptions:\n  -h, --help     Print help\n  -V, --version  Print version\n"
+    "code": 2,
+    "stderr": "error: unexpected argument '--trace' found\n\nUsage: westering <COMMAND>\n\nFor more information, try '--help'.\n",
+    "stdout": ""
    }
   },
   {
