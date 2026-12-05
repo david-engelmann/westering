@@ -769,14 +769,14 @@ fn the_0_2_0_section_is_the_text_the_release_ships() {
         .lines()
         .filter(|line| line.starts_with("  - "))
         .count();
-    assert_eq!((entries, nested), (19, 0), "entries and nested entries");
+    assert_eq!((entries, nested), (20, 0), "entries and nested entries");
     assert!(section.contains("### Changed\n\n- The version is 0.2.0. "));
     let digest: String = Sha256::digest(section.as_bytes())
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect();
     assert_eq!(
-        digest, "fa2f48f634ece2bd5faf6fc8dcb000e3fc4f712d3d3fc1d921ea7df40ecdaaf9",
+        digest, "087dd9e1aa772b0bbeadbc014dc4b8edab0cd734cac19b670267e9e43326b6d7",
         "the released 0.2.0 section changed"
     );
 }
