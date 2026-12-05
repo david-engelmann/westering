@@ -767,6 +767,19 @@ fn preprocess(tokens: &[OsString]) -> Preprocess {
             out.push(token.clone());
             continue;
         }
+        // A token that begins with two dashes and an equals sign
+        // names the empty long, a prefix of every long the parser
+        // holds, and argparse refuses it where its scan reaches it,
+        // as ambiguous among those longs or, where help is the one
+        // long, as help carrying an explicit value. No help or
+        // version token behind it fires, so the walk hands the rest
+        // to clap untouched, and clap refuses the token in its own
+        // voice at the same status.
+        if text.starts_with("--=") {
+            blocked = true;
+            out.push(token.clone());
+            continue;
+        }
         let longs: &[String] = match current {
             Some(spec) => &spec.longs,
             None => &root_longs,
@@ -1616,25 +1629,39 @@ mod tests {
 
     /// The degenerate attached token carries the name of two
     /// dashes alone, and that name prefixes all three value flags
-    /// detect carries, so the match is not unique and the token
-    /// falls through unblocked as written, as it does behind
-    /// intervene. This pin is the check on that reading.
+    /// detect carries, so argparse refuses it as ambiguous where
+    /// its scan reaches it, and the walk blocks there and hands
+    /// the rest to clap, so the help token behind it never fires.
+    /// This pin is the check on that reading.
     //
     // Comment corrected by the launch slice command line wiring,
     // CLI-5. It said the name prefixes the one value flag detect
     // carries and its attached arm runs, which held while detect
-    // carried --trace alone. The assertion is unchanged.
+    // carried --trace alone. The assertion was unchanged then.
+    //
+    // Assertion altered by the degenerate long token slice,
+    // CLI-17, a named consequence of that obligation. It asserted
+    // the help behind the token fired, the behaviour CLI-17
+    // retires because argparse 3.12.7 refuses the token first and
+    // exits 2. The token and every token after it now pass as
+    // written.
     #[test]
     fn walk_passes_the_degenerate_attached_token_behind_detect() {
-        expect_fires(&["detect", "--=x", "--help"], Some("detect"));
+        expect_run(&["detect", "--=x", "--help"], &["detect", "--=x", "--help"]);
     }
 
     /// Behind intervene the same token prefixes two value
-    /// flags, so the match is not unique and it falls through
-    /// unblocked the same way.
+    /// flags, so argparse refuses it as ambiguous the same way
+    /// and the walk blocks there the same way.
+    //
+    // Assertion altered by the degenerate long token slice,
+    // CLI-17, for the reason the detect pin above records.
     #[test]
     fn walk_passes_the_degenerate_attached_token_behind_intervene() {
-        expect_fires(&["intervene", "--=x", "--help"], Some("intervene"));
+        expect_run(
+            &["intervene", "--=x", "--help"],
+            &["intervene", "--=x", "--help"],
+        );
     }
 
     /// Assert the walk fires the version.
