@@ -51,3 +51,4 @@ The table lists every section of the contract in order, with the identifiers of 
 | Launch slice, launch polish | LAUNCH-1 to LAUNCH-8 | 8 |
 | Launch slice, first release | REL-11 to REL-13 | 3 |
 | Launch slice, first release review amendment | REL-14 to REL-17 | 4 |
+| Launch slice, published crate | CRATE-1 to CRATE-7 | 7 |
