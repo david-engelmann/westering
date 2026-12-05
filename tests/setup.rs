@@ -326,7 +326,9 @@ fn sha256_matches_a_known_vector() {
 /// next space or closing parenthesis, so a title after the target
 /// is set aside. A reference definition with nothing after its
 /// label takes its target from the next line. Angle brackets around
-/// a target are dropped.
+/// a target are dropped. The quoted src and href values of HTML are
+/// read too, which LAUNCH-5 added so an HTML image in the README is
+/// checked like a markdown one.
 fn link_targets(text: &str) -> Vec<String> {
     let clean = |raw: &str| {
         raw.trim_start_matches('<')
@@ -356,6 +358,14 @@ fn link_targets(text: &str) -> Vec<String> {
                 after
             };
             found.push(clean(target.split_whitespace().next().unwrap_or("")));
+        }
+    }
+    for attribute in ["src=", "href="] {
+        for piece in text.split(attribute).skip(1) {
+            let mut chars = piece.chars();
+            if let Some(quote) = chars.next().filter(|ch| matches!(ch, '"' | '\'')) {
+                found.push(chars.take_while(|ch| *ch != quote).collect());
+            }
         }
     }
     found
@@ -526,5 +536,81 @@ fn docs_pages_link_outside_docs_by_absolute_url() {
             0
         )
         .is_empty()
+    );
+}
+
+/// The path inside the tree that an absolute address into this
+/// repository on the main branch names, without its fragment or
+/// query, or nothing for any other target.
+fn repository_path(target: &str) -> Option<String> {
+    [
+        "https://github.com/david-engelmann/westering/blob/main/",
+        "https://github.com/david-engelmann/westering/tree/main/",
+        "https://raw.githubusercontent.com/david-engelmann/westering/main/",
+    ]
+    .iter()
+    .find_map(|prefix| target.strip_prefix(prefix))
+    .map(|rest| rest.split(['#', '?']).next().unwrap_or("").to_string())
+}
+
+#[test]
+fn readme_links_are_absolute_and_repository_links_resolve() {
+    // LAUNCH-5. The README is shown on GitHub, crates.io and
+    // docs.rs, so every target in it is an https address or an
+    // anchor, and an address into this repository names a path the
+    // tree holds, in the README and in every docs page.
+    let readme = std::fs::read_to_string(root().join("README.md")).unwrap();
+    let not_absolute: Vec<String> = link_targets(&readme)
+        .into_iter()
+        .filter(|target| !target.starts_with('#') && !target.starts_with("https://"))
+        .collect();
+    assert!(not_absolute.is_empty(), "{not_absolute:?}");
+    let mut pages = vec![(root().join("README.md"), 0)];
+    pages.extend(markdown_pages(&root().join("docs"), 0));
+    let mut missing = Vec::new();
+    for (page, _) in &pages {
+        let text = std::fs::read_to_string(page).unwrap();
+        for target in link_targets(&text) {
+            if let Some(path) = repository_path(&target)
+                && !root().join(&path).exists()
+            {
+                missing.push(format!("{} names {path}", page.display()));
+            }
+        }
+    }
+    assert!(missing.is_empty(), "{missing:?}");
+    // Control. Each form of address into the repository is read, and
+    // a path the tree does not hold would be reported.
+    assert_eq!(
+        repository_path(
+            "https://github.com/david-engelmann/westering/blob/main/docs/cli.md#exit-codes"
+        ),
+        Some("docs/cli.md".to_string())
+    );
+    assert_eq!(
+        repository_path("https://github.com/david-engelmann/westering/tree/main/examples"),
+        Some("examples".to_string())
+    );
+    assert_eq!(
+        repository_path(
+            "https://raw.githubusercontent.com/david-engelmann/westering/main/docs/media/demo.gif"
+        ),
+        Some("docs/media/demo.gif".to_string())
+    );
+    assert_eq!(
+        repository_path("https://github.com/david-engelmann/westering/releases"),
+        None
+    );
+    assert!(!root().join("docs/no-such-page.md").exists());
+    let relative =
+        link_targets("[a](docs/cli.md) [b](#top) [c](https://example.com) [d](http://x)");
+    let flagged: Vec<&String> = relative
+        .iter()
+        .filter(|target| !target.starts_with('#') && !target.starts_with("https://"))
+        .collect();
+    assert_eq!(flagged, ["docs/cli.md", "http://x"]);
+    assert_eq!(
+        link_targets("<img src=\"docs/media/icon.png\" alt=\"x\"> <a href='docs/cli.md'>c</a>"),
+        ["docs/media/icon.png", "docs/cli.md"]
     );
 }

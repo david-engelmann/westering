@@ -1,14 +1,16 @@
 //! The command line surface corpus.
 //!
 //! Every case in cli_corpus.json was classified by construction
-//! against the reference implementation the binary was checked
-//! against and the binary together. A case whose exit code,
-//! streams, and final files all match the reference byte for
-//! byte is marked oracle and carries the reference expectation.
-//! A case whose exit code and final files match the reference
-//! but whose stream text differs is marked clap and carries the
-//! binary's text, because help text and malformed invocation
-//! error text are clap's presentation.
+//! against the Python implementation westering was ported from
+//! under PR-36 to PR-43 and the binary together. A case whose
+//! exit code, streams, and final files all match the Python
+//! implementation byte for byte is marked oracle, the corpus's
+//! name for that source, and carries the Python expectation.
+//! A case whose exit code and final files match the Python
+//! implementation but whose stream text differs is marked clap
+//! and carries the binary's text, because help text and
+//! malformed invocation error text are clap's presentation.
+//! LAUNCH-6 gave this paragraph its wording.
 //! Nothing else can enter the corpus, since a case that differs
 //! in code or files is a functional divergence and stops the
 //! regeneration. The split is pinned below by count, so a case

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<title>westering</title>
+<rect width="512" height="512" fill="#111318"/>
+<line x1="156" y1="112" x2="156" y2="440" stroke="#f08a5d" stroke-width="22" stroke-linecap="round"/>
+<line x1="356" y1="112" x2="356" y2="440" stroke="#f08a5d" stroke-width="22" stroke-linecap="round"/>
+<line x1="156" y1="404" x2="356" y2="404" stroke="#eceae4" stroke-width="22" stroke-linecap="round"/>
+<line x1="156" y1="340" x2="356" y2="340" stroke="#eceae4" stroke-width="22" stroke-linecap="round"/>
+<line x1="156" y1="276" x2="356" y2="276" stroke="#eceae4" stroke-width="22" stroke-linecap="round"/>
+<line x1="156" y1="212" x2="356" y2="212" stroke="#eceae4" stroke-width="22" stroke-linecap="round"/>
+<line x1="192" y1="148" x2="320" y2="148" stroke="#4a505b" stroke-width="22" stroke-dasharray="1 40" stroke-linecap="round"/>
+</svg>

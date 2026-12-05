@@ -68,8 +68,9 @@ fn a_fixture_field_python_calls_not_printable_is_named_as_python_names_it() {
     // repr escapes every code point str.isprintable calls not
     // printable, the unassigned points and the private use
     // points included. Each expected line below is the line
-    // the reference implementation prints for the same fixture,
-    // byte for byte.
+    // the Python implementation westering was ported from
+    // prints for the same fixture, byte for byte. LAUNCH-6 gave
+    // this comment its wording.
     let samples = [
         ("x\u{378}y", "'x\\u0378y'"),
         ("x\u{E000}y", "'x\\ue000y'"),

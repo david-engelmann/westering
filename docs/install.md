@@ -44,3 +44,13 @@ Options:
   -h, --help     Print help
   -V, --version  Print version
 ```
+
+## As a Claude Code plugin
+
+The repository is also a Claude Code plugin, which adds the [Agent Skill](https://github.com/david-engelmann/westering/blob/main/skills/westering/SKILL.md) and the [MCP server](mcp.md) to the client in one step. The plugin carries the skill and the MCP server but not the binary, so install the binary first.
+
+```sh
+claude plugin install westering --marketplace david-engelmann/westering
+```
+
+Inside a session the same step is `/plugin install westering --marketplace david-engelmann/westering`.
