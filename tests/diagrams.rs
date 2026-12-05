@@ -1,6 +1,8 @@
 //! The figures under docs/media that scripts/media/diagrams.py draws,
 //! read back against the committed files they are drawn from. VIS-1
-//! to VIS-4 in CONTRACT.md.
+//! to VIS-4 in CONTRACT.md. Each test reads what a reader sees, the
+//! place of each mark on the figure's own labelled axes and the text
+//! beside it, as well as the values each mark carries.
 
 mod common;
 
@@ -23,6 +25,10 @@ const RUNGS: [(&str, &str); 4] = [
     ("smaller_subtask", "smaller subtask"),
     ("fork", "fork"),
 ];
+
+/// Coordinates are written with one decimal, so a place computed
+/// from the data matches to within this.
+const NEAR: f64 = 0.15;
 
 fn read(relative: &str) -> String {
     std::fs::read_to_string(root().join(relative))
@@ -64,8 +70,21 @@ impl Element {
     fn number(&self, key: &str) -> f64 {
         self.at(key)
             .parse()
-            .unwrap_or_else(|_| panic!("{key} is a number"))
+            .unwrap_or_else(|_| panic!("{key} is a number, {:?}", self.attributes))
     }
+}
+
+/// The attributes of one start tag, the text after its name.
+fn tag_attributes(mut body: &str) -> Vec<(String, String)> {
+    let mut attributes = Vec::new();
+    while let Some(equals) = body.find("=\"") {
+        let key = body[..equals].trim().to_string();
+        let after = &body[equals + 2..];
+        let end = after.find('"').expect("an attribute value closes");
+        attributes.push((key, unescape(&after[..end])));
+        body = after[end + 1..].trim_start();
+    }
+    attributes
 }
 
 /// The start tags of an SVG in document order. Text, end tags and
@@ -83,15 +102,7 @@ fn elements(svg: &str) -> Vec<Element> {
         rest = &rest[close + 1..];
         let name_end = tag.find(char::is_whitespace).unwrap_or(tag.len());
         let name = tag[..name_end].to_string();
-        let mut attributes = Vec::new();
-        let mut body = tag[name_end..].trim_start();
-        while let Some(equals) = body.find("=\"") {
-            let key = body[..equals].trim().to_string();
-            let after = &body[equals + 2..];
-            let end = after.find('"').expect("an attribute value closes");
-            attributes.push((key, unescape(&after[..end])));
-            body = after[end + 1..].trim_start();
-        }
+        let attributes = tag_attributes(&tag[name_end..]);
         if name == "style"
             && let Some(end) = rest.find("</style>")
         {
@@ -102,15 +113,27 @@ fn elements(svg: &str) -> Vec<Element> {
     out
 }
 
-/// The text of each text element, in order.
-fn texts(svg: &str) -> Vec<String> {
+/// Each text element, its attributes and its text, in order.
+fn text_elements(svg: &str) -> Vec<(Element, String)> {
     svg.split("<text ")
         .skip(1)
         .filter_map(|part| {
-            let start = part.find('>')? + 1;
+            let open = part.find('>')?;
             let end = part.find("</text>")?;
-            Some(unescape(&part[start..end]))
+            let element = Element {
+                name: "text".to_string(),
+                attributes: tag_attributes(&part[..open]),
+            };
+            Some((element, unescape(&part[open + 1..end])))
         })
+        .collect()
+}
+
+/// The text of each text element, in order.
+fn texts(svg: &str) -> Vec<String> {
+    text_elements(svg)
+        .into_iter()
+        .map(|(_, text)| text)
         .collect()
 }
 
@@ -125,6 +148,27 @@ fn inner(svg: &str, name: &str) -> String {
     unescape(&body[open..close])
 }
 
+/// Each group a marker opens, up to its end tag. The groups read
+/// this way hold no group of their own.
+fn groups<'a>(svg: &'a str, marker: &str) -> Vec<&'a str> {
+    svg.match_indices(marker)
+        .map(|(at, _)| {
+            let rest = &svg[at..];
+            &rest[..rest.find("</g>").expect("a group closes")]
+        })
+        .collect()
+}
+
+/// The text from each place a marker opens to the next, or the end.
+fn stretches<'a>(svg: &'a str, marker: &str) -> Vec<&'a str> {
+    let starts: Vec<usize> = svg.match_indices(marker).map(|(at, _)| at).collect();
+    starts
+        .iter()
+        .enumerate()
+        .map(|(index, &at)| &svg[at..starts.get(index + 1).copied().unwrap_or(svg.len())])
+        .collect()
+}
+
 fn with<'a>(all: &'a [Element], key: &str) -> Vec<&'a Element> {
     all.iter()
         .filter(|element| element.get(key).is_some())
@@ -137,23 +181,52 @@ fn num(number: f64) -> String {
     text.strip_suffix(".0").map(str::to_string).unwrap_or(text)
 }
 
-fn close(a: f64, b: f64, tolerance: f64) -> bool {
-    (a - b).abs() <= tolerance
+fn near(a: f64, b: f64) -> bool {
+    (a - b).abs() <= NEAR
+}
+
+fn progress_of(event: &Value) -> bool {
+    matches!(field(event, "progress"), Value::Bool(true))
+}
+
+fn failed(span: &Value) -> bool {
+    matches!(field(field(span, "status"), "code"), Value::Int(code) if code == "2")
+}
+
+fn steps_of(record: &Value) -> Vec<i64> {
+    list(record, "events")
+        .iter()
+        .map(|event| int_of(event, "step"))
+        .collect()
+}
+
+fn place_of(steps: &[i64], step: i64) -> f64 {
+    steps
+        .iter()
+        .position(|&each| each == step)
+        .unwrap_or_else(|| panic!("step {step} is an event")) as f64
 }
 
 #[test]
 fn the_script_reads_only_the_standard_library_and_names_each_figure() {
     // VIS-1.
     let script = read("scripts/media/diagrams.py");
-    let mut imports: Vec<&str> = script
+    let imports: Vec<&str> = script
         .lines()
-        .filter_map(|line| line.strip_prefix("import "))
+        .filter(|line| {
+            let trimmed = line.trim_start();
+            trimmed.starts_with("import ") || trimmed.starts_with("from ")
+        })
         .collect();
-    imports.sort_unstable();
-    assert_eq!(imports, ["html", "json", "math", "os", "sys"]);
-    assert!(
-        !script.lines().any(|line| line.starts_with("from ")),
-        "the script imports by from"
+    assert_eq!(
+        imports,
+        [
+            "import html",
+            "import json",
+            "import math",
+            "import os",
+            "import sys"
+        ]
     );
     for name in FIGURES {
         assert!(script.contains(&format!("\"{name}\": ")), "{name}");
@@ -169,6 +242,16 @@ fn the_script_reads_only_the_standard_library_and_names_each_figure() {
     );
 }
 
+/// The fill a palette block of a style gives a role.
+fn fill_of(block: &str, role: &str) -> String {
+    let key = format!(".f-{role}{{fill:");
+    let at = block
+        .find(&key)
+        .unwrap_or_else(|| panic!("the block paints {role}"))
+        + key.len();
+    block[at..at + block[at..].find('}').unwrap()].to_string()
+}
+
 #[test]
 fn each_figure_is_a_self_contained_accessible_svg() {
     // VIS-2.
@@ -179,13 +262,21 @@ fn each_figure_is_a_self_contained_accessible_svg() {
             "{name}"
         );
         assert!(svg.bytes().all(|byte| byte < 128), "{name} is ASCII");
-        assert!(!svg.contains("href"), "{name} carries an href");
-        assert!(!svg.contains("url("), "{name} carries a url");
+        for outside in ["href", "url(", "@import"] {
+            assert!(!svg.contains(outside), "{name} carries {outside}");
+        }
         assert_eq!(svg.matches("http").count(), 1, "{name} names an address");
-        assert!(
-            svg.contains("@media (prefers-color-scheme: dark){"),
-            "{name} has a dark palette"
-        );
+        let style = &svg[svg.find("<style>").unwrap()..svg.find("</style>").unwrap()];
+        let (light, dark) = style
+            .split_once("@media (prefers-color-scheme: dark){")
+            .unwrap_or_else(|| panic!("{name} has a dark palette"));
+        for role in ["bg", "card", "ink", "muted"] {
+            assert_ne!(
+                fill_of(light, role),
+                fill_of(dark, role),
+                "{name} paints {role} alike in both palettes"
+            );
+        }
         let all = elements(&svg);
         let root_element = &all[0];
         assert_eq!(root_element.name, "svg");
@@ -213,61 +304,177 @@ fn each_figure_is_a_self_contained_accessible_svg() {
         assert_eq!(background.at("height"), root_element.at("height"));
         assert_eq!(background.at("class"), "f-bg");
     }
-    // Control. The reader finds tags, attributes and texts.
-    let probe = "<svg a=\"1\"><style>x{y:z}</style><g data-x=\"&quot;q&quot;\"><text x=\"1\">a &amp; b</text></g></svg>";
+    // Control. The readers find tags, attributes, texts and groups.
+    let probe = "<svg a=\"1\"><style>x{y:z}</style><g data-x=\"&quot;q&quot;\"><text x=\"1\">a &amp; b</text></g><g data-x=\"2\"></g></svg>";
     let found = elements(probe);
     let names: Vec<&str> = found.iter().map(|element| element.name.as_str()).collect();
-    assert_eq!(names, ["svg", "style", "g", "text"]);
+    assert_eq!(names, ["svg", "style", "g", "text", "g"]);
     assert_eq!(found[2].at("data-x"), "\"q\"");
     assert_eq!(texts(probe), ["a & b"]);
+    assert_eq!(groups(probe, "<g data-x=").len(), 2);
+    assert_eq!(
+        stretches(probe, "<g data-x=")[1],
+        "<g data-x=\"2\"></g></svg>"
+    );
+    assert_eq!(fill_of(".f-bg{fill:#fff}.s-bg{stroke:#fff}", "bg"), "#fff");
+}
+
+#[test]
+fn the_how_it_works_figure_names_the_formats_detectors_and_rungs() {
+    // VIS-3 and VIS-5.
+    let svg = figure("how-it-works.svg");
+    let cli = read("docs/cli.md");
+    let values = cli
+        .split("[possible values: ")
+        .nth(1)
+        .and_then(|rest| rest.split(']').next())
+        .expect("the reference names the formats");
+    let formats: Vec<&str> = values
+        .split(", ")
+        .filter(|format| *format != "auto")
+        .collect();
+    let cards = groups(&svg, "<g data-input=");
+    assert_eq!(cards.len(), formats.len());
+    for (card, format) in cards.iter().zip(&formats) {
+        assert_eq!(elements(card)[0].at("data-input"), *format);
+        assert_eq!(texts(card)[1], format!("--format {format}"));
+    }
+    let detectors: Vec<String> = groups(&svg, "<g data-detector=")
+        .iter()
+        .map(|group| elements(group)[0].at("data-detector").to_string())
+        .collect();
+    assert_eq!(detectors, ["looping", "tool_fixation"]);
+    let ladder = read("docs/ladder.md");
+    let chips = groups(&svg, "<g data-rung=");
+    assert_eq!(chips.len(), RUNGS.len());
+    for (place, (chip, (key, name))) in chips.iter().zip(RUNGS).enumerate() {
+        let order = place + 1;
+        assert!(ladder.contains(&format!("| {order} | `{key}` |")), "{key}");
+        let found = elements(chip);
+        assert_eq!(found[0].at("data-rung"), key);
+        assert_eq!(found[1].at("class"), format!("f-r{order}"));
+        assert_eq!(texts(chip), [format!("{order}  {name}")]);
+    }
+    assert!(
+        texts(&svg)
+            .iter()
+            .any(|text| text == "kill, owned by arvin")
+    );
 }
 
 #[test]
 fn the_detectors_figure_draws_each_event_and_evidence_span() {
-    // VIS-3.
+    // VIS-3 and VIS-5.
     let svg = figure("detectors.svg");
     let all = elements(&svg);
-    let shown = texts(&svg);
     let desc = inner(&svg, "desc");
-    let tiles = with(&all, "data-tool");
-    let brackets = with(&all, "data-evidence");
-    let groups = with(&all, "data-trace");
-    let mut tile = tiles.iter();
-    assert_eq!(groups.len(), 2);
-    assert_eq!(brackets.len(), 2);
-    for (place, stem) in ["looping", "fixation"].into_iter().enumerate() {
+    let layout = with(&all, "data-pitch");
+    assert_eq!(layout.len(), 1);
+    let (x0, pitch, width) = (
+        layout[0].number("data-x0"),
+        layout[0].number("data-pitch"),
+        layout[0].number("data-width"),
+    );
+    let panels = stretches(&svg, "<g data-trace=");
+    assert_eq!(panels.len(), 2);
+    let mut details = Vec::new();
+    let mut used: Vec<String> = Vec::new();
+    let mut tools: Vec<String> = Vec::new();
+    for (panel, stem) in panels.iter().zip(["looping", "fixation"]) {
         let trace = value(&read(&format!("examples/{stem}_trace.json")));
         let found = value(&read(&format!("examples/{stem}_detections.json")));
-        let detection = &list(&found, "detections")[0];
         assert_eq!(list(&found, "detections").len(), 1);
-        assert_eq!(groups[place].at("data-trace"), text_of(&trace, "trace_id"));
-        for event in list(&trace, "events") {
-            let drawn = tile.next().expect("a tile per event");
-            assert_eq!(drawn.at("data-step"), int_of(event, "step").to_string());
-            assert_eq!(drawn.at("data-tool"), text_of(event, "tool"));
-            let progress = matches!(field(event, "progress"), Value::Bool(true));
-            assert_eq!(drawn.at("data-progress"), progress.to_string());
+        let detection = &list(&found, "detections")[0];
+        for tool in list(&trace, "tools_available") {
+            let tool = tool.as_str().unwrap().to_string();
+            if !tools.contains(&tool) {
+                tools.push(tool);
+            }
+        }
+        assert_eq!(
+            elements(panel)[0].at("data-trace"),
+            text_of(&trace, "trace_id")
+        );
+        let events = list(&trace, "events");
+        let tiles = groups(panel, "<g data-step=");
+        assert_eq!(tiles.len(), events.len(), "{stem}");
+        let steps = steps_of(&trace);
+        for (place, (tile, event)) in tiles.iter().zip(events).enumerate() {
+            let drawn = elements(tile);
+            let tool = text_of(event, "tool");
+            let progress = progress_of(event);
+            assert_eq!(drawn[0].at("data-step"), int_of(event, "step").to_string());
+            assert_eq!(drawn[0].at("data-tool"), tool);
+            assert_eq!(drawn[0].at("data-progress"), progress.to_string());
+            assert!(near(drawn[1].number("x"), x0 + place as f64 * pitch));
+            assert_eq!(drawn[1].number("width"), width);
+            let slot = tools.iter().position(|each| each == tool).unwrap() + 1;
+            assert_eq!(drawn[2].at("class"), format!("f-s{slot}"), "{stem} {place}");
+            let dot = drawn
+                .iter()
+                .find(|element| element.name == "circle")
+                .unwrap();
+            assert_eq!(dot.at("class").starts_with("f-good"), progress);
+            let call = text_of(event, "call");
+            let arguments = &call[tool.len() + 1..call.len() - 1];
+            let mut expected = vec![
+                format!("step {}", int_of(event, "step")),
+                (if progress { "progress" } else { "no progress" }).to_string(),
+                tool.to_string(),
+            ];
+            expected.extend(arguments.split(", ").map(str::to_string));
+            assert_eq!(texts(tile), expected, "{stem} {place}");
+            if !used.contains(&tool.to_string()) {
+                used.push(tool.to_string());
+            }
         }
         let span = field(detection, "evidence_span");
         let (first, last) = (int_of(span, "start_step"), int_of(span, "end_step"));
-        assert_eq!(
-            brackets[place].at("data-evidence"),
-            format!("{first} {last}")
-        );
-        assert_eq!(
-            brackets[place].at("data-shape"),
-            text_of(detection, "shape")
-        );
-        let detail = text_of(detection, "detail");
-        assert!(shown.iter().any(|text| text == detail), "{detail}");
-        let shape = text_of(detection, "shape").replace('_', " ");
+        let shape = text_of(detection, "shape");
+        let brackets = groups(panel, "<g data-evidence=");
+        assert_eq!(brackets.len(), 1);
+        let bracket = elements(brackets[0]);
+        assert_eq!(bracket[0].at("data-evidence"), format!("{first} {last}"));
+        assert_eq!(bracket[0].at("data-shape"), shape);
+        assert!(near(
+            bracket[1].number("x1"),
+            x0 + place_of(&steps, first) * pitch
+        ));
+        assert!(near(
+            bracket[1].number("x2"),
+            x0 + place_of(&steps, last) * pitch + width
+        ));
+        let label = format!("{}, steps {first} to {last}", shape.replace('_', " "));
+        assert_eq!(texts(brackets[0]), [label]);
+        let detail = text_of(detection, "detail").to_string();
+        assert!(texts(panel).contains(&detail), "{stem} shows its detail");
         let said = format!(
-            "In {}, detect reports {shape} over steps {first} to {last}, {detail}.",
-            text_of(&trace, "trace_id")
+            "In {}, detect reports {} over steps {first} to {last}, {detail}.",
+            text_of(&trace, "trace_id"),
+            shape.replace('_', " ")
         );
         assert!(desc.contains(&said), "{said}");
+        details.push(detail);
     }
-    assert!(tile.next().is_none(), "a tile stands that no event gives");
+    // Each panel shows its own detail and not the other's.
+    assert!(!texts(panels[0]).contains(&details[1]));
+    assert!(!texts(panels[1]).contains(&details[0]));
+    used.sort_by_key(|tool| tools.iter().position(|each| each == tool));
+    let mut named: Vec<(f64, String)> = groups(&svg, "<g data-legend=")
+        .iter()
+        .map(|entry| {
+            let drawn = elements(entry);
+            let tool = drawn[0].at("data-legend").to_string();
+            let slot = tools.iter().position(|each| *each == tool).unwrap() + 1;
+            assert_eq!(drawn[1].at("class"), format!("f-s{slot}"));
+            assert_eq!(texts(entry), std::slice::from_ref(&tool));
+            (drawn[1].number("x"), tool)
+        })
+        .collect();
+    // The legend reads left to right in the order the tools are offered.
+    named.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let named: Vec<String> = named.into_iter().map(|(_, tool)| tool).collect();
+    assert_eq!(named, used);
 }
 
 /// The spans of an OTLP request, in file order.
@@ -295,7 +502,7 @@ fn tool_name(span: &Value) -> Option<String> {
 
 #[test]
 fn the_trace_figure_places_each_span_at_its_times() {
-    // VIS-3.
+    // VIS-3 and VIS-5.
     let svg = figure("otel-trace.svg");
     let all = elements(&svg);
     let desc = inner(&svg, "desc");
@@ -303,58 +510,151 @@ fn the_trace_figure_places_each_span_at_its_times() {
     spans.sort_by_key(|span| nanos(span, "startTimeUnixNano"));
     let written = otlp_spans(&value(&read("examples/otel/genai_stalls.json")));
     let origin = nanos(&spans[0], "startTimeUnixNano");
+    let ms = |span: &Value, key: &str| (nanos(span, key) - origin) as f64 / 1e6;
     let scale_group = with(&all, "data-scale");
     assert_eq!(scale_group.len(), 1);
     let scale = scale_group[0].number("data-scale");
     let plot_x = scale_group[0].number("data-plot-x");
-    let bars = with(&all, "data-span");
-    assert_eq!(bars.len(), spans.len() + written.len());
-    for (bar, span) in bars.iter().zip(spans.iter().chain(written.iter())) {
+    // The ticks the figure labels stand at their times on the scale,
+    // from zero in even steps to the first past the latest end.
+    let ticks = groups(&svg, "<g data-tick-ms=");
+    let marks: Vec<f64> = ticks
+        .iter()
+        .map(|tick| {
+            let drawn = elements(tick);
+            let at = drawn[0].number("data-tick-ms");
+            assert!(near(drawn[1].number("x1"), plot_x + at * scale));
+            assert_eq!(texts(tick), [format!("{} ms", num(at))]);
+            at
+        })
+        .collect();
+    assert!(marks.len() >= 2);
+    assert_eq!(marks[0], 0.0);
+    let step = marks[1] - marks[0];
+    assert!(marks.windows(2).all(|pair| pair[1] - pair[0] == step));
+    let latest = spans
+        .iter()
+        .chain(&written)
+        .map(|span| ms(span, "endTimeUnixNano"))
+        .fold(0.0, f64::max);
+    let last_tick = *marks.last().unwrap();
+    assert!(last_tick >= latest && last_tick - step < latest);
+    let rows = groups(&svg, "<g data-row=");
+    assert_eq!(rows.len(), spans.len() + written.len());
+    let mut tools: Vec<String> = Vec::new();
+    let mut bars = Vec::new();
+    for (place, (row, span)) in rows.iter().zip(spans.iter().chain(&written)).enumerate() {
+        let drawn = elements(row);
+        assert_eq!(drawn[0].at("data-row"), text_of(span, "spanId"));
+        let shown = texts(row);
+        assert_eq!(shown[0], text_of(span, "name"));
+        let bar = drawn
+            .iter()
+            .find(|element| element.get("data-span").is_some())
+            .unwrap();
         assert_eq!(bar.at("data-span"), text_of(span, "spanId"));
-        let start = (nanos(span, "startTimeUnixNano") - origin) as f64 / 1e6;
-        let end = (nanos(span, "endTimeUnixNano") - origin) as f64 / 1e6;
+        let start = ms(span, "startTimeUnixNano");
+        let end = ms(span, "endTimeUnixNano");
         assert_eq!(bar.at("data-start-ms"), num(start));
         assert_eq!(bar.at("data-end-ms"), num(end));
-        assert!(
-            close(bar.number("x"), plot_x + start * scale, 0.5),
-            "{bar:?}"
-        );
-        assert!(
-            close(bar.number("width"), (end - start) * scale, 0.5),
-            "{bar:?}"
-        );
+        let (x, width) = (bar.number("x"), bar.number("width"));
+        assert!(near(x, plot_x + start * scale), "{bar:?}");
+        assert!(near(width, (end - start) * scale), "{bar:?}");
+        assert!(x >= plot_x - NEAR && x + width <= plot_x + last_tick * scale + NEAR);
+        let role = if place >= spans.len() {
+            "f-bad".to_string()
+        } else if let Some(tool) = tool_name(span) {
+            if !tools.contains(&tool) {
+                tools.push(tool.clone());
+            }
+            let slot = tools.iter().position(|each| *each == tool).unwrap() + 1;
+            format!("f-s{slot}")
+        } else {
+            "f-root".to_string()
+        };
+        assert_eq!(bar.at("class"), role, "{bar:?}");
+        if place < spans.len() {
+            assert_eq!(bar.get("data-failed") == Some("true"), failed(span));
+            assert_eq!(shown.iter().any(|text| text == "error"), failed(span));
+        } else {
+            assert!(bar.get("data-failed").is_none());
+        }
+        bars.push((text_of(span, "spanId").to_string(), x, width));
     }
-    // The failed calls of the input, and no other bar, are marked.
-    for (bar, span) in bars.iter().zip(&spans) {
-        let failed =
-            matches!(field(field(span, "status"), "code"), Value::Int(code) if code == "2");
-        assert_eq!(bar.get("data-failed") == Some("true"), failed, "{bar:?}");
+    assert_eq!(spans.iter().filter(|span| failed(span)).count(), 1);
+    // The rings and the link lines stand on the calls the stall links.
+    let stall = &written[0];
+    let links: Vec<&str> = list(stall, "links")
+        .iter()
+        .map(|link| text_of(link, "spanId"))
+        .collect();
+    let stall_bar = all
+        .iter()
+        .find(|element| element.get("data-links").is_some())
+        .unwrap();
+    assert_eq!(stall_bar.at("data-links"), links.join(" "));
+    let rings = with(&all, "data-ring");
+    let lines = with(&all, "data-link");
+    assert_eq!(rings.len(), links.len());
+    assert_eq!(lines.len(), links.len());
+    for ((ring, line), link) in rings.iter().zip(&lines).zip(&links) {
+        assert_eq!(ring.at("data-ring"), *link);
+        assert_eq!(line.at("data-link"), *link);
+        let (_, x, width) = bars.iter().find(|(id, ..)| id == link).unwrap();
+        assert!(near(ring.number("x"), x - 2.0));
+        assert!(near(ring.number("width"), width + 4.0));
+        assert!(near(line.number("x1"), x + width / 2.0));
+    }
+    let mut legend: Vec<(f64, String)> = groups(&svg, "<g data-legend=")
+        .iter()
+        .map(|entry| {
+            let drawn = elements(entry);
+            let label = drawn[0].at("data-legend").to_string();
+            let role = match tools.iter().position(|tool| *tool == label) {
+                Some(place) => format!("f-s{}", place + 1),
+                None => "f-bad".to_string(),
+            };
+            assert_eq!(drawn[1].at("class"), role);
+            assert!(texts(entry).contains(&label), "{label}");
+            (drawn[1].number("x"), label)
+        })
+        .collect();
+    // The legend reads left to right, the tools in call order, then
+    // the stall.
+    legend.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let legend: Vec<String> = legend.into_iter().map(|(_, label)| label).collect();
+    let mut expected = tools.clone();
+    expected.push("stall".to_string());
+    assert_eq!(legend, expected);
+    let calls: Vec<String> = spans.iter().filter_map(tool_name).collect();
+    let linked: Vec<String> = spans
+        .iter()
+        .filter(|span| links.contains(&text_of(span, "spanId")))
+        .filter_map(tool_name)
+        .collect();
+    for said in [
+        format!("A waterfall of the {} spans", spans.len()),
+        format!(
+            "over {} tool calls in this order, {}.",
+            calls.len(),
+            calls.join(", ")
+        ),
+        format!(
+            "runs from {} to {} ms and links to {} {} calls.",
+            num(ms(stall, "startTimeUnixNano")),
+            num(ms(stall, "endTimeUnixNano")),
+            linked.len(),
+            linked[0]
+        ),
+    ] {
+        assert!(desc.contains(&said), "{said}");
     }
     assert!(
-        bars[spans.len()..]
-            .iter()
-            .all(|bar| bar.get("data-failed").is_none())
+        texts(&svg)
+            .join(" ")
+            .contains("detect --format otel --output otlp"),
+        "the subtitle names the command that writes the stall"
     );
-    assert_eq!(
-        bars.iter()
-            .filter(|bar| bar.get("data-failed").is_some())
-            .count(),
-        1
-    );
-    for (bar, stall) in bars[spans.len()..].iter().zip(&written) {
-        let links: Vec<&str> = list(stall, "links")
-            .iter()
-            .map(|link| text_of(link, "spanId"))
-            .collect();
-        assert_eq!(bar.at("data-links"), links.join(" "));
-    }
-    let calls: Vec<String> = spans.iter().filter_map(tool_name).collect();
-    assert!(desc.contains(&format!("A waterfall of the {} spans", spans.len())));
-    assert!(desc.contains(&format!(
-        "over {} tool calls in this order, {}.",
-        calls.len(),
-        calls.join(", ")
-    )));
 }
 
 fn rung_name(key: &str) -> &'static str {
@@ -365,115 +665,143 @@ fn rung_name(key: &str) -> &'static str {
         .unwrap_or_else(|| panic!("{key} is a rung"))
 }
 
+fn rung_order(key: &str) -> usize {
+    RUNGS.iter().position(|(rung, _)| *rung == key).unwrap() + 1
+}
+
 #[test]
 fn the_ladder_figure_draws_each_scenario_record() {
-    // VIS-3.
+    // VIS-3 and VIS-5.
     let svg = figure("ladder.svg");
     let all = elements(&svg);
     let desc = inner(&svg, "desc");
+    let layout = with(&all, "data-grid-x");
+    assert_eq!(layout.len(), 1);
+    let (grid_x, pitch, cell) = (
+        layout[0].number("data-grid-x"),
+        layout[0].number("data-pitch"),
+        layout[0].number("data-cell"),
+    );
     let mut stems: Vec<String> = std::fs::read_dir(root().join("examples/scenarios"))
         .unwrap()
         .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
         .filter_map(|name| name.strip_suffix(".json").map(str::to_string))
         .collect();
     stems.sort_unstable();
-    let rows: Vec<usize> = all
+    let rows = groups(&svg, "<g data-scenario=");
+    let mut drawn_stems: Vec<String> = rows
         .iter()
-        .enumerate()
-        .filter(|(_, element)| element.get("data-scenario").is_some())
-        .map(|(place, _)| place)
+        .map(|row| elements(row)[0].at("data-scenario").to_string())
         .collect();
-    let mut drawn: Vec<String> = rows
-        .iter()
-        .map(|&place| all[place].at("data-scenario").to_string())
-        .collect();
-    drawn.sort_unstable();
-    assert_eq!(drawn, stems);
-    for (index, &place) in rows.iter().enumerate() {
-        let end = rows.get(index + 1).copied().unwrap_or(all.len());
-        let row = &all[place..end];
-        let stem = row[0].at("data-scenario");
+    drawn_stems.sort_unstable();
+    assert_eq!(drawn_stems, stems);
+    let mut longest = 0;
+    for row in &rows {
+        let drawn = elements(row);
+        let shown = texts(row);
+        let stem = drawn[0].at("data-scenario").to_string();
         let record = value(&read(&format!("examples/scenarios/{stem}.json")));
-        assert_eq!(row[0].at("data-outcome"), text_of(&record, "outcome"));
+        let steps = steps_of(&record);
+        longest = longest.max(steps.len());
+        assert_eq!(shown[0], stem);
+        assert_eq!(drawn[0].at("data-outcome"), text_of(&record, "outcome"));
         let cleared = match field(&record, "cleared_by") {
             Value::Str(rung) => Some(rung.as_str()),
             _ => None,
         };
-        assert_eq!(row[0].get("data-cleared-by"), cleared, "{stem}");
-        let cells: Vec<(String, String)> = row
+        assert_eq!(drawn[0].get("data-cleared-by"), cleared, "{stem}");
+        let cells = with(&drawn, "data-progress");
+        let events = list(&record, "events");
+        assert_eq!(cells.len(), events.len(), "{stem}");
+        for (place, (cell_mark, event)) in cells.iter().zip(events).enumerate() {
+            let progress = progress_of(event);
+            assert_eq!(cell_mark.at("data-step"), int_of(event, "step").to_string());
+            assert_eq!(cell_mark.at("data-progress"), progress.to_string());
+            assert!(
+                near(cell_mark.number("x"), grid_x + place as f64 * pitch),
+                "{stem}"
+            );
+            let role = if progress { "f-good" } else { "f-idle" };
+            assert!(cell_mark.at("class").starts_with(role), "{stem} {place}");
+        }
+        let bars = with(&drawn, "data-evidence");
+        let detections = list(&record, "detections");
+        assert_eq!(bars.len(), detections.len(), "{stem}");
+        for (bar, detection) in bars.iter().zip(detections) {
+            let span = field(detection, "evidence_span");
+            let (first, last) = (int_of(span, "start_step"), int_of(span, "end_step"));
+            assert_eq!(bar.at("data-evidence"), format!("{first} {last}"));
+            let left = grid_x + place_of(&steps, first) * pitch;
+            let right = grid_x + place_of(&steps, last) * pitch + cell;
+            assert!(near(bar.number("x"), left), "{stem}");
+            assert!(near(bar.number("width"), right - left), "{stem}");
+        }
+        let marks = with(&drawn, "data-rung");
+        let interventions = list(&record, "interventions");
+        assert_eq!(marks.len(), interventions.len(), "{stem}");
+        let mut digits = Vec::new();
+        for (mark, intervention) in marks.iter().zip(interventions) {
+            let rung = text_of(intervention, "rung");
+            let at = int_of(intervention, "at_step");
+            assert_eq!(mark.at("data-rung"), rung);
+            assert_eq!(mark.at("data-at-step"), at.to_string());
+            assert_eq!(mark.at("class"), format!("f-r{}", rung_order(rung)));
+            let x = grid_x + place_of(&steps, at) * pitch + cell / 2.0;
+            assert!(near(mark.number("cx"), x), "{stem}");
+            digits.push(rung_order(rung).to_string());
+        }
+        let shown_digits: Vec<String> = shown
             .iter()
-            .filter(|element| element.get("data-progress").is_some())
-            .map(|cell| {
-                (
-                    cell.at("data-step").to_string(),
-                    cell.at("data-progress").to_string(),
-                )
-            })
+            .filter(|text| text.len() == 1 && text.chars().all(|c| c.is_ascii_digit()))
+            .cloned()
             .collect();
-        let events: Vec<(String, String)> = list(&record, "events")
-            .iter()
-            .map(|event| {
-                let progress = matches!(field(event, "progress"), Value::Bool(true));
-                (int_of(event, "step").to_string(), progress.to_string())
-            })
-            .collect();
-        assert_eq!(cells, events, "{stem}");
-        let marks: Vec<(String, String)> = row
-            .iter()
-            .filter(|element| element.get("data-rung").is_some())
-            .map(|mark| {
-                (
-                    mark.at("data-rung").to_string(),
-                    mark.at("data-at-step").to_string(),
-                )
-            })
-            .collect();
-        let interventions: Vec<(String, String)> = list(&record, "interventions")
-            .iter()
-            .map(|step| {
-                (
-                    text_of(step, "rung").to_string(),
-                    int_of(step, "at_step").to_string(),
-                )
-            })
-            .collect();
-        assert_eq!(marks, interventions, "{stem}");
-        let bars: Vec<&str> = row
-            .iter()
-            .filter_map(|element| element.get("data-evidence"))
-            .collect();
-        let spans: Vec<String> = list(&record, "detections")
-            .iter()
-            .map(|detection| {
-                let span = field(detection, "evidence_span");
-                format!(
-                    "{} {}",
-                    int_of(span, "start_step"),
-                    int_of(span, "end_step")
-                )
-            })
-            .collect();
-        assert_eq!(bars, spans, "{stem}");
-        let said = match cleared {
-            Some(rung) => format!("{stem} clears on {}", rung_name(rung)),
+        assert_eq!(shown_digits, digits, "{stem}");
+        let icon = with(&drawn, "data-icon");
+        assert_eq!(icon.len(), 1, "{stem}");
+        let (words, said, kind, role) = match cleared {
+            Some(rung) => (
+                format!("cleared by {}", rung_name(rung)),
+                format!("{stem} clears on {}", rung_name(rung)),
+                "cleared",
+                "f-good",
+            ),
             None => {
-                let last = interventions
-                    .last()
-                    .expect("a stalled scenario tried a rung");
-                format!("{stem} is still stalled after {}", rung_name(&last.0))
+                let last = text_of(interventions.last().unwrap(), "rung");
+                (
+                    format!("still stalled after {}", rung_name(last)),
+                    format!("{stem} is still stalled after {}", rung_name(last)),
+                    "stalled",
+                    "f-bad",
+                )
             }
         };
+        assert_eq!(shown.last(), Some(&words), "{stem}");
+        assert_eq!(icon[0].at("data-icon"), kind, "{stem}");
+        assert_eq!(icon[0].at("class"), role, "{stem}");
         assert!(desc.contains(&said), "{said}");
+    }
+    // The step axis labels each column the cells stand in.
+    let axis: Vec<(Element, String)> = text_elements(&svg)
+        .into_iter()
+        .filter(|(element, _)| element.get("data-axis-step").is_some())
+        .collect();
+    assert_eq!(axis.len(), longest);
+    for (place, (element, text)) in axis.iter().enumerate() {
+        assert_eq!(text, &place.to_string());
+        assert_eq!(element.at("data-axis-step"), place.to_string());
+        assert!(near(
+            element.number("x"),
+            grid_x + place as f64 * pitch + cell / 2.0
+        ));
     }
 }
 
-/// A measured mark of the performance figure, the log10 of its
-/// events and of its seconds, then its x and its y.
-type Point = (f64, f64, f64, f64);
+/// One row of the results table of docs/performance.md, its shape,
+/// events, seconds before and seconds after.
+type Row = (String, String, String, String);
 
-/// The results table of docs/performance.md, each row its shape,
-/// events, seconds before and seconds after, in the table's order.
-fn results() -> Vec<(String, String, String, String)> {
+/// The results table of docs/performance.md, in the table's order.
+fn results() -> Vec<Row> {
     let page = read("docs/performance.md");
     let mut lines = page
         .lines()
@@ -494,11 +822,34 @@ fn results() -> Vec<(String, String, String, String)> {
         .collect()
 }
 
+/// 1000 as 1k and 1000000 as 1M, as the figure labels sizes.
+fn events_label(events: u64) -> String {
+    match events {
+        n if n >= 1_000_000 && n % 1_000_000 == 0 => format!("{}M", n / 1_000_000),
+        n if n >= 1000 && n % 1000 == 0 => format!("{}k", n / 1000),
+        n => n.to_string(),
+    }
+}
+
+/// A linear map through two points, value to place.
+fn map_through(a: (f64, f64), b: (f64, f64)) -> impl Fn(f64) -> f64 {
+    move |value| a.1 + (value - a.0) * (b.1 - a.1) / (b.0 - a.0)
+}
+
+/// The points of a path of move and line commands.
+fn path_points(d: &str) -> Vec<(f64, f64)> {
+    d.split_whitespace()
+        .map(|part| {
+            let (x, y) = part[1..].split_once(',').unwrap();
+            (x.parse().unwrap(), y.parse().unwrap())
+        })
+        .collect()
+}
+
 #[test]
 fn the_performance_figure_draws_each_row_of_the_results_table() {
-    // VIS-3.
+    // VIS-3 and VIS-5.
     let svg = figure("performance.svg");
-    let all = elements(&svg);
     let desc = inner(&svg, "desc");
     let rows = results();
     assert_eq!(rows.len(), 32);
@@ -508,89 +859,117 @@ fn the_performance_figure_draws_each_row_of_the_results_table() {
             shapes.push(shape);
         }
     }
-    let groups: Vec<&str> = with(&all, "data-shape")
-        .iter()
-        .map(|group| group.at("data-shape"))
-        .collect();
-    assert_eq!(groups, shapes);
-    let marks: Vec<(String, String, String)> = with(&all, "data-series")
-        .iter()
-        .map(|mark| {
-            (
-                mark.at("data-series").to_string(),
-                mark.at("data-events").to_string(),
-                mark.at("data-seconds").to_string(),
-            )
-        })
-        .collect();
-    let mut expected = Vec::new();
-    for shape in &shapes {
-        for series in ["before", "after"] {
-            for (name, events, before, after) in &rows {
-                if name == shape {
-                    let cell = if series == "before" { before } else { after };
-                    expected.push((series.to_string(), events.clone(), cell.clone()));
-                }
-            }
-        }
-    }
-    assert_eq!(marks, expected);
-    // In each panel every measured mark stands where one log scale
-    // for seconds and one for events put it, so a mark that carries
-    // the right value at the wrong place fails.
-    let starts: Vec<usize> = all
-        .iter()
-        .enumerate()
-        .filter(|(_, element)| element.get("data-shape").is_some())
-        .map(|(place, _)| place)
-        .collect();
-    for (index, &place) in starts.iter().enumerate() {
-        let end = starts.get(index + 1).copied().unwrap_or(all.len());
-        let points: Vec<Point> = all[place..end]
+    let panels = stretches(&svg, "<g data-shape=");
+    assert_eq!(panels.len(), shapes.len());
+    for (panel, shape) in panels.iter().zip(&shapes) {
+        let drawn = elements(panel);
+        assert_eq!(drawn[0].at("data-shape"), *shape);
+        let labels = text_elements(panel);
+        // The axes, read from the ticks the panel labels.
+        let seconds_ticks: Vec<(f64, f64)> = with(&drawn, "data-tick-seconds")
             .iter()
-            .filter(|element| element.name == "circle" && element.get("data-series").is_some())
-            .map(|mark| {
-                (
-                    mark.number("data-events").log10(),
-                    mark.number("data-seconds").log10(),
-                    mark.number("cx"),
-                    mark.number("cy"),
-                )
+            .map(|tick| {
+                let label = tick.at("data-tick-seconds");
+                let y = tick.number("y1");
+                assert!(
+                    labels
+                        .iter()
+                        .any(|(text, shown)| shown == label && near(text.number("y"), y + 4.0)),
+                    "{shape} labels the tick {label}"
+                );
+                (label.parse::<f64>().unwrap().log10(), y)
             })
             .collect();
-        let shape = all[place].at("data-shape");
-        assert!(points.len() >= 7, "{shape}");
-        let fits = |axis: fn(&Point) -> (f64, f64), rising: bool| {
-            let (low, high) = points.iter().map(axis).fold(
-                ((f64::MAX, 0.0), (f64::MIN, 0.0)),
-                |(low, high), point| {
-                    (
-                        if point.0 < low.0 { point } else { low },
-                        if point.0 > high.0 { point } else { high },
-                    )
-                },
-            );
-            let slope = (high.1 - low.1) / (high.0 - low.0);
-            assert_eq!(slope > 0.0, rising, "{shape} scale runs the wrong way");
-            points
+        let events_ticks: Vec<(f64, f64)> = with(&drawn, "data-tick-events")
+            .iter()
+            .map(|tick| {
+                let events: u64 = tick.at("data-tick-events").parse().unwrap();
+                let x = tick.number("x1");
+                assert!(
+                    labels
+                        .iter()
+                        .any(|(text, shown)| *shown == events_label(events)
+                            && near(text.number("x"), x)),
+                    "{shape} labels the tick {events}"
+                );
+                ((events as f64).log10(), x)
+            })
+            .collect();
+        assert!(
+            seconds_ticks.len() >= 2 && events_ticks.len() >= 2,
+            "{shape}"
+        );
+        let y_of = map_through(seconds_ticks[0], *seconds_ticks.last().unwrap());
+        let x_of = map_through(events_ticks[0], *events_ticks.last().unwrap());
+        let mine: Vec<&Row> = rows.iter().filter(|row| row.0 == *shape).collect();
+        for (series, slot) in [("before", "s2"), ("after", "s1")] {
+            let marks: Vec<&Element> = drawn
                 .iter()
-                .map(axis)
-                .all(|(value, at)| close(at, low.1 + (value - low.0) * slope, 0.15))
+                .filter(|element| element.get("data-series") == Some(series))
+                .collect();
+            assert_eq!(marks.len(), mine.len(), "{shape} {series}");
+            let mut measured = Vec::new();
+            for (mark, row) in marks.iter().zip(&mine) {
+                let cell = if series == "before" { &row.2 } else { &row.3 };
+                assert_eq!(mark.at("data-events"), row.1);
+                assert_eq!(mark.at("data-seconds"), cell);
+                let events: f64 = row.1.parse().unwrap();
+                assert!(
+                    mark.at("class").starts_with(&format!("f-{slot}")),
+                    "{shape} {series}"
+                );
+                match cell.parse::<f64>() {
+                    Ok(seconds) => {
+                        assert_eq!(mark.name, "circle");
+                        let (x, y) = (mark.number("cx"), mark.number("cy"));
+                        assert!(near(x, x_of(events.log10())), "{shape} {series}");
+                        assert!(near(y, y_of(seconds.log10())), "{shape} {series}");
+                        measured.push((x, y));
+                    }
+                    Err(_) => {
+                        // A run past the cap stands at the cap.
+                        assert!(cell.starts_with("over 120"), "{cell}");
+                        assert_eq!(mark.name, "path");
+                        let tip = path_points(mark.at("d").split(" l").next().unwrap())[0];
+                        assert!(near(tip.0, x_of(events.log10())), "{shape} cap");
+                        assert!(near(tip.1 + 6.0, y_of(120f64.log10())), "{shape} cap");
+                    }
+                }
+            }
+            let line = drawn
+                .iter()
+                .find(|element| element.get("data-line") == Some(series))
+                .unwrap_or_else(|| panic!("{shape} draws the {series} line"));
+            assert_eq!(line.at("class"), format!("s-{slot}"));
+            let points = path_points(line.at("d"));
+            assert_eq!(points.len(), measured.len(), "{shape} {series}");
+            for (a, b) in points.iter().zip(&measured) {
+                assert!(near(a.0, b.0) && near(a.1, b.1), "{shape} {series} line");
+            }
+        }
+        let largest = mine.last().unwrap();
+        let header = labels
+            .iter()
+            .find(|(text, _)| text.get("data-header").is_some())
+            .unwrap();
+        assert_eq!(header.0.at("data-header"), largest.3);
+        let size = events_label(largest.1.parse().unwrap());
+        assert_eq!(header.1, format!("after {} s at {size}", largest.3));
+    }
+    for entry in groups(&svg, "<g data-legend=") {
+        let drawn = elements(entry);
+        let slot = match drawn[0].at("data-legend") {
+            "before" => "s2",
+            "after" => "s1",
+            other => panic!("the legend names {other}"),
         };
-        assert!(
-            fits(|p| (p.0, p.2), true),
-            "{shape} places events off its scale"
-        );
-        assert!(
-            fits(|p| (p.1, p.3), false),
-            "{shape} places seconds off its scale"
-        );
+        assert_eq!(drawn[1].at("class"), format!("s-{slot}"));
+        assert_eq!(drawn[2].at("class"), format!("f-{slot}"));
     }
     // The description names the slowest shape after the slice at the
     // largest size, the shapes that passed the cap before it, and the
     // slowest measured shape before it.
-    let largest: Vec<&(String, String, String, String)> =
-        rows.iter().filter(|row| row.1 == "1000000").collect();
+    let largest: Vec<&Row> = rows.iter().filter(|row| row.1 == "1000000").collect();
     assert_eq!(largest.len(), shapes.len());
     let slowest = largest
         .iter()
@@ -603,10 +982,6 @@ fn the_performance_figure_draws_each_row_of_the_results_table() {
         .map(|row| row.0.as_str())
         .collect();
     assert_eq!(capped, ["loop_runs"]);
-    assert_eq!(
-        largest.iter().find(|row| row.0 == "loop_runs").unwrap().2,
-        "over 120, stopped"
-    );
     assert!(desc.contains(&format!(
         "{} passed the cap of 120 seconds",
         capped.join(" and ")
@@ -617,6 +992,11 @@ fn the_performance_figure_draws_each_row_of_the_results_table() {
         .max_by(|a, b| a.2.parse::<f64>().unwrap().total_cmp(&b.2.parse().unwrap()))
         .unwrap();
     assert!(desc.contains(&format!("{} took {} seconds", worst.0, worst.2)));
+    // Control. The path reader and the labels read what they should.
+    assert_eq!(path_points("M1,2 L3.5,4"), [(1.0, 2.0), (3.5, 4.0)]);
+    assert_eq!(events_label(1000), "1k");
+    assert_eq!(events_label(1_000_000), "1M");
+    assert_eq!(events_label(1500), "1500");
 }
 
 #[test]
@@ -651,7 +1031,8 @@ fn each_page_shows_its_figures() {
         assert!(shown.contains(&name), "no page shows {name}");
     }
     // The README shows how westering works after the recording and
-    // before Try it, under no heading of its own.
+    // before Try it, under no heading of its own, and the ladder in
+    // its intervene section.
     let readme = read("README.md");
     let at = |needle: &str| {
         readme
@@ -663,4 +1044,9 @@ fn each_page_shows_its_figures() {
     let try_it = at("\n## Try it\n");
     assert!(recording < figure_line && figure_line < try_it);
     assert!(!readme[recording..try_it].contains("\n## "));
+    let intervene = at("\n### intervene\n");
+    let section_end = readme[intervene + 1..]
+        .find("\n## ")
+        .map_or(readme.len(), |end| intervene + 1 + end);
+    assert!(readme[intervene..section_end].contains(&format!("]({RAW}ladder.svg)")));
 }
