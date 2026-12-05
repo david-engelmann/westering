@@ -5,6 +5,9 @@
 //! the one the changelog heading names. The published crate slice adds
 //! CRATE-2 to CRATE-7, the pages that install the crate from crates.io
 //! and the refusal of a tag that leaves an entry under Unreleased.
+//! The release slice of 0.2.0 adds REL-18 and REL-19, the frozen
+//! section of 0.2.0 and every text the version reaches following
+//! Cargo.toml.
 
 mod common;
 
@@ -745,4 +748,87 @@ fn the_skill_installs_the_published_crate() {
     assert!(read("docs/contract.md").contains(
         "The launch sections come from the work that readied the first release and published the crate."
     ));
+}
+
+#[test]
+fn the_0_2_0_section_is_the_text_the_release_ships() {
+    // REL-18. The 0.2.0 section below its heading, written by the
+    // release slice of 0.2.0 and frozen from the tag on, with the
+    // entry that names the version first under Changed.
+    let changelog = read("CHANGELOG.md");
+    let (_, below) = changelog
+        .split_once("\n## 0.2.0 - ")
+        .expect("the changelog holds the 0.2.0 heading");
+    let (_, body) = below.split_once('\n').expect("the heading ends");
+    let section = body.find("\n## ").map_or(body, |end| &body[..=end]);
+    let entries = section
+        .lines()
+        .filter(|line| line.starts_with("- "))
+        .count();
+    let nested = section
+        .lines()
+        .filter(|line| line.starts_with("  - "))
+        .count();
+    assert_eq!((entries, nested), (19, 0), "entries and nested entries");
+    assert!(section.contains("### Changed\n\n- The version is 0.2.0. "));
+    let digest: String = Sha256::digest(section.as_bytes())
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    assert_eq!(
+        digest, "fa2f48f634ece2bd5faf6fc8dcb000e3fc4f712d3d3fc1d921ea7df40ecdaaf9",
+        "the released 0.2.0 section changed"
+    );
+}
+
+/// The tags the addresses of a text under the raw host of this
+/// repository name, a path segment of `v` and a digit onward.
+fn raw_tags(text: &str) -> Vec<&str> {
+    const RAW: &str = "https://raw.githubusercontent.com/david-engelmann/westering/";
+    text.match_indices(RAW)
+        .filter_map(|(at, _)| text.get(at + RAW.len()..))
+        .filter_map(|rest| rest.split('/').next())
+        .filter(|segment| {
+            segment
+                .strip_prefix('v')
+                .is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_digit()))
+        })
+        .collect()
+}
+
+#[test]
+fn every_text_the_version_reaches_follows_cargo_toml() {
+    // REL-19. A later bump that misses one of these places fails here.
+    let version = version();
+    let tag = format!("v{version}");
+    let readme = read("README.md");
+    let tags = raw_tags(&readme);
+    assert!(tags.len() >= 2, "{tags:?}");
+    assert!(tags.iter().all(|named| *named == tag), "{tags:?}");
+    assert!(readme.contains(&format!("fetch the example trace from the {tag} tag,")));
+    assert!(read(".github/workflows/release.yml").contains(&format!("        default: \"{tag}\"\n")));
+    assert!(read("Cargo.lock").contains(&format!(
+        "[[package]]\nname = \"westering\"\nversion = \"{version}\"\n"
+    )));
+    let (series, _) = version.rsplit_once('.').expect("the version has three numbers");
+    assert!(read("SECURITY.md").contains(&format!("\nThe {series}.x series is supported.")));
+    let roadmap = read("ROADMAP.md");
+    let opening = roadmap
+        .split("\n\n")
+        .nth(1)
+        .expect("the roadmap opens with a paragraph");
+    let names_version = opening
+        .split(|c: char| !(c.is_ascii_digit() || c == '.'))
+        .any(|word| word.trim_end_matches('.') == version);
+    assert!(names_version, "{opening}");
+}
+
+#[test]
+fn the_tag_reader_finds_only_tags() {
+    // REL-19. The reader the version pin uses, at its edges.
+    let raw = "https://raw.githubusercontent.com/david-engelmann/westering/";
+    let text = format!(
+        "{raw}v0.2.0/a {raw}main/b {raw}vendor/c {raw}v1/d https://raw.githubusercontent.com/other/westering/v9.9.9/e"
+    );
+    assert_eq!(raw_tags(&text), ["v0.2.0", "v1"]);
 }
