@@ -6,7 +6,7 @@
 
 Each slice of work writes its obligations in a new section at the end of the contract before any code is written, and the code and tests of that slice follow. From the launch polish slice on, no slice changes text an earlier slice merged. Before it, a few early rounds and the launch pass edited earlier text in place, and the git history keeps those edits. The paragraph near the top of the contract that points here is the one text the launch polish slice placed outside its own section. When a later slice changes what an earlier obligation says, it writes an amendment that names the earlier text, and the earlier text stays where it stands, so the file shows both the first reading and every correction to it. A section opens with a preamble that records what was probed or measured before its obligations were written, and each obligation follows as a numbered paragraph.
 
-The stub obligations and the round sections come from the first build of the tool. Rounds 1 to 4 built it in Python, Round 5 ported it to Rust under PR-36 to PR-43, and the later rounds built on the port. The Round 12 section holds its own obligations, PR-73 to PR-76, and also those of every round after it, PR-77 onward. The launch sections come from the work that readied the first release and published the crate.
+The stub obligations and the round sections come from the first build of the tool. Rounds 1 to 4 built it in Python, Round 5 ported it to Rust under PR-36 to PR-43, and the later rounds built on the port. The Round 12 section holds its own obligations, PR-73 to PR-76, and also those of every round after it, PR-77 onward. The launch sections come from the work that readied the first release and published the crate, and the polish sections from the work on the released crate.
 
 ## Finding an obligation
 
@@ -53,3 +53,4 @@ The table lists every section of the contract in order, with the identifiers of 
 | Launch slice, first release review amendment | REL-14 to REL-17 | 4 |
 | Launch slice, published crate | CRATE-1 to CRATE-7 | 7 |
 | Launch slice, published crate review amendment | CRATE-8 to CRATE-12 | 5 |
+| Polish slice, package contents | POL-1 | 1 |
