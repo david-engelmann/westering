@@ -7,6 +7,7 @@
 mod common;
 
 use common::root;
+use sha2::{Digest, Sha256};
 
 fn read(relative: &str) -> String {
     std::fs::read_to_string(root().join(relative))
@@ -62,6 +63,37 @@ fn the_changelog_opens_with_the_released_version() {
     assert!(changelog.contains(
         "- Library API settled before the first release, so no released version breaks."
     ));
+}
+
+#[test]
+fn the_released_section_is_the_text_the_release_ships() {
+    // REL-14. The 0.1.0 section below its heading, written by the
+    // changelog commit of the first release slice and frozen from the
+    // tag on. Its digest is written with the text it freezes, so this
+    // pin lands in that commit.
+    let changelog = read("CHANGELOG.md");
+    let (_, below) = changelog
+        .split_once("\n## 0.1.0 - ")
+        .expect("the changelog holds the 0.1.0 heading");
+    let (_, body) = below.split_once('\n').expect("the heading ends");
+    let section = body.find("\n## ").map_or(body, |end| &body[..=end]);
+    let entries = section
+        .lines()
+        .filter(|line| line.starts_with("- "))
+        .count();
+    let nested = section
+        .lines()
+        .filter(|line| line.starts_with("  - "))
+        .count();
+    assert_eq!((entries, nested), (44, 4), "entries and nested entries");
+    let digest: String = Sha256::digest(section.as_bytes())
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    assert_eq!(
+        digest, "cd35380d9a36dd21753117d2cf58059967b6314d21fefb666146bddb6a7ff363",
+        "the released 0.1.0 section changed"
+    );
 }
 
 #[test]

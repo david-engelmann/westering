@@ -9,6 +9,7 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 ### Changed
 
 - The install page, the security policy and the README speak of the published release, and the install page gives the two steps that fetch install.sh and run it.
+- The release workflow refuses a tag pushed on a UTC day other than the one the changelog heading of its version names, and CONTRIBUTING.md gives the order of a release.
 - README rebuilt around one first screen, the mechanism, a run with real captured output, the scope table, the sibling tools, and the docs index. The status section no longer carries a round ledger.
 - AGENTS.md now carries plain contributor guidance.
 - CI runs once per pull request push instead of twice, and runs on main are never cancelled.
