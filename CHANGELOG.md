@@ -14,7 +14,8 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 
 ### Changed
 
-- `import::Format` gains `Otel` and is marked non exhaustive, so a library match on it needs a wildcard arm, and a later format is no break. and the handbook opens with a sentence in plain words that says what the page is for, and the README, the docs index, the FAQ and the handbook intro use one name for each thing. A trace is the native JSON file, a log is the tool call log an agent wrote, a session record is the JSON that intervene prints, and a scenario is one of the six scripted sandbox runs.
+- `import::Format` gains `Otel` and is marked non exhaustive, so a library match on it needs a wildcard arm, and a later format is no break.
+- Every page of the docs and the handbook opens with a sentence in plain words that says what the page is for, and the README, the docs index, the FAQ and the handbook intro use one name for each thing. A trace is the native JSON file, a log is the tool call log an agent wrote, a session record is the JSON that intervene prints, and a scenario is one of the six scripted sandbox runs.
 - The Agent Skill, the judgment fixtures page, the importing agent logs page and the examples index use the same names, so a file an agent wrote is a log, a run of one scripted sandbox scenario is a scenario, and the JSON it prints is a session record.
 - The security policy covers the MCP server, which reads the files and directories its tool calls name, and says what a result and a refusal can show of them.
 - The release workflow refuses a tag pushed while the Unreleased section of the changelog holds an entry, a dry run warns of one, and CONTRIBUTING.md adds publishing the crate from the tag to the order of a release.
