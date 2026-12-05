@@ -72,7 +72,7 @@ $ westering detect --trace examples/logs/claude_code_session.jsonl --format auto
 
 | Area | Westering does | Westering does not |
 | --- | --- | --- |
-| Input | Reads recorded traces and OpenAI and Anthropic tool call logs, and runs six scripted sandbox scenarios | Watch or touch a live agent or fleet |
+| Input | Reads recorded traces and OpenAI and Anthropic tool call logs, and runs six scripted sandbox scenarios | Watch or touch a live agent |
 | Detection | Catches looping and tool fixation, each with an evidence span | Decide with a model whether a stall happened |
 | Rescue | Escalates through nudge, sharper prompt, smaller subtask, and fork in that order | Build or call the kill rung |
 | Judgment | Plays back recorded severity and recovery answers from fixture files | Call a model or the network |
