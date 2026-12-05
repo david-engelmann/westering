@@ -2216,21 +2216,47 @@ fn obs17_a_time_outside_a_fixed64_refuses_the_file() {
     let stall = &spans_of(&request)[0];
     assert_eq!(text_at(stall, "startTimeUnixNano"), "20");
     assert_eq!(text_at(stall, "endTimeUnixNano"), "41");
-    // A float beside a negative time reports the line of OBS-14.
-    let mut both = STARTS;
-    both[1] = Some("-20");
-    both[2] = Some("2.5");
+    // Negative zero written as text reads as zero too.
+    let mut text_zero = STARTS;
+    text_zero[0] = Some(r#""-0""#);
     let path = write(
         &dir,
-        "both.json",
-        &loop_export(true, NO_PARENTS, both, ENDS),
+        "text_zero.json",
+        &loop_export(true, NO_PARENTS, text_zero, ENDS),
     );
-    let out = run(&["import", "--trace", &path, "--format", "otel"]);
-    assert_eq!(out.code, 2);
-    assert_eq!(
-        out.stderr,
-        format!("error: log holds a span time that is not an integer in the otel format, {path}\n")
-    );
+    let tools = events(&parsed(&ran(&[
+        "import", "--trace", &path, "--format", "otel",
+    ])));
+    assert_eq!(tools.len(), 4);
+    // A float beside a negative time reports the line of OBS-14,
+    // whether the two stand in two spans or in one, in either order.
+    let mut two_spans = STARTS;
+    two_spans[1] = Some("-20");
+    two_spans[2] = Some("2.5");
+    let mut start_negative = STARTS;
+    start_negative[2] = Some("-5");
+    let mut end_float = ENDS;
+    end_float[2] = Some("2.5");
+    let mut start_float = STARTS;
+    start_float[2] = Some("2.5");
+    let mut end_negative = ENDS;
+    end_negative[2] = Some("-5");
+    for (name, starts, ends) in [
+        ("two_spans.json", two_spans, ENDS),
+        ("start_negative.json", start_negative, end_float),
+        ("start_float.json", start_float, end_negative),
+    ] {
+        let path = write(&dir, name, &loop_export(true, NO_PARENTS, starts, ends));
+        let out = run(&["import", "--trace", &path, "--format", "otel"]);
+        assert_eq!(out.code, 2, "{name}");
+        assert_eq!(
+            out.stderr,
+            format!(
+                "error: log holds a span time that is not an integer in the otel format, {path}\n"
+            ),
+            "{name}"
+        );
+    }
     std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -2240,6 +2266,7 @@ fn obs17_a_span_id_that_is_not_hex_of_its_length_reads_as_none() {
     for (label, ids) in [
         ("base64", ["AAAAAAAAEAA="; 4]),
         ("not hex", ["zzzzzzzzzzzzzzzz"; 4]),
+        ("short hex", ["00f067aa0ba9"; 4]),
         (
             "upper case",
             [
@@ -2376,6 +2403,29 @@ fn obs17_llm_tools_stand_in_the_order_of_their_index() {
             ],
         ),
         ["tenth", "eleventh"]
+    );
+    assert_eq!(
+        declared(
+            &dir,
+            &[
+                ("llm.tools.7.tool.name", "seven"),
+                ("llm.tools.05.tool.name", "five"),
+            ],
+        ),
+        ["five", "seven"]
+    );
+    // Two tools at one number keep the order of the span.
+    assert_eq!(
+        declared(
+            &dir,
+            &[
+                ("llm.tools.0.tool.name", "n0"),
+                ("llm.tools.0.tool.json_schema", r#"{"name":"s0"}"#),
+                ("llm.tools.1.tool.json_schema", r#"{"name":"s1"}"#),
+                ("llm.tools.1.tool.name", "n1"),
+            ],
+        ),
+        ["n0", "s0", "s1", "n1"]
     );
     // Control. Keys in index order keep it.
     assert_eq!(
