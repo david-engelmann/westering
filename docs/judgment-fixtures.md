@@ -2,7 +2,7 @@
 
 This page explains how westering can use saved answers, standing in for a model, to rate how stuck an agent is and how well it is recovering.
 
-Judgment enters a session only after a detector fires, and it never fires, skips, or reorders a rung. There are two judgment points.
+Judgment enters a scenario only after a detector fires, and it never fires, skips, or reorders a rung. There are two judgment points.
 
 | Point | Asked | Answer kind | Recorded on the intervention as |
 | --- | --- | --- | --- |
@@ -15,7 +15,7 @@ Either point may also answer with an `abstention`.
 
 `--fixtures <dir>` loads every `.json` file in the directory as one recorded pair. A pair answers only a request that matches its recorded request exactly, and any other request gets no answer. Nothing calls a model or the network.
 
-An answer is recorded only when it is trusted. A trusted answer is a `score` or a `choice` with a `confidence` of at least 0.6. An abstention, a malformed answer, or a lower confidence records nothing, and that point of the session runs exactly as it runs without the flag.
+An answer is recorded only when it is trusted. A trusted answer is a `score` or a `choice` with a `confidence` of at least 0.6. An abstention, a malformed answer, or a lower confidence records nothing, and that point of the scenario runs exactly as it runs without the flag.
 
 The committed fixtures live in [fixtures](https://github.com/david-engelmann/westering/tree/main/fixtures). For `loop-clears-on-nudge` the severity fixture abstains and the recovery fixture answers `recovering` at 0.95 confidence, so the only change to the session record is one added line.
 
