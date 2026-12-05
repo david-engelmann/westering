@@ -10,11 +10,11 @@ In plain words, westering tells you when an AI agent is stuck and tests what get
 
 ## Try it
 
-Install the binary from crates.io, fetch the example trace, and run the looping detector over it.
+Install the binary from crates.io, fetch the example trace from the v0.1.0 tag, and run the looping detector over it.
 
 ```sh
 cargo install westering --locked
-curl -fsSL --create-dirs -o examples/looping_trace.json https://raw.githubusercontent.com/david-engelmann/westering/main/examples/looping_trace.json
+curl -fsSL --create-dirs -o examples/looping_trace.json https://raw.githubusercontent.com/david-engelmann/westering/v0.1.0/examples/looping_trace.json
 westering detect --trace examples/looping_trace.json
 ```
 
@@ -44,7 +44,7 @@ $ westering detect --trace examples/looping_trace.json
 Detect reads an agent's tool call log too. The example Claude Code style transcript shows a fixation, Grep called under new patterns that find nothing while Glob and Read go unused.
 
 ```sh
-curl -fsSL --create-dirs -o examples/logs/claude_code_session.jsonl https://raw.githubusercontent.com/david-engelmann/westering/main/examples/logs/claude_code_session.jsonl
+curl -fsSL --create-dirs -o examples/logs/claude_code_session.jsonl https://raw.githubusercontent.com/david-engelmann/westering/v0.1.0/examples/logs/claude_code_session.jsonl
 ```
 
 ```console
