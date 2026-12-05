@@ -202,7 +202,7 @@ It returned this.
 Launching skill: westering
 ```
 
-The client then gave the agent the text of SKILL.md below its frontmatter, which is the same as in skills/westering/SKILL.md in this repository and is not repeated here.
+The client then gave the agent a line naming the folder of the skill, `Base directory for this skill: /work/shipyard/.claude/skills/westering`, and the text of SKILL.md below its frontmatter, which is the same as in skills/westering/SKILL.md in this repository and is not repeated here.
 
 #### Call 9, Write
 
@@ -292,7 +292,7 @@ It returned this.
 Launching skill: westering
 ```
 
-The client then gave the agent the text of SKILL.md below its frontmatter, which is the same as in skills/westering/SKILL.md in this repository and is not repeated here, followed by the line `ARGUMENTS: logs/earlier_session.jsonl`.
+The client then gave the agent a line naming the folder of the skill, `Base directory for this skill: /work/shipyard/.claude/skills/westering`, and the text of SKILL.md below its frontmatter, which is the same as in skills/westering/SKILL.md in this repository and is not repeated here, followed by the line `ARGUMENTS: logs/earlier_session.jsonl`.
 
 #### Call 2, Bash
 
@@ -479,13 +479,13 @@ It returned this.
 
 ## Session 3, the agent uses the MCP server
 
-The third session gave the client `westering mcp` as its one MCP server and allowed the two tools it serves and Read, and nothing else. It ran with this command.
+The third session gave the client `westering mcp` as its one MCP server and allowed the two tools it serves and Read. It ran with this command.
 
 ```sh
 claude -p "PROMPT" --output-format stream-json --verbose --setting-sources project --strict-mcp-config --mcp-config '{"mcpServers":{"westering":{"type":"stdio","command":"westering","args":["mcp"]}}}' --no-session-persistence --max-budget-usd 3 --allowedTools "mcp__westering__detect" "mcp__westering__intervene" "Read"
 ```
 
-The client's first line of output reports the server `westering` as `connected`, with the tools `mcp__westering__detect` and `mcp__westering__intervene`. The client hands the agent the result of each tool call as compact JSON. Call 1 is the client's own search, which loads the two tools before the agent can call them.
+The client's first line of output reports the server `westering` as `connected`, with the tools `mcp__westering__detect` and `mcp__westering__intervene`. The client hands the agent the result of each tool call as compact JSON. In call 1 the agent searches for the two tools with the client's ToolSearch tool, which loads them so the agent can call them. The allowed tools do not name ToolSearch, and the client ran it without asking.
 
 ### Prompt
 

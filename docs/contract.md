@@ -4,9 +4,9 @@
 
 ## How the record grows
 
-The contract is an append only record. Each slice of work writes its obligations in a new section at the end before any code is written, and the code and tests of that slice follow. When a later slice changes what an earlier obligation says, it writes an amendment that names the earlier text, and the earlier text stays where it stands, so the file shows both the first reading and every correction to it. A section opens with a preamble that records what was probed or measured before its obligations were written, and each obligation follows as a numbered paragraph.
+Each slice of work writes its obligations in a new section at the end of the contract before any code is written, and the code and tests of that slice follow. No slice changes text an earlier slice merged, save the one paragraph near the top of the contract that points here. When a later slice changes what an earlier obligation says, it writes an amendment that names the earlier text, and the earlier text stays where it stands, so the file shows both the first reading and every correction to it. A section opens with a preamble that records what was probed or measured before its obligations were written, and each obligation follows as a numbered paragraph.
 
-The stub obligations and the round sections come from the first build of the tool. Rounds 1 to 4 built it in Python, Round 5 ported it to Rust under PR-36 to PR-43, and the later rounds built on the port. The Round 12 section also holds the obligations of every round after it, PR-73 onward. The launch sections come from the work that readied the first release.
+The stub obligations and the round sections come from the first build of the tool. Rounds 1 to 4 built it in Python, Round 5 ported it to Rust under PR-36 to PR-43, and the later rounds built on the port. The Round 12 section holds its own obligations, PR-73 to PR-76, and also those of every round after it, PR-77 onward. The launch sections come from the work that readied the first release.
 
 ## Finding an obligation
 
