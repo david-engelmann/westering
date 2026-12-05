@@ -168,7 +168,7 @@ RUNG_KEYS = ["nudge", "sharper_prompt", "smaller_subtask", "fork"]
 
 
 def how_it_works():
-    width, height = 960, 500
+    width, height = 960, 516
     body = heading(
         "How westering works",
         [
@@ -199,6 +199,7 @@ def how_it_works():
         ("OpenTelemetry trace export", "otel"),
     ]
     card_h, gap = 50, 10
+    bus_x = columns[0] + col_w + 22
     for place, (name, value) in enumerate(inputs):
         y = top + place * (card_h + gap)
         body.append(f'<g data-input="{value}">')
@@ -207,10 +208,15 @@ def how_it_works():
         body.append(text(columns[0] + 14, y + 38, f"--format {value}", size=11, role="muted",
                          mono=True))
         body.append("</g>")
-        body.append(arrow(columns[0] + col_w + 4, y + card_h / 2, columns[1] - 6,
-                          top + 115))
-    body.append(text(columns[0], top + 4 * (card_h + gap) + 10,
-                     "--format auto picks one from the file", size=11, role="muted"))
+        body.append(line(columns[0] + col_w, y + card_h / 2, bus_x, y + card_h / 2, "muted",
+                         width=1.5))
+    first_mid = top + card_h / 2
+    last_mid = top + 3 * (card_h + gap) + card_h / 2
+    body.append(line(bus_x, first_mid, bus_x, last_mid, "muted", width=1.5))
+    body.append(arrow(bus_x, top + 115, columns[1] - 4, top + 115))
+    body.append(f'<text x="{columns[0]}" y="{top + 4 * (card_h + gap) + 10}" font-size="11" '
+                'class="f-muted"><tspan class="mono">--format auto</tspan> picks one from the '
+                "file</text>")
 
     # The detect card with its two detectors.
     det_h = 230
@@ -238,34 +244,42 @@ def how_it_works():
 
     outputs = [
         ("Detections JSON", "shape, steps and pattern"),
-        ("OTLP stall spans", "--output otlp, joined to the trace"),
+        ("OTLP stall spans", ("--output otlp", ", joined to the trace")),
     ]
     for place, (name, sub) in enumerate(outputs):
         y = top + 40 + place * 90
         body.append(rect(columns[2], y, col_w, 60, "card", rx=8, stroke="edge"))
         body.append(text(columns[2] + 14, y + 25, name, size=13, weight="600"))
-        body.append(text(columns[2] + 14, y + 43, sub, size=11, role="muted",
-                         mono=sub.startswith("--")))
+        if isinstance(sub, tuple):
+            flag, rest = sub
+            body.append(f'<text x="{num(columns[2] + 14)}" y="{num(y + 43)}" font-size="11" '
+                        f'class="f-muted"><tspan class="mono">{esc(flag)}</tspan>'
+                        f"{esc(rest)}</text>")
+        else:
+            body.append(text(columns[2] + 14, y + 43, sub, size=11, role="muted"))
         body.append(arrow(columns[1] + col_w + 4, top + 115, columns[2] - 6, y + 30))
 
-    # The ladder band.
-    band_y = 422
+    # The ladder band, below a rule that ends the detect pipeline.
+    band_y = 436
+    body.append(line(32, band_y - 46, width - 32, band_y - 46, "edge"))
     body.append(text(32, band_y - 18, "RESCUE LADDER, westering intervene", size=11,
                      role="muted", weight="700", extra=[("letter-spacing", "1.2")]))
     x = 32
     chip_h = 40
-    body.append(rect(x, band_y, 110, chip_h, "card", rx=8, stroke="edge"))
-    body.append(text(x + 55, band_y + 25, "scenario", size=13, anchor="middle"))
-    x += 110
+    body.append(rect(x, band_y, 100, chip_h, "card", rx=8, stroke="edge"))
+    body.append(text(x + 50, band_y + 25, "scenario", size=13, anchor="middle"))
+    x += 100
     for place, name in enumerate(RUNG_NAMES):
         body.append(arrow(x + 4, band_y + chip_h / 2, x + 24, band_y + chip_h / 2))
         x += 28
+        label = f"{place + 1}  {name}"
+        chip_w = 36 + len(label) * 7.6
         body.append(f'<g data-rung="{RUNG_KEYS[place]}">')
-        body.append(rect(x, band_y, 124, chip_h, f"r{place + 1}", rx=8))
-        body.append(text(x + 62, band_y + 25, f"{place + 1}  {name}", size=13,
+        body.append(rect(x, band_y, chip_w, chip_h, f"r{place + 1}", rx=8))
+        body.append(text(x + chip_w / 2, band_y + 25, label, size=13,
                          role=f"onr{place + 1}", anchor="middle", weight="600"))
         body.append("</g>")
-        x += 124
+        x += chip_w
     body.append(arrow(x + 4, band_y + chip_h / 2, x + 24, band_y + chip_h / 2))
     x += 28
     body.append(rect(x, band_y, width - 32 - x, chip_h, "bg", rx=8, stroke="axis",
@@ -307,8 +321,8 @@ def detectors():
     body = heading(
         "What the two detectors catch",
         [
-            "Each tile is one tool call of an example trace. The bracket marks the evidence span",
-            "detect reports, inside a stall window, a run of calls in which none makes progress.",
+            "Each tile is one tool call of an example trace. The bracket and the outlined tiles mark",
+            "the evidence span detect reports, and the faded tiles fall outside it.",
         ],
     )
     used = []
@@ -357,11 +371,15 @@ def detectors():
             x = TILE_X0 + place * TILE_PITCH
             slot = tools_order.index(event["tool"]) + 1
             progress = "true" if event["progress"] else "false"
+            inside = first <= event["step"] <= last
+            fade = "" if inside else ' opacity="0.5"'
             body.append(
                 f'<g data-step="{event["step"]}" data-tool="{esc(event["tool"])}" '
-                f'data-progress="{progress}">'
+                f'data-progress="{progress}" data-in-span="{str(inside).lower()}"{fade}>'
             )
-            body.append(rect(x, ty, TILE_W, TILE_H, "card", rx=8, stroke="edge"))
+            body.append(rect(x, ty, TILE_W, TILE_H, "card", rx=8,
+                             stroke="accent" if inside else "edge",
+                             stroke_width=1.5 if inside else 1))
             body.append(rect(x + 1, ty + 1, TILE_W - 2, 4, f"s{slot}", rx=2))
             body.append(text(x + 12, ty + 24, f"step {event['step']}", size=11, role="muted"))
             if event["progress"]:
@@ -410,7 +428,7 @@ def attribute(span, key):
 
 
 def otel_trace():
-    width, height = 960, 490
+    width, height = 960, 518
     source = load("examples/otel/genai.json")
     stalls = load("examples/otel/genai_stalls.json")
     spans = [span for rs in source["resourceSpans"] for ss in rs["scopeSpans"]
@@ -439,21 +457,19 @@ def otel_trace():
         tool = attribute(span, "gen_ai.tool.name")
         if tool not in tools:
             tools.append(tool)
-    lx = width - 32
+    lx = 32
     legend = [(tool, f"s{place + 1}") for place, tool in enumerate(tools)]
     legend.append(("stall", "bad"))
-    for label, role in reversed(legend):
-        w = 28 + len(label) * 7.5
-        lx -= w
+    for label, role in legend:
         body.append(f'<g data-legend="{esc(label)}">')
-        body.append(rect(lx, 30, 12, 12, role, rx=3))
-        body.append(text(lx + 18, 41, label, size=12, mono=True))
+        body.append(rect(lx, 98, 12, 12, role, rx=3))
+        body.append(text(lx + 18, 109, label, size=12, mono=True))
         body.append("</g>")
-        lx -= 10
+        lx += 28 + len(label) * 7.5 + 14
 
     plot_x, plot_w = 300, 625
     scale = plot_w / axis_ms
-    top = 118
+    top = 146
     row_h = 30
     rows = len(spans) + len(written)
     axis_y = top + rows * row_h + 26
@@ -550,7 +566,7 @@ SCENARIOS = [
 
 
 def ladder():
-    width, height = 960, 520
+    width, height = 960, 586
     records = [(stem, load(f"examples/scenarios/{stem}.json")) for stem in SCENARIOS]
     body = heading(
         "Which rung clears each scenario",
@@ -560,9 +576,10 @@ def ladder():
         ],
     )
     # The legend.
-    lx, ly = 32, 100
+    lx, ly = 32, 114
     for place, name in enumerate(RUNG_NAMES):
-        body.append(f'<circle cx="{num(lx + 9)}" cy="{ly}" r="9" class="f-r{place + 1}"/>')
+        body.append(f'<circle cx="{num(lx + 9)}" cy="{ly}" r="9" class="f-r{place + 1}" '
+                    f'data-legend="{RUNG_KEYS[place]}"/>')
         body.append(text(lx + 9, ly + 4, str(place + 1), size=11, role=f"onr{place + 1}",
                          anchor="middle", weight="700"))
         body.append(text(lx + 24, ly + 4, name, size=12))
@@ -578,23 +595,27 @@ def ladder():
     outcomes = []
     cell, pitch = 26, 30
     grid_x = 262
-    top = 136
-    row_h = 54
-    steps_drawn = max(len(record["events"]) for _, record in records)
+    top = 146
+    row_h = 64
+    longest = max((record for _, record in records), key=lambda record: len(record["events"]))
+    axis_steps = [event["step"] for event in longest["events"]]
+    steps_drawn = len(axis_steps)
     outcome_x = grid_x + steps_drawn * pitch + 18
     body.append(f'<g data-grid-x="{grid_x}" data-pitch="{pitch}" data-cell="{cell}">')
     for place, (stem, record) in enumerate(records):
         y = top + place * row_h
+        if place:
+            body.append(line(32, y - 6, width - 32, y - 6, "grid"))
         outcome = record["outcome"]
         cleared = record.get("cleared_by")
         body.append(f'<g data-scenario="{esc(stem)}" data-outcome="{esc(outcome)}"'
                     f'{attrs([("data-cleared-by", cleared)])}>')
-        body.append(text(32, y + 38, stem, size=12, mono=True))
+        body.append(text(32, y + 44, stem, size=12, mono=True))
         steps = [event["step"] for event in record["events"]]
         for event in record["events"]:
             x = grid_x + steps.index(event["step"]) * pitch
             role = "good" if event["progress"] else "idle"
-            body.append(rect(x, y + 24, cell, 20, role, rx=4,
+            body.append(rect(x, y + 30, cell, 20, role, rx=4,
                              stroke=None if event["progress"] else "axis",
                              extra=[("data-step", event["step"]),
                                     ("data-progress", "true" if event["progress"] else "false")]))
@@ -602,41 +623,42 @@ def ladder():
             span = detection["evidence_span"]
             x1 = grid_x + steps.index(span["start_step"]) * pitch
             x2 = grid_x + steps.index(span["end_step"]) * pitch + cell
-            body.append(rect(x1, y + 47, x2 - x1, 3, "accent", rx=1.5,
+            body.append(rect(x1, y + 53, x2 - x1, 3, "accent", rx=1.5,
                              extra=[("data-evidence",
                                      f"{span['start_step']} {span['end_step']}")]))
         for intervention in record["interventions"]:
             rung = RUNG_KEYS.index(intervention["rung"]) + 1
             x = grid_x + steps.index(intervention["at_step"]) * pitch + cell / 2
-            body.append(f'<circle cx="{num(x)}" cy="{y + 11}" r="9" class="f-r{rung}" '
+            body.append(line(x, y + 19, x, y + 30, f"r{rung}", width=2))
+            body.append(f'<circle cx="{num(x)}" cy="{y + 10}" r="9" class="f-r{rung}" '
                         f'data-rung="{intervention["rung"]}" '
                         f'data-at-step="{intervention["at_step"]}"/>')
-            body.append(text(x, y + 15, str(rung), size=11, role=f"onr{rung}",
+            body.append(text(x, y + 14, str(rung), size=11, role=f"onr{rung}",
                              anchor="middle", weight="700"))
         ox = outcome_x
         if outcome == "cleared":
             name = RUNG_NAMES[RUNG_KEYS.index(cleared)]
-            body.append(f'<circle cx="{num(ox + 7)}" cy="{y + 34}" r="7" class="f-good" '
+            body.append(f'<circle cx="{num(ox + 7)}" cy="{y + 40}" r="7" class="f-good" '
                         'data-icon="cleared"/>')
-            body.append(f'<path d="M{num(ox + 3.5)},{y + 34} l2.5,2.8 l4.5,-5.6" '
+            body.append(f'<path d="M{num(ox + 3.5)},{y + 40} l2.5,2.8 l4.5,-5.6" '
                         'class="s-card" fill="none" stroke-width="2" '
                         'stroke-linecap="round" stroke-linejoin="round"/>')
             words = f"cleared by {name}"
             outcomes.append(f"{stem} clears on {name}")
         else:
             last = RUNG_NAMES[RUNG_KEYS.index(record["interventions"][-1]["rung"])]
-            body.append(f'<circle cx="{num(ox + 7)}" cy="{y + 34}" r="7" class="f-bad" '
+            body.append(f'<circle cx="{num(ox + 7)}" cy="{y + 40}" r="7" class="f-bad" '
                         'data-icon="stalled"/>')
-            body.append(line(ox + 4, y + 31, ox + 10, y + 37, "card", width=2))
-            body.append(line(ox + 10, y + 31, ox + 4, y + 37, "card", width=2))
+            body.append(line(ox + 4, y + 37, ox + 10, y + 43, "card", width=2))
+            body.append(line(ox + 10, y + 37, ox + 4, y + 43, "card", width=2))
             words = f"still stalled after {last}"
             outcomes.append(f"{stem} is still stalled after {last}")
-        body.append(text(ox + 22, y + 38, words, size=13, weight="600"))
+        body.append(text(ox + 22, y + 44, words, size=13, weight="600"))
         body.append("</g>")
     body.append("</g>")
-    axis_y = top + len(records) * row_h + 16
-    for step in range(steps_drawn):
-        x = grid_x + step * pitch + cell / 2
+    axis_y = top + len(records) * row_h + 8
+    for column, step in enumerate(axis_steps):
+        x = grid_x + column * pitch + cell / 2
         body.append(text(x, axis_y, str(step), size=10, role="muted", anchor="middle",
                          extra=[("data-axis-step", step)]))
     body.append(text(grid_x - 12, axis_y, "step", size=10, role="muted", anchor="end"))
@@ -693,6 +715,20 @@ def seconds_label(value):
     return f"{value:g}"
 
 
+def gain_label(before, after):
+    """How many times faster after is, as a lower bound past the cap."""
+    if seconds(before) is None:
+        return f"over {math.floor(CAP_SECONDS / float(after))}x faster"
+    return f"{round(float(before) / float(after))}x faster"
+
+
+def gain(before, after):
+    return (CAP_SECONDS if seconds(before) is None else float(before)) / float(after)
+
+
+GAIN_CALLOUT = 10
+
+
 def performance():
     width, height = 960, 600
     shapes = performance_rows()
@@ -726,10 +762,19 @@ def performance():
     for place, (shape, rows) in enumerate(shapes.items()):
         px = 32 + (place % 4) * (panel_w + gap)
         py = 112 + (place // 4) * (panel_h + gap + 6)
+        largest, before_largest, after_largest = rows[-1]
+        win = gain(before_largest, after_largest) >= GAIN_CALLOUT
         body.append(f'<g data-shape="{esc(shape)}">')
-        body.append(rect(px, py, panel_w, panel_h, "card", rx=8, stroke="edge"))
+        body.append(rect(px, py, panel_w, panel_h, "card", rx=8,
+                         stroke="accent" if win else "edge", stroke_width=1.5 if win else 1))
         body.append(text(px + 12, py + 22, shape, size=12, weight="700", mono=True))
-        largest, _, after_largest = rows[-1]
+        if win:
+            label = gain_label(before_largest, after_largest)
+            pill_w = 14 + len(label) * 5.9
+            body.append(rect(px + panel_w - 10 - pill_w, py + 9, pill_w, 18, "bg", rx=9,
+                             stroke="accent"))
+            body.append(text(px + panel_w - 10 - pill_w / 2, py + 22, label, size=10,
+                             weight="700", anchor="middle", extra=[("data-gain", label)]))
         body.append(text(px + 12, py + 38,
                          f"after {after_largest} s at {events_label(largest)}", size=10,
                          role="muted", extra=[("data-header", after_largest)]))
@@ -747,8 +792,8 @@ def performance():
             y = sy(value)
             body.append(line(left, y, right, y, "grid",
                              extra=[("data-tick-seconds", seconds_label(value))]))
-            body.append(text(left - 6, y + 4, seconds_label(value), size=10, role="muted",
-                             anchor="end"))
+            body.append(text(left - 6, y + 4, f"{seconds_label(value)} s", size=10,
+                             role="muted", anchor="end"))
         for power in range(x_lo, x_hi + 1):
             value = 10 ** power
             x = sx(value)
@@ -771,11 +816,16 @@ def performance():
             for events, value, cell in points:
                 if value is None:
                     x = sx(events)
+                    if measured:
+                        body.append(line(measured[-1][0], measured[-1][1], x, cap, role,
+                                         width=1.5, dash="2 3",
+                                         extra=[("data-cap-line", series)]))
                     body.append(f'<path d="M{num(x)},{num(cap - 6)} l-5,8 l10,0 Z" '
                                 f'class="f-{role}" data-series="{series}" '
                                 f'data-events="{events}" data-seconds="{esc(cell)}"/>')
-                    body.append(text(x - 8, cap + 2, f"over {CAP_SECONDS} s", size=10,
-                                     role="ink", anchor="end", weight="600"))
+                    body.append(text(x - 8, cap - 8, f"over {CAP_SECONDS} s", size=10,
+                                     role="ink", anchor="end", weight="600",
+                                     extra=[("data-cap-label", series)]))
                 else:
                     body.append(f'<circle cx="{num(sx(events))}" cy="{num(sy(value))}" r="4" '
                                 f'class="f-{role} s-card" stroke-width="1.5" '

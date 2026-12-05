@@ -21,11 +21,11 @@
 <text x="44" y="134" font-size="12" class="f-ink mono" font-weight="700">no_windows</text>
 <text x="44" y="150" font-size="10" class="f-muted" data-header="4.4899">after 4.4899 s at 1M</text>
 <line x1="76" y1="273.7" x2="230" y2="273.7" class="s-grid" stroke-width="1" data-tick-seconds="0.01"/>
-<text x="70" y="277.7" font-size="10" class="f-muted" text-anchor="end">0.01</text>
+<text x="70" y="277.7" font-size="10" class="f-muted" text-anchor="end">0.01 s</text>
 <line x1="76" y1="229" x2="230" y2="229" class="s-grid" stroke-width="1" data-tick-seconds="1"/>
-<text x="70" y="233" font-size="10" class="f-muted" text-anchor="end">1</text>
+<text x="70" y="233" font-size="10" class="f-muted" text-anchor="end">1 s</text>
 <line x1="76" y1="184.3" x2="230" y2="184.3" class="s-grid" stroke-width="1" data-tick-seconds="100"/>
-<text x="70" y="188.3" font-size="10" class="f-muted" text-anchor="end">100</text>
+<text x="70" y="188.3" font-size="10" class="f-muted" text-anchor="end">100 s</text>
 <line x1="76" y1="162" x2="76" y2="296" class="s-grid" stroke-width="1" data-tick-events="1000"/>
 <text x="76" y="312" font-size="10" class="f-muted" text-anchor="middle">1k</text>
 <line x1="127.3" y1="162" x2="127.3" y2="296" class="s-grid" stroke-width="1" data-tick-events="10000"/>
@@ -51,11 +51,11 @@
 <text x="272" y="134" font-size="12" class="f-ink mono" font-weight="700">long_distinct</text>
 <text x="272" y="150" font-size="10" class="f-muted" data-header="6.1049">after 6.1049 s at 1M</text>
 <line x1="304" y1="273.7" x2="458" y2="273.7" class="s-grid" stroke-width="1" data-tick-seconds="0.01"/>
-<text x="298" y="277.7" font-size="10" class="f-muted" text-anchor="end">0.01</text>
+<text x="298" y="277.7" font-size="10" class="f-muted" text-anchor="end">0.01 s</text>
 <line x1="304" y1="229" x2="458" y2="229" class="s-grid" stroke-width="1" data-tick-seconds="1"/>
-<text x="298" y="233" font-size="10" class="f-muted" text-anchor="end">1</text>
+<text x="298" y="233" font-size="10" class="f-muted" text-anchor="end">1 s</text>
 <line x1="304" y1="184.3" x2="458" y2="184.3" class="s-grid" stroke-width="1" data-tick-seconds="100"/>
-<text x="298" y="188.3" font-size="10" class="f-muted" text-anchor="end">100</text>
+<text x="298" y="188.3" font-size="10" class="f-muted" text-anchor="end">100 s</text>
 <line x1="304" y1="162" x2="304" y2="296" class="s-grid" stroke-width="1" data-tick-events="1000"/>
 <text x="304" y="312" font-size="10" class="f-muted" text-anchor="middle">1k</text>
 <line x1="355.3" y1="162" x2="355.3" y2="296" class="s-grid" stroke-width="1" data-tick-events="10000"/>
@@ -81,11 +81,11 @@
 <text x="500" y="134" font-size="12" class="f-ink mono" font-weight="700">short_windows</text>
 <text x="500" y="150" font-size="10" class="f-muted" data-header="8.5524">after 8.5524 s at 1M</text>
 <line x1="532" y1="273.7" x2="686" y2="273.7" class="s-grid" stroke-width="1" data-tick-seconds="0.01"/>
-<text x="526" y="277.7" font-size="10" class="f-muted" text-anchor="end">0.01</text>
+<text x="526" y="277.7" font-size="10" class="f-muted" text-anchor="end">0.01 s</text>
 <line x1="532" y1="229" x2="686" y2="229" class="s-grid" stroke-width="1" data-tick-seconds="1"/>
-<text x="526" y="233" font-size="10" class="f-muted" text-anchor="end">1</text>
+<text x="526" y="233" font-size="10" class="f-muted" text-anchor="end">1 s</text>
 <line x1="532" y1="184.3" x2="686" y2="184.3" class="s-grid" stroke-width="1" data-tick-seconds="100"/>
-<text x="526" y="188.3" font-size="10" class="f-muted" text-anchor="end">100</text>
+<text x="526" y="188.3" font-size="10" class="f-muted" text-anchor="end">100 s</text>
 <line x1="532" y1="162" x2="532" y2="296" class="s-grid" stroke-width="1" data-tick-events="1000"/>
 <text x="532" y="312" font-size="10" class="f-muted" text-anchor="middle">1k</text>
 <line x1="583.3" y1="162" x2="583.3" y2="296" class="s-grid" stroke-width="1" data-tick-events="10000"/>
@@ -111,11 +111,11 @@
 <text x="728" y="134" font-size="12" class="f-ink mono" font-weight="700">long_identical</text>
 <text x="728" y="150" font-size="10" class="f-muted" data-header="4.0180">after 4.0180 s at 1M</text>
 <line x1="760" y1="273.7" x2="914" y2="273.7" class="s-grid" stroke-width="1" data-tick-seconds="0.01"/>
-<text x="754" y="277.7" font-size="10" class="f-muted" text-anchor="end">0.01</text>
+<text x="754" y="277.7" font-size="10" class="f-muted" text-anchor="end">0.01 s</text>
 <line x1="760" y1="229" x2="914" y2="229" class="s-grid" stroke-width="1" data-tick-seconds="1"/>
-<text x="754" y="233" font-size="10" class="f-muted" text-anchor="end">1</text>
+<text x="754" y="233" font-size="10" class="f-muted" text-anchor="end">1 s</text>
 <line x1="760" y1="184.3" x2="914" y2="184.3" class="s-grid" stroke-width="1" data-tick-seconds="100"/>
-<text x="754" y="188.3" font-size="10" class="f-muted" text-anchor="end">100</text>
+<text x="754" y="188.3" font-size="10" class="f-muted" text-anchor="end">100 s</text>
 <line x1="760" y1="162" x2="760" y2="296" class="s-grid" stroke-width="1" data-tick-events="1000"/>
 <text x="760" y="312" font-size="10" class="f-muted" text-anchor="middle">1k</text>
 <line x1="811.3" y1="162" x2="811.3" y2="296" class="s-grid" stroke-width="1" data-tick-events="10000"/>
@@ -141,11 +141,11 @@
 <text x="44" y="370" font-size="12" class="f-ink mono" font-weight="700">near_cycles</text>
 <text x="44" y="386" font-size="10" class="f-muted" data-header="3.0548">after 3.0548 s at 1M</text>
 <line x1="76" y1="509.7" x2="230" y2="509.7" class="s-grid" stroke-width="1" data-tick-seconds="0.01"/>
-<text x="70" y="513.7" font-size="10" class="f-muted" text-anchor="end">0.01</text>
+<text x="70" y="513.7" font-size="10" class="f-muted" text-anchor="end">0.01 s</text>
 <line x1="76" y1="465" x2="230" y2="465" class="s-grid" stroke-width="1" data-tick-seconds="1"/>
-<text x="70" y="469" font-size="10" class="f-muted" text-anchor="end">1</text>
+<text x="70" y="469" font-size="10" class="f-muted" text-anchor="end">1 s</text>
 <line x1="76" y1="420.3" x2="230" y2="420.3" class="s-grid" stroke-width="1" data-tick-seconds="100"/>
-<text x="70" y="424.3" font-size="10" class="f-muted" text-anchor="end">100</text>
+<text x="70" y="424.3" font-size="10" class="f-muted" text-anchor="end">100 s</text>
 <line x1="76" y1="398" x2="76" y2="532" class="s-grid" stroke-width="1" data-tick-events="1000"/>
 <text x="76" y="548" font-size="10" class="f-muted" text-anchor="middle">1k</text>
 <line x1="127.3" y1="398" x2="127.3" y2="532" class="s-grid" stroke-width="1" data-tick-events="10000"/>
@@ -171,11 +171,11 @@
 <text x="272" y="370" font-size="12" class="f-ink mono" font-weight="700">fixation_heavy</text>
 <text x="272" y="386" font-size="10" class="f-muted" data-header="2.8591">after 2.8591 s at 1M</text>
 <line x1="304" y1="509.7" x2="458" y2="509.7" class="s-grid" stroke-width="1" data-tick-seconds="0.01"/>
-<text x="298" y="513.7" font-size="10" class="f-muted" text-anchor="end">0.01</text>
+<text x="298" y="513.7" font-size="10" class="f-muted" text-anchor="end">0.01 s</text>
 <line x1="304" y1="465" x2="458" y2="465" class="s-grid" stroke-width="1" data-tick-seconds="1"/>
-<text x="298" y="469" font-size="10" class="f-muted" text-anchor="end">1</text>
+<text x="298" y="469" font-size="10" class="f-muted" text-anchor="end">1 s</text>
 <line x1="304" y1="420.3" x2="458" y2="420.3" class="s-grid" stroke-width="1" data-tick-seconds="100"/>
-<text x="298" y="424.3" font-size="10" class="f-muted" text-anchor="end">100</text>
+<text x="298" y="424.3" font-size="10" class="f-muted" text-anchor="end">100 s</text>
 <line x1="304" y1="398" x2="304" y2="532" class="s-grid" stroke-width="1" data-tick-events="1000"/>
 <text x="304" y="548" font-size="10" class="f-muted" text-anchor="middle">1k</text>
 <line x1="355.3" y1="398" x2="355.3" y2="532" class="s-grid" stroke-width="1" data-tick-events="10000"/>
@@ -197,15 +197,17 @@
 <circle cx="458" cy="454.8" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000000" data-seconds="2.8591"/>
 </g>
 <g data-shape="loop_runs">
-<rect x="488" y="348" width="212" height="214" class="f-card s-edge" rx="8" stroke-width="1"/>
+<rect x="488" y="348" width="212" height="214" class="f-card s-accent" rx="8" stroke-width="1.5"/>
 <text x="500" y="370" font-size="12" class="f-ink mono" font-weight="700">loop_runs</text>
+<rect x="587.5" y="357" width="102.5" height="18" class="f-bg s-accent" rx="9" stroke-width="1"/>
+<text x="638.8" y="370" font-size="10" class="f-ink" font-weight="700" text-anchor="middle" data-gain="over 36x faster">over 36x faster</text>
 <text x="500" y="386" font-size="10" class="f-muted" data-header="3.2618">after 3.2618 s at 1M</text>
 <line x1="532" y1="509.7" x2="686" y2="509.7" class="s-grid" stroke-width="1" data-tick-seconds="0.01"/>
-<text x="526" y="513.7" font-size="10" class="f-muted" text-anchor="end">0.01</text>
+<text x="526" y="513.7" font-size="10" class="f-muted" text-anchor="end">0.01 s</text>
 <line x1="532" y1="465" x2="686" y2="465" class="s-grid" stroke-width="1" data-tick-seconds="1"/>
-<text x="526" y="469" font-size="10" class="f-muted" text-anchor="end">1</text>
+<text x="526" y="469" font-size="10" class="f-muted" text-anchor="end">1 s</text>
 <line x1="532" y1="420.3" x2="686" y2="420.3" class="s-grid" stroke-width="1" data-tick-seconds="100"/>
-<text x="526" y="424.3" font-size="10" class="f-muted" text-anchor="end">100</text>
+<text x="526" y="424.3" font-size="10" class="f-muted" text-anchor="end">100 s</text>
 <line x1="532" y1="398" x2="532" y2="532" class="s-grid" stroke-width="1" data-tick-events="1000"/>
 <text x="532" y="548" font-size="10" class="f-muted" text-anchor="middle">1k</text>
 <line x1="583.3" y1="398" x2="583.3" y2="532" class="s-grid" stroke-width="1" data-tick-events="10000"/>
@@ -219,8 +221,9 @@
 <circle cx="532" cy="514.3" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="1000" data-seconds="0.0062"/>
 <circle cx="583.3" cy="491.3" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="10000" data-seconds="0.0663"/>
 <circle cx="634.7" cy="453.2" r="4" class="f-s2 s-card" stroke-width="1.5" data-series="before" data-events="100000" data-seconds="3.3615"/>
+<line x1="634.7" y1="453.2" x2="686" y2="418.6" class="s-s2" stroke-width="1.5" stroke-dasharray="2 3" data-cap-line="before"/>
 <path d="M686,412.6 l-5,8 l10,0 Z" class="f-s2" data-series="before" data-events="1000000" data-seconds="over 120, stopped"/>
-<text x="678" y="420.6" font-size="10" class="f-ink" font-weight="600" text-anchor="end">over 120 s</text>
+<text x="678" y="410.6" font-size="10" class="f-ink" font-weight="600" text-anchor="end" data-cap-label="before">over 120 s</text>
 <path d="M532,514.1 L583.3,496.4 L634.7,475 L686,453.5" class="s-s1" fill="none" stroke-width="2" data-line="after"/>
 <circle cx="532" cy="514.1" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000" data-seconds="0.0063"/>
 <circle cx="583.3" cy="496.4" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="10000" data-seconds="0.0392"/>
@@ -228,15 +231,17 @@
 <circle cx="686" cy="453.5" r="4" class="f-s1 s-card" stroke-width="1.5" data-series="after" data-events="1000000" data-seconds="3.2618"/>
 </g>
 <g data-shape="share_edge">
-<rect x="716" y="348" width="212" height="214" class="f-card s-edge" rx="8" stroke-width="1"/>
+<rect x="716" y="348" width="212" height="214" class="f-card s-accent" rx="8" stroke-width="1.5"/>
 <text x="728" y="370" font-size="12" class="f-ink mono" font-weight="700">share_edge</text>
+<rect x="845" y="357" width="73" height="18" class="f-bg s-accent" rx="9" stroke-width="1"/>
+<text x="881.5" y="370" font-size="10" class="f-ink" font-weight="700" text-anchor="middle" data-gain="19x faster">19x faster</text>
 <text x="728" y="386" font-size="10" class="f-muted" data-header="2.8577">after 2.8577 s at 1M</text>
 <line x1="760" y1="509.7" x2="914" y2="509.7" class="s-grid" stroke-width="1" data-tick-seconds="0.01"/>
-<text x="754" y="513.7" font-size="10" class="f-muted" text-anchor="end">0.01</text>
+<text x="754" y="513.7" font-size="10" class="f-muted" text-anchor="end">0.01 s</text>
 <line x1="760" y1="465" x2="914" y2="465" class="s-grid" stroke-width="1" data-tick-seconds="1"/>
-<text x="754" y="469" font-size="10" class="f-muted" text-anchor="end">1</text>
+<text x="754" y="469" font-size="10" class="f-muted" text-anchor="end">1 s</text>
 <line x1="760" y1="420.3" x2="914" y2="420.3" class="s-grid" stroke-width="1" data-tick-seconds="100"/>
-<text x="754" y="424.3" font-size="10" class="f-muted" text-anchor="end">100</text>
+<text x="754" y="424.3" font-size="10" class="f-muted" text-anchor="end">100 s</text>
 <line x1="760" y1="398" x2="760" y2="532" class="s-grid" stroke-width="1" data-tick-events="1000"/>
 <text x="760" y="548" font-size="10" class="f-muted" text-anchor="middle">1k</text>
 <line x1="811.3" y1="398" x2="811.3" y2="532" class="s-grid" stroke-width="1" data-tick-events="10000"/>
