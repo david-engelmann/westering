@@ -11,8 +11,8 @@ Synthetic traces and tool call logs, the detection documents a run over them pro
 | `bring_your_own_trace.json` | A hand written trace with a two call cycle, used by the [bring your own trace](../docs/bring-your-own-trace.md) walkthrough |
 | `bring_your_own_detections.json` | The output of `detect` over that trace |
 | `logs/openai_chat.json` | An OpenAI Chat Completions request whose agent repeats one search with the same empty result |
-| `logs/codex_session.jsonl` | A Codex style session file whose agent reapplies a patch and reruns the same failing test |
-| `logs/claude_code_session.jsonl` | A Claude Code style transcript whose agent greps under new patterns while Glob and Read go unused |
+| `logs/codex_session.jsonl` | A Codex style log whose agent reapplies a patch and reruns the same failing test |
+| `logs/claude_code_session.jsonl` | A Claude Code style log whose agent greps under new patterns while Glob and Read go unused |
 | `logs/<name>_detections.json` | The output of `detect --format auto` over each log |
 | `scenarios/<name>.json` | The output of `intervene --scenario <name>` for each of the six scenarios |
 | `check.sh` | Builds the binary, reruns every trace, log and scenario, and diffs each output against its committed document |
