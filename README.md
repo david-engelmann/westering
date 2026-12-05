@@ -8,8 +8,6 @@ Hand it a log of the tool calls an agent made, and it reports whether the agent 
 
 ![A terminal recording of westering finding a loop in a trace, a tool fixation in a trace and in a Claude Code log, and the ladder clearing a stall at the smaller subtask rung](https://raw.githubusercontent.com/david-engelmann/westering/main/docs/media/demo.gif)
 
-## How it works
-
 ![How westering works, four input formats feeding the looping and tool fixation detectors, detections written as JSON or as OTLP stall spans, and the rescue ladder from nudge to fork](https://raw.githubusercontent.com/david-engelmann/westering/main/docs/media/how-it-works.svg)
 
 Detect reads a recorded run in any of four formats and looks inside each stall window, a run of calls in which none makes progress. A looping stall is the same calls repeating there, and a tool fixation is one tool taking the calls that find nothing while the others go unused. Each detection names its shape, the steps it spans and its pattern, as JSON or as an OpenTelemetry span joined to the trace it came from. Intervene replays a scripted scenario and climbs the ladder one rung at a time while the stall holds, and the session record names the rung that cleared it.

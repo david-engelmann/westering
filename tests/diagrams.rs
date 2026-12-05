@@ -646,4 +646,17 @@ fn each_page_shows_its_figures() {
     for name in FIGURES {
         assert!(shown.contains(&name), "no page shows {name}");
     }
+    // The README shows how westering works after the recording and
+    // before Try it, under no heading of its own.
+    let readme = read("README.md");
+    let at = |needle: &str| {
+        readme
+            .find(needle)
+            .unwrap_or_else(|| panic!("the README holds {needle}"))
+    };
+    let recording = at("docs/media/demo.gif)");
+    let figure_line = at(&format!("]({RAW}how-it-works.svg)"));
+    let try_it = at("\n## Try it\n");
+    assert!(recording < figure_line && figure_line < try_it);
+    assert!(!readme[recording..try_it].contains("\n## "));
 }
