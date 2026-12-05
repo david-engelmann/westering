@@ -6,7 +6,7 @@ westering runs offline as a local command line tool, as an MCP server over stand
 
 ## Supported versions
 
-The 0.1.x series is supported. Security fixes land on `main` and in a new release of the latest series.
+The 0.2.x series is supported. Security fixes land on `main` and in a new release of the latest series.
 
 ## Reporting a vulnerability
 
