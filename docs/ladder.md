@@ -1,5 +1,7 @@
 # Ladder and scenarios
 
+This page explains the steps westering takes to get a stuck agent moving again, and the six scenarios that show them.
+
 When a detector fires inside a sandbox session, the ladder answers with one rung. The rungs fire in a fixed order.
 
 | Order | Rung | What the agent is told |

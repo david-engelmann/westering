@@ -1,5 +1,7 @@
 # Install
 
+This page shows how to put the westering command on your computer.
+
 Westering is a Rust command line tool, published on crates.io. Cargo builds it from source with Rust 1.88 or newer, and each release also carries prebuilt binaries.
 
 ## From crates.io

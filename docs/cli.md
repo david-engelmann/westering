@@ -1,5 +1,7 @@
 # Command line reference
 
+This page lists every command westering understands and what each one prints.
+
 Westering has four subcommands. detect, import and intervene each print one JSON document to standard output and read only the files they are handed, and mcp serves detect and intervene as tools to an MCP client. The root also prints the version.
 
 ```console

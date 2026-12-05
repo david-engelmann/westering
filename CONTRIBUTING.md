@@ -2,6 +2,8 @@
 
 Thank you for your interest in westering. Changes follow a contract first, deterministic, synthetic only discipline, and [AGENTS.md](AGENTS.md) carries the full working practice.
 
+Everyone who takes part follows the [code of conduct](CODE_OF_CONDUCT.md).
+
 ## Local gate
 
 Before opening a pull request, run these from the repository root and confirm every command exits with status zero.

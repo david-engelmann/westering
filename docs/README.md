@@ -1,6 +1,8 @@
 # westering documentation
 
-These pages explain how westering reads a trace, what its detectors catch, how the rescue ladder escalates, and how recorded judgments enter a session. Every command on these pages runs from the repository root after `cargo build`, and every output block was captured from a real run of the binary.
+These pages show how to use westering, a tool that tells you when an AI agent is stuck.
+
+They explain how westering reads a trace, what its detectors catch, how the rescue ladder escalates, and how recorded judgments enter a scenario. Every command on these pages runs from the repository root after `cargo build`, and every output block was captured from a real run of the binary.
 
 | Page | What it covers |
 | --- | --- |
@@ -14,7 +16,7 @@ These pages explain how westering reads a trace, what its detectors catch, how t
 | [Ladder and scenarios](ladder.md) | The four rungs, their fixed order, and the six scripted sandbox scenarios |
 | [Judgment fixtures](judgment-fixtures.md) | The severity and recovery points and how recorded answers are played back |
 | [Performance](performance.md) | How detect scales to a million events, the measured numbers, and the bounds behind them |
-| [Examples](https://github.com/david-engelmann/westering/blob/main/examples/README.md) | The committed example traces and logs, the six scenario records, and the script that checks them |
+| [Examples](https://github.com/david-engelmann/westering/blob/main/examples/README.md) | The committed example traces and logs, the six session records, and the script that checks them |
 | [Terminal demo](demo.md) | A captured session from a fresh build |
 | [FAQ](faq.md) | Common questions about scope, input, and output |
 | [An agent uses the skill](agent-session.md) | Three Claude Code sessions, two that load the Agent Skill and one that calls the MCP server, each tool call and result, and the answer the agent gave |

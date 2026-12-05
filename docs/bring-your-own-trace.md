@@ -1,5 +1,7 @@
 # Bring your own trace
 
+This page shows how to write down what your agent did, by hand or by script, so westering can check it for a stall.
+
 Westering reads any JSON file in the [trace format](trace-format.md). This walkthrough writes one by hand and runs the detectors over it.
 
 ## 1. Write the trace

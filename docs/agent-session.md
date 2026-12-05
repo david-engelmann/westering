@@ -1,5 +1,7 @@
 # An agent uses the skill
 
+This page shows an AI agent using westering on its own, step by step, so you can see what that looks like before you try it.
+
 This page shows the westering Agent Skill at work inside a real AI client. Claude Code 2.1.326, with the model claude-opus-5-5, ran in print mode in shipyard, a small synthetic project written for this page. The project held the skill at .claude/skills/westering/SKILL.md, a copy of [skills/westering/SKILL.md](https://github.com/david-engelmann/westering/blob/main/skills/westering/SKILL.md), and a build of westering from this repository was first on the path. Three sessions ran, one prompt each, and every step of each is shown below. The first two reach westering through the skill and the shell, and the third through the MCP server that `westering mcp` serves.
 
 The first two sessions ran with this command, each with its prompt in place of PROMPT.

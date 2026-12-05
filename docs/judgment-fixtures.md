@@ -1,5 +1,7 @@
 # Judgment fixtures
 
+This page explains how westering can use saved answers, standing in for a model, to rate how stuck an agent is and how well it is recovering.
+
 Judgment enters a session only after a detector fires, and it never fires, skips, or reorders a rung. There are two judgment points.
 
 | Point | Asked | Answer kind | Recorded on the intervention as |

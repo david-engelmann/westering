@@ -2,7 +2,7 @@
 
 An offline policy lab for a graded stall rescue ladder. It reads recorded traces of agent work, detects looping and fixation stalls, and replays scripted scenarios against the ladder, recording which rung clears the stall.
 
-In plain words, westering tells you when an AI agent is stuck and tests what gets it moving again. Hand it a log of the tool calls an agent made, and it reports whether the agent kept repeating the same call or kept calling one tool that found nothing, with the steps where that happened. It also runs six scripted practice sessions that show which kind of prompt, from a short nudge up to splitting the work, clears each kind of stall. It works offline on the files you give it. It never calls a model and never touches a running agent.
+In plain words, westering tells you when an AI agent is stuck and tests what gets it moving again. Hand it a log of the tool calls an agent made, and it reports whether the agent kept repeating the same call or kept calling one tool that found nothing, with the steps where that happened. It also runs six scripted scenarios that show which kind of prompt, from a short nudge up to splitting the work, clears each kind of stall. It works offline on the files you give it. It never calls a model and never touches a running agent.
 
 [![CI](https://github.com/david-engelmann/westering/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/westering/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/david-engelmann/westering/blob/main/LICENSE) [![crates.io](https://img.shields.io/crates/v/westering.svg)](https://crates.io/crates/westering) [![docs.rs](https://img.shields.io/docsrs/westering)](https://docs.rs/westering)
 
@@ -41,7 +41,7 @@ $ westering detect --trace examples/looping_trace.json
 }
 ```
 
-Detect reads an agent's tool call log too. The example Claude Code style transcript shows a fixation, Grep called under new patterns that find nothing while Glob and Read go unused.
+Detect reads an agent's tool call log too. The example Claude Code style log shows a fixation, Grep called under new patterns that find nothing while Glob and Read go unused.
 
 ```sh
 curl -fsSL --create-dirs -o examples/logs/claude_code_session.jsonl https://raw.githubusercontent.com/david-engelmann/westering/v0.1.0/examples/logs/claude_code_session.jsonl
@@ -76,7 +76,7 @@ $ westering detect --trace examples/logs/claude_code_session.jsonl --format auto
 | Detection | Catches looping and tool fixation, each with an evidence span | Decide with a model whether a stall happened |
 | Rescue | Escalates through nudge, sharper prompt, smaller subtask, and fork in that order | Build or call the kill rung |
 | Judgment | Plays back recorded severity and recovery answers from fixture files | Call a model or the network |
-| Record | Prints every session as one JSON timeline | Record rescues only a human could make |
+| Record | Prints every scenario as one JSON session record | Record rescues only a human could make |
 
 ## Related tools
 
@@ -94,10 +94,10 @@ $ westering detect --trace examples/logs/claude_code_session.jsonl --format auto
 - [Trace format](https://github.com/david-engelmann/westering/blob/main/docs/trace-format.md), the JSON shape detect reads and its refusals
 - [Detectors](https://github.com/david-engelmann/westering/blob/main/docs/detectors.md), the looping and tool fixation rules
 - [Ladder and scenarios](https://github.com/david-engelmann/westering/blob/main/docs/ladder.md), the four rungs and the six scripted scenarios
-- [Judgment fixtures](https://github.com/david-engelmann/westering/blob/main/docs/judgment-fixtures.md), how recorded answers enter a session
+- [Judgment fixtures](https://github.com/david-engelmann/westering/blob/main/docs/judgment-fixtures.md), how recorded answers enter a scenario
 - [Performance](https://github.com/david-engelmann/westering/blob/main/docs/performance.md), how detect scales to a million events and the measured numbers
 - [Terminal demo](https://github.com/david-engelmann/westering/blob/main/docs/demo.md), a captured session from a fresh build
-- [Examples](https://github.com/david-engelmann/westering/blob/main/examples/README.md), the committed traces and logs, the six scenario records, and the script that checks them
+- [Examples](https://github.com/david-engelmann/westering/blob/main/examples/README.md), the committed traces and logs, the six session records, and the script that checks them
 - [FAQ](https://github.com/david-engelmann/westering/blob/main/docs/faq.md)
 - [Agent Skill](https://github.com/david-engelmann/westering/blob/main/skills/westering/SKILL.md), for running westering from an AI agent
 - [An agent uses the skill](https://github.com/david-engelmann/westering/blob/main/docs/agent-session.md), three Claude Code sessions that use the skill and the MCP server, step by step
@@ -106,7 +106,7 @@ $ westering detect --trace examples/logs/claude_code_session.jsonl --format auto
 
 ## Use with an AI agent
 
-[skills/westering/SKILL.md](https://github.com/david-engelmann/westering/blob/main/skills/westering/SKILL.md) is an Agent Skill, a plain Markdown file with `name` and `description` frontmatter. It teaches an agent to run `westering detect` on its own session log or on a trace of its recent tool calls, read the detections, run `westering intervene` on the six scripted scenarios, and reach the same tools through `westering mcp`.
+[skills/westering/SKILL.md](https://github.com/david-engelmann/westering/blob/main/skills/westering/SKILL.md) is an Agent Skill, a plain Markdown file with `name` and `description` frontmatter. It teaches an agent to run `westering detect` on its own log or on a trace of its recent tool calls, read the detections, run `westering intervene` on the six scripted scenarios, and reach the same tools through `westering mcp`.
 
 Install the binary from crates.io and copy the skill into the personal skills folder Claude Code reads. Other clients that read Agent Skills take the same file in their own skills directory.
 
@@ -181,7 +181,7 @@ $ westering detect --trace examples/fixation_trace.json
 
 ### intervene
 
-`westering intervene --scenario <name>` runs a scripted sandbox session for one of the committed scenarios and prints the session record as JSON, the whole rescue as one timeline with every rung tried and the outcome of the stall. The scenarios cover stalls that clear on each rung and a stall that never clears. With `--fixtures <dir>` the session also consults the recorded judgment fixtures in that directory at the two judgment points, severity and recovery. A trusted severity answer records its score on the intervention under the name severity, and a trusted recovery answer records its choice under the name recovery. An abstention, a malformed answer, or an answer whose confidence falls below the trust threshold records nothing at that point, and at that point the session runs exactly as it runs without the flag. The committed fixtures live in the fixtures directory at the repository root, and `westering intervene --scenario loop-clears-on-nudge --fixtures fixtures` runs the nudge scenario against them.
+`westering intervene --scenario <name>` runs one of the committed scenarios in a sandbox and prints the session record as JSON, the whole rescue with every rung tried and the outcome of the stall. The scenarios cover stalls that clear on each rung and a stall that never clears. With `--fixtures <dir>` the scenario also consults the recorded judgment fixtures in that directory at the two judgment points, severity and recovery. A trusted severity answer records its score on the intervention under the name severity, and a trusted recovery answer records its choice under the name recovery. An abstention, a malformed answer, or an answer whose confidence falls below the trust threshold records nothing at that point, and at that point the scenario runs exactly as it runs without the flag. The committed fixtures live in the fixtures directory at the repository root, and `westering intervene --scenario loop-clears-on-nudge --fixtures fixtures` runs the nudge scenario against them.
 
 The ladder steps of the nudge scenario read like this.
 
@@ -193,13 +193,13 @@ $ westering intervene --scenario loop-clears-on-nudge | grep -E '"(at_step|rung|
   "outcome": "cleared",
 ```
 
-The full session record, with every event, the detection that fired the rung and the message it sent, is committed as [examples/scenarios/loop-clears-on-nudge.json](https://github.com/david-engelmann/westering/blob/main/examples/scenarios/loop-clears-on-nudge.json), and the five other scenario records stand beside it.
+The full session record, with every event, the detection that fired the rung and the message it sent, is committed as [examples/scenarios/loop-clears-on-nudge.json](https://github.com/david-engelmann/westering/blob/main/examples/scenarios/loop-clears-on-nudge.json), and the five other session records stand beside it.
 
 Every command reads only the files it is handed. A trace or fixture file that is malformed or cannot be read refuses with one error line and exit code 2, and a malformed invocation exits with status 2. A document nested past the reader ceiling refuses with one error line at exit status 1.
 
 ## Status
 
-The detectors, the four rung ladder, and the recorded fixture seam are built and tested, and every run happens against scripted agents in a local sandbox. Nothing here touches a live agent. The kill rung is not built here and never will be, because that rung belongs to arvin. Changes are listed in [CHANGELOG.md](https://github.com/david-engelmann/westering/blob/main/CHANGELOG.md).
+The detectors, the four rung ladder, and the recorded fixture seam are built and tested, and every run happens against scripted scenarios in a local sandbox. Nothing here touches a live agent. The kill rung is not built here and never will be, because that rung belongs to arvin. Changes are listed in [CHANGELOG.md](https://github.com/david-engelmann/westering/blob/main/CHANGELOG.md).
 
 ## License
 
