@@ -8,7 +8,7 @@ The Covenant covers how people treat each other wherever they take part in weste
 
 ## Reporting
 
-To report behavior that breaks the Covenant, open an issue at <https://github.com/david-engelmann/westering/issues/new> titled "Conduct". Name no one and give no details in it. Say only that you have something to report. The maintainer will reply with a private way to continue, and will keep the report and the name of the person who made it private.
+To report behavior that breaks the Covenant, use the private report form at <https://github.com/david-engelmann/westering/security/advisories/new>. GitHub built the form for security reports, and it is the one private channel this repository has, so start the report with the words "Conduct report" and say what happened and where. Only the people who maintain the repository can read a report made there, and it is not shown in the public issue list. Please do not open a public issue for a conduct report, since an issue is public and shows who opened it. The maintainer will answer in the report and will keep it and the name of the person who made it private.
 
 ## Credit
 
