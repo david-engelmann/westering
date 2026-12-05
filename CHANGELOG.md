@@ -10,8 +10,9 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 
 ### Changed
 
-- The security policy covers the MCP server, which reads the files its tool calls name.
-- The release workflow refuses a tag pushed while the Unreleased section of the changelog holds an entry, and CONTRIBUTING.md adds publishing the crate from the tag to the order of a release.
+- The security policy covers the MCP server, which reads the files and directories its tool calls name, and says what a result and a refusal can show of them.
+- The release workflow refuses a tag pushed while the Unreleased section of the changelog holds an entry, a dry run warns of one, and CONTRIBUTING.md adds publishing the crate from the tag to the order of a release.
+- The Agent Skill tells an agent to install a missing binary from crates.io.
 
 ## 0.1.0 - 2026-12-05
 
