@@ -10,8 +10,6 @@ Hand it a log of the tool calls an agent made, and it reports whether the agent 
 
 ![How westering works, four input formats feeding the looping and tool fixation detectors, detections written as JSON or as OTLP stall spans, and the rescue ladder from nudge to fork](https://raw.githubusercontent.com/david-engelmann/westering/main/docs/media/how-it-works.svg)
 
-Detect reads a recorded run in any of four formats and looks inside each stall window, a run of calls in which none makes progress. A looping stall is the same calls repeating there, and a tool fixation is one tool called again and again with varying calls while the other available tools go unused. Each detection names its shape, the steps it spans and its pattern, as JSON or as an OpenTelemetry span joined to the trace it came from. Intervene replays a scripted scenario and climbs the ladder one rung at a time while the stall holds, and the session record names the rung that cleared it.
-
 ## Try it
 
 Install the binary from crates.io, fetch the example trace from the v0.1.0 tag, and run the looping detector over it.
