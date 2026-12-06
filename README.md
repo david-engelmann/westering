@@ -8,6 +8,8 @@ Hand it a log of the tool calls an agent made, and it reports whether the agent 
 
 ![A terminal recording of westering finding a loop in a trace, a tool fixation in a trace and in a Claude Code log, and the ladder clearing a stall at the smaller subtask rung](https://raw.githubusercontent.com/david-engelmann/westering/main/docs/media/demo.gif)
 
+![How westering works, four input formats feeding the looping and tool fixation detectors, detections written as JSON or as OTLP stall spans, and the rescue ladder from nudge to fork](https://raw.githubusercontent.com/david-engelmann/westering/main/docs/media/how-it-works.svg)
+
 ## Try it
 
 Install the binary from crates.io, fetch the example trace from the v0.1.0 tag, and run the looping detector over it.
@@ -197,6 +199,8 @@ $ westering intervene --scenario loop-clears-on-nudge | grep -E '"(at_step|rung|
 ```
 
 The full session record, with every event, the detection that fired the rung and the message it sent, is committed as [examples/scenarios/loop-clears-on-nudge.json](https://github.com/david-engelmann/westering/blob/main/examples/scenarios/loop-clears-on-nudge.json), and the five other session records stand beside it.
+
+![Six scripted scenarios as rows of steps with each rung westering fired marked at its step, two clearing on the nudge, one each on the sharper prompt, the smaller subtask and the fork, and one still stalled after the fork](https://raw.githubusercontent.com/david-engelmann/westering/main/docs/media/ladder.svg)
 
 Every command reads only the files it is handed. A trace or fixture file that is malformed or cannot be read refuses with one error line and exit code 2, and a malformed invocation exits with status 2. A document nested past the reader ceiling refuses with one error line at exit status 1.
 

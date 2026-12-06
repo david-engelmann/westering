@@ -26,6 +26,8 @@ A rung fires only after every lower rung has been tried for that stall, and a ru
 | `fixation-clears-on-nudge` | tool fixation | `nudge` | `cleared` |
 | `loop-never-clears` | looping | `null` | `stalled` |
 
+![Six scripted scenarios as rows of steps with each rung westering fired marked at its step, two clearing on the nudge, one each on the sharper prompt, the smaller subtask and the fork, and one still stalled after the fork](https://raw.githubusercontent.com/david-engelmann/westering/main/docs/media/ladder.svg)
+
 The agent that never responds shows the whole ladder in order.
 
 ```console

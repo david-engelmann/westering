@@ -1,6 +1,6 @@
 #!/bin/sh
-# Render the social preview cards, the plugin icon and the terminal demo
-# under docs/media.
+# Render the social preview cards, the plugin icon, the figures of the
+# README and the docs, and the terminal demo under docs/media.
 # Needs python3, Google Chrome or Chromium for the PNGs (set CHROME to
 # its binary), and asciinema 3 and agg for the demo. Run it from any
 # directory. It builds the binary first, so the demo shows the output
@@ -10,6 +10,7 @@ cd "$(dirname "$0")/../.."
 cargo build --locked --quiet
 mkdir -p docs/media
 python3 scripts/media/social_card.py docs/media
+python3 scripts/media/diagrams.py
 chrome="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
 for theme in light dark; do
   "$chrome" --headless=new --disable-gpu --hide-scrollbars \
