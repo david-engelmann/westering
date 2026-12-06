@@ -1,5 +1,5 @@
-//! Tests for HARD-1 and HARD-3 to HARD-9: core safety, importer and
-//! hygiene fixes from the prelaunch hardening slice.
+//! Tests for HARD-1 and HARD-3 to HARD-13. Core safety, importer and
+//! hygiene fixes from the prelaunch hardening slice and its review.
 
 mod common;
 
@@ -135,6 +135,8 @@ fn run_cli_with_fifo(
     payload: &[u8],
     fifo: &Path,
 ) -> common::CliOutput {
+    use std::io::Read;
+    use std::time::{Duration, Instant};
     let payload_owned = payload.to_vec();
     let fifo_owned = fifo.to_path_buf();
     let writer = std::thread::spawn(move || {
@@ -145,19 +147,59 @@ fn run_cli_with_fifo(
         let _ = handle.write_all(&payload_owned);
     });
     let fifo_str = fifo.to_string_lossy().into_owned();
-    let args: Vec<&str> = args_with_placeholder
+    let args: Vec<String> = args_with_placeholder
         .iter()
         .map(|arg| {
             if *arg == "{FIFO}" {
-                fifo_str.as_str()
+                fifo_str.clone()
             } else {
-                *arg
+                (*arg).to_string()
             }
         })
         .collect();
-    let output = common::run_cli_at_root(&args);
+    let mut child = Command::new(env!("CARGO_BIN_EXE_westering"))
+        .args(&args)
+        .current_dir(common::root())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("binary runs");
+    let mut out_pipe = child.stdout.take().expect("stdout is piped");
+    let mut err_pipe = child.stderr.take().expect("stderr is piped");
+    let stdout_reader = std::thread::spawn(move || {
+        let mut buf = Vec::new();
+        out_pipe.read_to_end(&mut buf).expect("read stdout");
+        String::from_utf8(buf).expect("stdout is UTF-8")
+    });
+    let stderr_reader = std::thread::spawn(move || {
+        let mut buf = Vec::new();
+        err_pipe.read_to_end(&mut buf).expect("read stderr");
+        String::from_utf8(buf).expect("stderr is UTF-8")
+    });
+    let deadline = Instant::now() + Duration::from_secs(10);
+    let status = loop {
+        match child.try_wait().expect("poll child status") {
+            Some(status) => break status,
+            None if Instant::now() >= deadline => {
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = std::fs::File::open(fifo);
+                let _ = stdout_reader.join();
+                let _ = stderr_reader.join();
+                let _ = writer.join();
+                panic!("FIFO command timed out after 10s");
+            }
+            None => std::thread::sleep(Duration::from_millis(20)),
+        }
+    };
+    let stdout = stdout_reader.join().expect("stdout reader finishes");
+    let stderr = stderr_reader.join().expect("stderr reader finishes");
     writer.join().expect("fifo writer thread finishes");
-    output
+    common::CliOutput {
+        code: status.code().unwrap_or(-1),
+        stdout,
+        stderr,
+    }
 }
 
 /// HARD-4. `import::load_auto` reads a path once and works across
@@ -268,34 +310,38 @@ fn hard4_load_auto_and_fifo_single_read() {
     }
 }
 
-/// HARD-5. Deeply nested `Value` drops iteratively on a small stack,
+/// HARD-5 and HARD-10. `Value` allows moves and `&Value::Null` borrows,
 /// `FixturePlayer::judge` checks request depth before cloning, and
 /// `import` / `otel` readers document their recursive stack need.
 #[test]
-fn hard5_iterative_drop_deep_judge_and_reader_docs() {
+fn hard5_deep_judge_reader_docs_and_value_moves() {
+    fn null_fallback(value: &Value) -> &Value {
+        value.get("missing").unwrap_or(&Value::Null)
+    }
+
+    let moved = Value::object(vec![("k".to_string(), Value::Int("7".to_string()))]);
+    assert_eq!(null_fallback(&moved), &Value::Null);
+    let Value::Object(entries) = moved else {
+        panic!("expected object");
+    };
+    assert_eq!(entries.len(), 1);
+
     let dir = TempDirGuard::new("hard5");
     let player = FixturePlayer::new(dir.path()).expect("empty fixtures dir loads");
 
     let handle = std::thread::Builder::new()
-        .stack_size(512 * 1024)
+        .stack_size(16 * 1024 * 1024)
         .spawn(move || {
-            let mut list_chain = Value::Int("1".to_string());
-            for _ in 0..20_000 {
-                list_chain = Value::List(vec![list_chain]);
-            }
-            drop(list_chain);
-
             let mut obj_chain = Value::Str("leaf".to_string());
-            for _ in 0..15_000 {
+            for _ in 0..10_100 {
                 obj_chain = Value::Object(vec![("next".to_string(), obj_chain)]);
             }
             assert_eq!(player.judge("severity", &obj_chain), None);
-            drop(obj_chain);
         })
         .expect("worker spawns");
     handle
         .join()
-        .expect("deep drop and judge do not overflow 512 KiB stack");
+        .expect("deep judge request refuses cleanly on stack");
 
     let root = common::root();
     let import_src = std::fs::read_to_string(root.join("src/import.rs")).expect("read import.rs");
@@ -588,7 +634,7 @@ fn hard8_linear_dedup_huge_int_float_and_duplicate_key_equality() {
         .map(|i| (format!("k{}", i % 100), Value::Int(i.to_string())))
         .collect();
     let wide = Value::object(wide_entries);
-    let Value::Object(ref pairs) = wide else {
+    let Value::Object(pairs) = wide else {
         panic!("expected object");
     };
     assert_eq!(pairs.len(), 100);

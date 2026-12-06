@@ -243,24 +243,21 @@ fn obs1_times_and_integers_read_as_numbers_or_text() {
     ]));
     // The spans in reverse order with every time a JSON integer, so a
     // reader that took no integer time would read them in file order.
-    // HARD-5 gives Value an iterative Drop, so mapped closures borrow
-    // inner fields by reference instead of moving out of Value.
     let numbers = mapped(&request, &|key, value| match (key, value) {
-        ("startTimeUnixNano" | "endTimeUnixNano", Value::Str(ref text)) => Value::Int(text.clone()),
+        ("startTimeUnixNano" | "endTimeUnixNano", Value::Str(text)) => Value::Int(text),
         (_, other) => other,
     });
-    let reversed = mapped(&numbers, &|key, mut value| match (key, &mut value) {
-        ("spans", Value::List(items)) => {
-            let mut items = std::mem::take(items);
+    let reversed = mapped(&numbers, &|key, value| match (key, value) {
+        ("spans", Value::List(mut items)) => {
             items.reverse();
             Value::List(items)
         }
-        _ => value,
+        (_, other) => other,
     });
     // Every integer attribute a JSON integer, so a reader that took
     // no integer value would number the steps from 0.
     let int_numbers = mapped(&request, &|key, value| match (key, value) {
-        ("intValue", Value::Str(ref text)) => Value::Int(text.clone()),
+        ("intValue", Value::Str(text)) => Value::Int(text),
         (_, other) => other,
     });
     for (name, variant) in [
@@ -347,13 +344,12 @@ fn obs2_spans_out_of_start_order_import_in_start_order() {
         "otel",
     ]);
     let request = parsed(&read("examples/otel/genai.json"));
-    let reversed = mapped(&request, &|key, mut value| match (key, &mut value) {
-        ("spans", Value::List(items)) => {
-            let mut items = std::mem::take(items);
+    let reversed = mapped(&request, &|key, value| match (key, value) {
+        ("spans", Value::List(mut items)) => {
             items.reverse();
             Value::List(items)
         }
-        _ => value,
+        (_, other) => other,
     });
     let dir = temp_dir("otel-order");
     let path = write(&dir, "reversed.json", &json::to_compact_string(&reversed));
@@ -889,9 +885,9 @@ fn obs5_a_written_trace_reads_back_as_the_trace_it_was_written_from() {
         "--output",
         "otlp",
     ]));
-    let stripped = mapped(&request, &|key, mut value| match (key, &mut value) {
+    let stripped = mapped(&request, &|key, value| match (key, value) {
         ("attributes", Value::List(items)) => Value::List(
-            std::mem::take(items)
+            items
                 .into_iter()
                 .filter(|item| {
                     !item
@@ -901,7 +897,7 @@ fn obs5_a_written_trace_reads_back_as_the_trace_it_was_written_from() {
                 })
                 .collect(),
         ),
-        _ => value,
+        (_, other) => other,
     });
     let path = write(&dir, "stripped.json", &json::to_compact_string(&stripped));
     assert_ne!(

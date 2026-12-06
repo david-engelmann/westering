@@ -18,10 +18,7 @@ pub fn value(text: &str) -> Value {
 }
 
 pub fn field<'a>(value: &'a Value, name: &str) -> &'a Value {
-    // HARD-5 gives Value an iterative Drop, so &Value::Null is no
-    // longer static-promoted and lives in a static item instead.
-    static NULL: Value = Value::Null;
-    value.get(name).unwrap_or(&NULL)
+    value.get(name).unwrap_or(&Value::Null)
 }
 
 pub fn list<'a>(value: &'a Value, name: &str) -> &'a Vec<Value> {
