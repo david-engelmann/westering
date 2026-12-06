@@ -72,3 +72,4 @@ The table lists every section of the contract in order, with the identifiers of 
 | Hardening slice call-site pin amendment | HARD-14 | 1 |
 | Hardening slice, installer and security policy | HARD-15 to HARD-18 | 4 |
 | Registry slice, the HOL listing | REG-1 to REG-2 | 2 |
+| Hardening slice, CI and release workflow hygiene | HARD-19 to HARD-22 | 4 |
