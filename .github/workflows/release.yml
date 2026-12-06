@@ -144,8 +144,7 @@ jobs:
         run: |
           set -euo pipefail
           EXE="target/${MATRIX_TARGET}/release/westering.exe"
-          # Fail closed. A missing binary fails here, and grep exits 2
-          # when it cannot read the file, which fails below as well.
+          # Fail closed. A missing binary, missing import tool, or CRT DLL import exits 1.
           if [[ ! -f "$EXE" ]]; then
             echo "error: $EXE is missing" >&2
             exit 1
@@ -156,7 +155,7 @@ jobs:
           VSWHERE="/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe"
           DUMPBIN=""
           if [[ -x "$VSWHERE" ]]; then
-            VS_PATH="$("$VSWHERE" -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath || true)"
+            VS_PATH="$("$VSWHERE" -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | tr -d '\r' || true)"
             if [[ -n "$VS_PATH" ]]; then
               DUMPBIN="$(find "$(cygpath -u "$VS_PATH")/VC/Tools/MSVC" -name dumpbin.exe -path '*/bin/Hostx64/x64/*' 2>/dev/null | head -n 1 || true)"
             fi
@@ -321,13 +320,20 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.check.outputs.tag }}
         run: |
           set -euo pipefail
-          if gh release view "$TAG" >/dev/null 2>&1; then
+          STATUS=0
+          OUT="$(gh release view "$TAG" 2>&1)" || STATUS=$?
+          if [[ "$STATUS" -eq 0 ]]; then
             echo "is_new=false" >> "$GITHUB_OUTPUT"
-          else
+          elif printf '%s\n' "$OUT" | grep -qi "release not found"; then
             echo "is_new=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "error: failed to query release $TAG (exit $STATUS)" >&2
+            printf '%s\n' "$OUT" >&2
+            exit 1
           fi
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
