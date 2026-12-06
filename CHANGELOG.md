@@ -4,6 +4,8 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 
 ## Unreleased
 
+## 0.2.0 - 2026-12-06
+
 ### Added
 
 - `--format otel` reads an OpenTelemetry trace export in OTLP JSON, one request or JSON Lines of them, and finds the tool calls under the OpenTelemetry GenAI conventions or the OpenInference ones, with the goal and the declared tools of the trace. `auto` names it when no other reader finds a tool call, and the MCP detect tool takes it.
@@ -16,6 +18,7 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 
 ### Changed
 
+- The version is 0.2.0. The observability slice marks `import::Format` non exhaustive and gives it a variant, which breaks an exhaustive match in a library user's code, so the minor version moves, and every text that names the version follows Cargo.toml under a test.
 - `import::Format` gains `Otel` and is marked non exhaustive, so a library match on it needs a wildcard arm, and a later format is no break.
 - Every page of the docs and the handbook opens with a sentence in plain words that says what the page is for, and the README, the docs index, the FAQ and the handbook intro use one name for each thing. A trace is the native JSON file, a log is the tool call log an agent wrote, a session record is the JSON that intervene prints, and a scenario is one of the six scripted sandbox runs.
 - The Agent Skill, the judgment fixtures page, the importing agent logs page and the examples index use the same names, so a file an agent wrote is a log, a run of one scripted sandbox scenario is a scenario, and the JSON it prints is a session record.
