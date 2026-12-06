@@ -722,3 +722,305 @@ fn the_stand_ins_refuse_what_the_real_tools_would_refuse() {
     assert_eq!(status(&["--version"]), Some(2));
     assert_eq!(status(&["--help", "extra"]), Some(2));
 }
+
+fn symlink_system_tools(dest: &Path) {
+    for tool in [
+        "awk",
+        "basename",
+        "chmod",
+        "cp",
+        "gunzip",
+        "gzip",
+        "install",
+        "mkdir",
+        "mktemp",
+        "rm",
+        "sh",
+        "shasum",
+        "sha256sum",
+        "tar",
+    ] {
+        for dir in ["/usr/bin", "/bin"] {
+            let candidate = Path::new(dir).join(tool);
+            if candidate.exists() {
+                if tool == "shasum" {
+                    // macOS /usr/bin/shasum dispatches by argv[0] / symlink path; delegate with exec.
+                    write_executable(
+                        &dest.join(tool),
+                        &format!("#!/bin/sh\nexec \"{}\" \"$@\"\n", candidate.display()),
+                    );
+                } else {
+                    std::os::unix::fs::symlink(&candidate, dest.join(tool)).unwrap();
+                }
+                break;
+            }
+        }
+    }
+}
+
+const WGET: &str = "#!/bin/sh
+https_only=no
+tls=''
+quiet=no
+out=''
+url=''
+while [ \"$#\" -gt 0 ]; do
+  case \"$1\" in
+    --https-only) https_only=yes; shift ;;
+    --secure-protocol=*) tls=\"${1#--secure-protocol=}\"; shift ;;
+    -q) quiet=yes; shift ;;
+    -O) out=\"$2\"; shift 2 ;;
+    -qO) quiet=yes; out=\"$2\"; shift 2 ;;
+    https://*) url=\"$1\"; shift ;;
+    *) shift ;;
+  esac
+done
+if [ \"$https_only\" != yes ] || [ \"$tls\" != TLSv1_2 ] || [ \"$quiet\" != yes ] || [ -z \"$out\" ] || [ -z \"$url\" ]; then
+  echo \"stand in wget: missing tls/output flags\" >&2
+  exit 97
+fi
+printf '%s\\n' \"$url\" >> \"$FAKE_LOG\"
+name=\"${url##*/}\"
+if [ -f \"$FAKE_RELEASE/$name\" ]; then
+  cp \"$FAKE_RELEASE/$name\" \"$out\"
+else
+  exit 8
+fi
+";
+
+#[test]
+fn wget_fallback_enforces_tls_and_missing_downloaders_exit_1() {
+    // HARD-15. Without curl, wget enforces --https-only --secure-protocol=TLSv1_2;
+    // with neither curl nor wget, install.sh exits 1 with a clear error.
+    let sandbox = Sandbox::new("install-wget");
+    let nocurl = sandbox.dir.join("nocurl");
+    std::fs::create_dir_all(&nocurl).unwrap();
+    symlink_system_tools(&nocurl);
+    write_executable(&nocurl.join("uname"), UNAME);
+
+    let to = sandbox.dir.join("dest");
+    let log = sandbox.dir.join("fetched.log");
+    std::fs::write(&log, "").unwrap();
+    let run_nocurl = |args: &[&str]| {
+        let output = Command::new("sh")
+            .arg(root().join("install.sh"))
+            .args(args)
+            .current_dir(&sandbox.dir)
+            .env_clear()
+            .env("PATH", &nocurl)
+            .env("TMPDIR", &sandbox.dir)
+            .env("HOME", sandbox.home())
+            .env("FAKE_LOG", &log)
+            .env("FAKE_RELEASE", sandbox.release())
+            .env("FAKE_OS", "Linux")
+            .env("FAKE_ARCH", "x86_64")
+            .output()
+            .expect("installer runs");
+        (
+            output.status.code().unwrap_or(-1),
+            String::from_utf8(output.stdout).unwrap(),
+            String::from_utf8(output.stderr).unwrap(),
+        )
+    };
+
+    let (code, _, stderr) = run_nocurl(&["--version", "v0.2.0", "--to", &to.display().to_string()]);
+    assert_eq!(code, 1);
+    assert_eq!(stderr, "error curl or wget is required\n");
+
+    write_executable(&nocurl.join("wget"), WGET);
+    let archive = sandbox.publish("v0.2.0", "x86_64-unknown-linux-musl", RUNS);
+    sandbox.sums_for(&[&archive]);
+    let (code, stdout, stderr) =
+        run_nocurl(&["--version", "v0.2.0", "--to", &to.display().to_string()]);
+    assert_eq!(code, 0, "stderr: {stderr}");
+    assert!(stdout.starts_with("installed westering (v0.2.0) to "));
+    assert_eq!(
+        std::fs::read_to_string(&log)
+            .unwrap()
+            .lines()
+            .collect::<Vec<_>>(),
+        vec![
+            download("v0.2.0", &archive),
+            download("v0.2.0", "SHA256SUMS"),
+        ]
+    );
+}
+
+#[test]
+fn latest_single_line_json_picks_first_tag_and_rejects_traversal_tokens() {
+    // HARD-15. Single-line JSON resolves the first tag_name rather than the last,
+    // and ., .. and leading - are rejected in version, target and API tags.
+    let sandbox = Sandbox::new("install-tokens");
+    let archive = sandbox.publish("v0.2.0", "aarch64-apple-darwin", RUNS);
+    let decoy = sandbox.publish("v9.9.9", "aarch64-apple-darwin", RUNS);
+    sandbox.sums_for(&[&archive, &decoy]);
+    std::fs::write(
+        sandbox.release().join("latest"),
+        "{\"tag_name\":\"v0.2.0\",\"nested\":{\"tag_name\":\"v9.9.9\"}}\n",
+    )
+    .unwrap();
+    let to = sandbox.dir.join("dest").display().to_string();
+    let run = sandbox.run("Darwin", "arm64", &["--to", &to], &[]);
+    assert_eq!(run.code, 0, "stderr: {}", run.stderr);
+    assert_eq!(run.fetched[1], download("v0.2.0", &archive));
+
+    for bad in [".", "..", "-v0.2.0"] {
+        let r_ver = sandbox.run("Darwin", "arm64", &["--version", bad, "--to", &to], &[]);
+        assert_eq!(r_ver.code, 2, "{bad}");
+        assert_eq!(r_ver.stderr, format!("error invalid version {bad}\n"));
+        assert!(r_ver.fetched.is_empty());
+
+        let r_tgt = sandbox.run(
+            "Darwin",
+            "arm64",
+            &["--version", "v0.2.0", "--target", bad, "--to", &to],
+            &[],
+        );
+        assert_eq!(r_tgt.code, 2, "{bad}");
+        assert_eq!(r_tgt.stderr, format!("error invalid target {bad}\n"));
+        assert!(r_tgt.fetched.is_empty());
+    }
+
+    std::fs::write(sandbox.release().join("latest"), "{\"tag_name\":\"..\"}\n").unwrap();
+    let r_api = sandbox.run("Darwin", "arm64", &["--to", &to], &[]);
+    assert_eq!(r_api.code, 2);
+    assert_eq!(r_api.stderr, "error invalid release tag ..\n");
+    assert_eq!(
+        r_api.fetched,
+        vec!["https://api.github.com/repos/david-engelmann/westering/releases/latest"]
+    );
+}
+
+#[test]
+fn missing_latest_or_sha256sums_prints_error_and_cleans_workdir() {
+    // HARD-15. Failures fetching releases/latest (exit 4) or SHA256SUMS (exit 3)
+    // emit diagnostic error lines and clean up temporary directories on exit.
+    let sandbox = Sandbox::new("install-errors");
+    let entries_of = |dir: &Path| {
+        let mut names: Vec<_> = std::fs::read_dir(dir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
+    };
+
+    let to = sandbox.dir.join("dest").display().to_string();
+    let run_latest = sandbox.run("Linux", "x86_64", &["--to", &to], &[]);
+    assert_eq!(run_latest.code, 4);
+    assert!(
+        run_latest.stderr.contains("--version TAG"),
+        "stderr: {}",
+        run_latest.stderr
+    );
+    let after_fail = entries_of(&sandbox.dir);
+    assert_eq!(
+        after_fail,
+        vec!["bin", "fetched.log", "home", "release", "stage"]
+    );
+
+    let _archive = sandbox.publish("v0.2.0", "x86_64-unknown-linux-musl", RUNS);
+    let run_sums = sandbox.run(
+        "Linux",
+        "x86_64",
+        &["--version", "v0.2.0", "--to", &to],
+        &[],
+    );
+    assert_eq!(run_sums.code, 3);
+    assert!(
+        run_sums
+            .stderr
+            .contains("error could not download SHA256SUMS for release v0.2.0"),
+        "stderr: {}",
+        run_sums.stderr
+    );
+    assert_eq!(entries_of(&sandbox.dir), after_fail);
+}
+
+#[test]
+fn equals_flags_trailing_slashes_leading_dash_star_sums_and_mingw() {
+    // HARD-16. Supports --flag=val, strips trailing slashes, guards ${PATH:-},
+    // passes -- to mkdir/install, accepts *filename SHA256SUMS, and hints on MSYS/MINGW.
+    let sandbox = Sandbox::new("install-ux");
+    let archive = sandbox.publish("v0.2.0", "x86_64-unknown-linux-musl", RUNS);
+    let bytes = std::fs::read(sandbox.release().join(&archive)).unwrap();
+    std::fs::write(
+        sandbox.release().join("SHA256SUMS"),
+        format!("{} *{archive}\n", sha256_hex(&bytes)),
+    )
+    .unwrap();
+
+    // --flag=value forms plus multiple trailing slashes when destination is on PATH.
+    let dest = sandbox.dir.join("my tools");
+    std::fs::create_dir_all(&dest).unwrap();
+    let bin_path = format!(
+        "{}:{}:/usr/bin:/bin:/usr/sbin:/sbin",
+        sandbox.dir.join("bin").display(),
+        dest.display()
+    );
+    let slash_to = format!("--to={}///", dest.display());
+    let output = Command::new("sh")
+        .arg(root().join("install.sh"))
+        .args([
+            "--version=0.2.0",
+            &slash_to,
+            "--target=x86_64-unknown-linux-musl",
+        ])
+        .current_dir(&sandbox.dir)
+        .env_clear()
+        .env("PATH", &bin_path)
+        .env("TMPDIR", &sandbox.dir)
+        .env("HOME", sandbox.home())
+        .env("FAKE_LOG", sandbox.dir.join("fetched.log"))
+        .env("FAKE_RELEASE", sandbox.release())
+        .env("FAKE_OS", "Linux")
+        .env("FAKE_ARCH", "x86_64")
+        .output()
+        .expect("installer runs");
+    assert_eq!(output.status.code(), Some(0));
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert_eq!(
+        stdout,
+        format!(
+            "installed westering (v0.2.0) to {}/westering\n",
+            dest.display()
+        )
+    );
+    assert!(dest.join("westering").exists());
+
+    // Empty --flag= exits 2.
+    for empty in ["--version=", "--to=", "--target="] {
+        let run = sandbox.run("Linux", "x86_64", &[empty], &[]);
+        assert_eq!(run.code, 2, "{empty}");
+        assert!(run.stderr.starts_with("error option --"), "{}", run.stderr);
+    }
+
+    // Relative leading-dash destination works via --.
+    let run_dash = sandbox.run(
+        "Linux",
+        "x86_64",
+        &["--version", "0.2.0", "--to", "-dash-dest"],
+        &[],
+    );
+    assert_eq!(run_dash.code, 0, "stderr: {}", run_dash.stderr);
+    assert!(sandbox.dir.join("-dash-dest/westering").exists());
+
+    // MSYS / MINGW / CYGWIN environments exit 1 with Windows zip / cargo hint.
+    for os in ["MINGW64_NT-10.0", "MSYS_NT-10.0", "CYGWIN_NT-10.0"] {
+        let run_win = sandbox.run(os, "x86_64", &["--version", "0.2.0"], &[]);
+        assert_eq!(run_win.code, 1, "{os}");
+        assert!(
+            run_win
+                .stderr
+                .starts_with(&format!("error unsupported operating system {os},")),
+            "stderr: {}",
+            run_win.stderr
+        );
+        assert!(run_win.stderr.contains("cargo install westering --locked"));
+    }
+
+    let script = std::fs::read_to_string(root().join("install.sh")).unwrap();
+    assert!(script.contains("${PATH:-}"));
+    assert!(script.contains("mkdir -p -- "));
+    assert!(script.contains("install -m 0755 -- "));
+}

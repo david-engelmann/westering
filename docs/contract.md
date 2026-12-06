@@ -70,3 +70,4 @@ The table lists every section of the contract in order, with the identifiers of 
 | Hardening slice review amendment | HARD-10 to HARD-13 | 4 |
 | Release slice, 0.2.0 | REL-18 to REL-20 | 3 |
 | Hardening slice call-site pin amendment | HARD-14 | 1 |
+| Hardening slice, installer and security policy | HARD-15 to HARD-18 | 4 |

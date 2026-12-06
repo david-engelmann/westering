@@ -14,6 +14,8 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
 sh examples/check.sh
+python3 scripts/check_console_blocks.py
+cargo package --locked
 ```
 
 The full test suite runs a large committed command line corpus and takes a few minutes.

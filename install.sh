@@ -38,15 +38,42 @@ while [ "$#" -gt 0 ]; do
       VERSION="$2"
       shift 2
       ;;
+    --version=*)
+      VERSION="${1#--version=}"
+      if [ -z "$VERSION" ]; then
+        echo "error option --version requires a value" >&2
+        usage >&2
+        exit 2
+      fi
+      shift
+      ;;
     --to)
       require_arg "$@"
       INSTALL_DIR="$2"
       shift 2
       ;;
+    --to=*)
+      INSTALL_DIR="${1#--to=}"
+      if [ -z "$INSTALL_DIR" ]; then
+        echo "error option --to requires a value" >&2
+        usage >&2
+        exit 2
+      fi
+      shift
+      ;;
     --target)
       require_arg "$@"
       TARGET_OVERRIDE="$2"
       shift 2
+      ;;
+    --target=*)
+      TARGET_OVERRIDE="${1#--target=}"
+      if [ -z "$TARGET_OVERRIDE" ]; then
+        echo "error option --target requires a value" >&2
+        usage >&2
+        exit 2
+      fi
+      shift
       ;;
     -h|--help)
       usage
@@ -67,6 +94,9 @@ if [ -z "$INSTALL_DIR" ]; then
   fi
   INSTALL_DIR="$HOME/.local/bin"
 fi
+while [ "$INSTALL_DIR" != "/" ] && [ "${INSTALL_DIR%/}" != "$INSTALL_DIR" ]; do
+  INSTALL_DIR="${INSTALL_DIR%/}"
+done
 
 detect_target() {
   if [ -n "$TARGET_OVERRIDE" ]; then
@@ -90,6 +120,10 @@ detect_target() {
         *) echo "error unsupported macOS architecture $arch_name" >&2; exit 1 ;;
       esac
       ;;
+    MINGW*|MSYS*|CYGWIN*)
+      echo "error unsupported operating system $os_name, download the Windows zip from https://github.com/$REPO/releases or run cargo install westering --locked" >&2
+      exit 1
+      ;;
     *)
       echo "error unsupported operating system $os_name" >&2
       exit 1
@@ -103,7 +137,7 @@ fetch() {
   if command -v curl >/dev/null 2>&1; then
     curl --proto '=https' --tlsv1.2 -fsSL "$url" -o "$dest"
   elif command -v wget >/dev/null 2>&1; then
-    wget -qO "$dest" "$url"
+    wget --https-only --secure-protocol=TLSv1_2 -qO "$dest" "$url"
   else
     echo "error curl or wget is required" >&2
     exit 1
@@ -112,7 +146,7 @@ fetch() {
 
 validate_token() {
   case "$1" in
-    ''|*[!0-9A-Za-z._-]*)
+    ''|.|..|-*|*[!0-9A-Za-z._-]*)
       echo "error invalid $2 $1" >&2
       exit 2
       ;;
@@ -132,8 +166,11 @@ resolve_tag() {
     return
   fi
   tmp_json="$WORK_DIR/latest.json"
-  fetch "https://api.github.com/repos/$REPO/releases/latest" "$tmp_json" || exit 4
-  tag="$(sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$tmp_json" | head -n 1)"
+  if ! fetch "https://api.github.com/repos/$REPO/releases/latest" "$tmp_json"; then
+    echo "error could not fetch latest release metadata for $REPO, pass --version TAG to install a specific release" >&2
+    exit 4
+  fi
+  tag="$(awk 'match($0, /"tag_name"[[:space:]]*:[[:space:]]*"[^"]*"/) { s = substr($0, RSTART, RLENGTH); sub(/^"tag_name"[[:space:]]*:[[:space:]]*"/, "", s); sub(/"$/, "", s); print s; exit }' "$tmp_json")"
   if [ -z "$tag" ]; then
     echo "error could not resolve latest release tag for $REPO" >&2
     exit 1
@@ -180,7 +217,10 @@ if ! fetch "${BASE_URL}/${ARCHIVE}" "${WORK_DIR}/${ARCHIVE}"; then
   echo "error no archive ${ARCHIVE} in release ${TAG}, see https://github.com/${REPO}/releases" >&2
   exit 4
 fi
-fetch "${BASE_URL}/SHA256SUMS" "${WORK_DIR}/SHA256SUMS" || exit 3
+if ! fetch "${BASE_URL}/SHA256SUMS" "${WORK_DIR}/SHA256SUMS"; then
+  echo "error could not download SHA256SUMS for release ${TAG}" >&2
+  exit 3
+fi
 verify_sha256 "${WORK_DIR}/${ARCHIVE}" "${WORK_DIR}/SHA256SUMS"
 
 tar -xzf "${WORK_DIR}/${ARCHIVE}" -C "$WORK_DIR"
@@ -191,10 +231,10 @@ if ! "${CANDIDATE}" --help >/dev/null 2>&1; then
   exit 1
 fi
 
-mkdir -p "$INSTALL_DIR"
-install -m 0755 "$CANDIDATE" "${INSTALL_DIR}/${BIN}"
+mkdir -p -- "$INSTALL_DIR"
+install -m 0755 -- "$CANDIDATE" "${INSTALL_DIR}/${BIN}"
 echo "installed ${BIN} (${TAG}) to ${INSTALL_DIR}/${BIN}"
-case ":${PATH}:" in
+case ":${PATH:-}:" in
   *":${INSTALL_DIR}:"*) ;;
   *) echo "note ${INSTALL_DIR} is not on PATH, add it to run ${BIN} by name" ;;
 esac
