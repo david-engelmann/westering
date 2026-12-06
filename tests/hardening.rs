@@ -1,5 +1,5 @@
-//! Tests for HARD-1 and HARD-3 to HARD-13. Core safety, importer and
-//! hygiene fixes from the prelaunch hardening slice and its review.
+//! Tests for HARD-1 and HARD-3 to HARD-14. Core safety, importer and
+//! hygiene fixes from the prelaunch hardening slice and its amendments.
 
 mod common;
 
@@ -838,4 +838,295 @@ fn hard9_mcp_serves_large_inline_trace_then_ping() {
     let second = json::parse(lines[1]).expect("parse second line");
     assert_eq!(second.get("id"), Some(&Value::Int("2".to_string())));
     assert_eq!(second.get("result"), Some(&Value::object(vec![])));
+}
+
+fn code_only_source(source: &str) -> String {
+    let bytes = source.as_bytes();
+    let mut out = String::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if i + 1 < bytes.len() && bytes[i] == b'/' && bytes[i + 1] == b'/' {
+            while i < bytes.len() && bytes[i] != b'\n' {
+                i += 1;
+            }
+            continue;
+        }
+        if i + 1 < bytes.len() && bytes[i] == b'/' && bytes[i + 1] == b'*' {
+            let mut depth = 1usize;
+            i += 2;
+            while i < bytes.len() && depth > 0 {
+                if i + 1 < bytes.len() && bytes[i] == b'/' && bytes[i + 1] == b'*' {
+                    depth += 1;
+                    i += 2;
+                } else if i + 1 < bytes.len() && bytes[i] == b'*' && bytes[i + 1] == b'/' {
+                    depth -= 1;
+                    i += 2;
+                } else {
+                    if bytes[i] == b'\n' {
+                        out.push('\n');
+                    }
+                    i += 1;
+                }
+            }
+            out.push(' ');
+            continue;
+        }
+        // Raw strings: r"...", r#"..."#, br"...", br#"..."#.
+        let raw_start = if i + 1 < bytes.len() && bytes[i] == b'b' && bytes[i + 1] == b'r' {
+            Some(i + 2)
+        } else if bytes[i] == b'r' {
+            Some(i + 1)
+        } else {
+            None
+        };
+        if let Some(mut j) = raw_start {
+            let prev_ident =
+                i > 0 && (bytes[i - 1].is_ascii_alphanumeric() || bytes[i - 1] == b'_');
+            if !prev_ident {
+                let mut hashes = 0usize;
+                while j < bytes.len() && bytes[j] == b'#' {
+                    hashes += 1;
+                    j += 1;
+                }
+                if j < bytes.len() && bytes[j] == b'"' {
+                    j += 1;
+                    while j < bytes.len() {
+                        if bytes[j] == b'"' {
+                            let mut close_hashes = 0usize;
+                            while close_hashes < hashes
+                                && j + 1 + close_hashes < bytes.len()
+                                && bytes[j + 1 + close_hashes] == b'#'
+                            {
+                                close_hashes += 1;
+                            }
+                            if close_hashes == hashes {
+                                j += 1 + hashes;
+                                break;
+                            }
+                        }
+                        if bytes[j] == b'\n' {
+                            out.push('\n');
+                        }
+                        j += 1;
+                    }
+                    out.push(' ');
+                    i = j;
+                    continue;
+                }
+            }
+        }
+        if bytes[i] == b'"' || (i + 1 < bytes.len() && bytes[i] == b'b' && bytes[i + 1] == b'"') {
+            if bytes[i] == b'b' {
+                i += 2;
+            } else {
+                i += 1;
+            }
+            while i < bytes.len() {
+                if bytes[i] == b'\\' {
+                    i += 2;
+                    continue;
+                }
+                if bytes[i] == b'"' {
+                    i += 1;
+                    break;
+                }
+                if bytes[i] == b'\n' {
+                    out.push('\n');
+                }
+                i += 1;
+            }
+            out.push(' ');
+            continue;
+        }
+        // Char/byte literals like '"' or '\'' without eating lifetimes like 'a.
+        let char_quote = if i + 1 < bytes.len() && bytes[i] == b'b' && bytes[i + 1] == b'\'' {
+            Some(i + 1)
+        } else if bytes[i] == b'\'' {
+            Some(i)
+        } else {
+            None
+        };
+        if let Some(q) = char_quote {
+            let mut k = q + 1;
+            let closed = if k < bytes.len() && bytes[k] == b'\\' {
+                k += 2;
+                while k < bytes.len() && k - q <= 12 && bytes[k] != b'\'' && bytes[k] != b'\n' {
+                    k += 1;
+                }
+                k < bytes.len() && bytes[k] == b'\''
+            } else if k < bytes.len() && bytes[k] != b'\n' && bytes[k] != b'\'' {
+                let ch_len = source[k..]
+                    .chars()
+                    .next()
+                    .map(|c| c.len_utf8())
+                    .unwrap_or(1);
+                k += ch_len;
+                k < bytes.len() && bytes[k] == b'\''
+            } else {
+                false
+            };
+            if closed {
+                out.push(' ');
+                i = k + 1;
+                continue;
+            }
+        }
+        let ch = source[i..].chars().next().expect("valid utf8 boundary");
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+    out
+}
+
+fn extract_braced_block(code: &str, open_brace_index: usize) -> Result<String, String> {
+    let bytes = code.as_bytes();
+    if bytes.get(open_brace_index) != Some(&b'{') {
+        return Err("expected opening brace".to_string());
+    }
+    let mut depth = 0usize;
+    for (rel, &byte) in bytes[open_brace_index..].iter().enumerate() {
+        match byte {
+            b'{' => depth += 1,
+            b'}' => {
+                depth -= 1;
+                if depth == 0 {
+                    let end = open_brace_index + rel + 1;
+                    return Ok(code[open_brace_index..end].to_string());
+                }
+            }
+            _ => {}
+        }
+    }
+    Err("unterminated braced block".to_string())
+}
+
+fn extract_fn_body(code: &str, signature: &str) -> Result<String, String> {
+    let mut from = 0usize;
+    while let Some(offset) = code[from..].find(signature) {
+        let pos = from + offset;
+        let boundary_ok = pos == 0
+            || !code.as_bytes()[pos - 1].is_ascii_alphanumeric()
+                && code.as_bytes()[pos - 1] != b'_';
+        if boundary_ok {
+            let after_sig = pos + signature.len();
+            if let Some(brace_rel) = code[after_sig..].find('{') {
+                return extract_braced_block(code, after_sig + brace_rel);
+            }
+        }
+        from = pos + signature.len();
+    }
+    Err(format!("missing function signature {signature}"))
+}
+
+fn extract_loop_body(fn_body: &str) -> Result<String, String> {
+    let bytes = fn_body.as_bytes();
+    let mut from = 0usize;
+    while let Some(offset) = fn_body[from..].find("loop") {
+        let pos = from + offset;
+        let prev_ok =
+            pos == 0 || matches!(bytes[pos - 1], b' ' | b'\t' | b'\n' | b'\r' | b'{' | b';');
+        let after = &fn_body[pos + "loop".len()..];
+        let trimmed = after.trim_start();
+        if prev_ok && trimmed.starts_with('{') {
+            let brace_offset = fn_body.len() - trimmed.len();
+            return extract_braced_block(fn_body, brace_offset);
+        }
+        from = pos + "loop".len();
+    }
+    Err("missing loop block inside serve".to_string())
+}
+
+fn compact_ws(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn check_main_calls_worker_exit_status(source: &str) -> Result<(), String> {
+    let code = code_only_source(source);
+    let body = extract_fn_body(&code, "fn main(")?;
+    let compact = compact_ws(&body);
+    if compact.contains("Ok(handle) => worker_exit_status(handle.join())") {
+        Ok(())
+    } else {
+        Err("fn main() does not map worker handle.join() through worker_exit_status".to_string())
+    }
+}
+
+fn check_serve_calls_release_excess_line_capacity(source: &str) -> Result<(), String> {
+    let code = code_only_source(source);
+    let body = extract_fn_body(&code, "fn serve(")?;
+    let loop_body = extract_loop_body(&body)?;
+    let compact = compact_ws(&loop_body);
+    let answer_pos = compact
+        .find("answer_line(")
+        .ok_or_else(|| "serve loop does not call answer_line".to_string())?;
+    if compact[answer_pos..].contains("release_excess_line_capacity(&mut line)") {
+        Ok(())
+    } else {
+        Err(
+            "serve loop does not call release_excess_line_capacity(&mut line) after answer_line"
+                .to_string(),
+        )
+    }
+}
+
+/// HARD-14. Amendment to HARD-13. `main` maps the worker thread
+/// join through `worker_exit_status` and `serve` calls
+/// `release_excess_line_capacity` inside its request loop after
+/// `answer_line`, with controls proving removed or relocated calls fail.
+#[test]
+fn hard14_main_and_mcp_serve_call_their_hardening_helpers() {
+    let main_src =
+        std::fs::read_to_string(common::root().join("src/main.rs")).expect("read src/main.rs");
+    let mcp_src =
+        std::fs::read_to_string(common::root().join("src/mcp.rs")).expect("read src/mcp.rs");
+
+    check_main_calls_worker_exit_status(&main_src).expect("main calls worker_exit_status");
+    check_serve_calls_release_excess_line_capacity(&mcp_src)
+        .expect("mcp serve calls release_excess_line_capacity");
+
+    // Control mutations on main.rs: replacing or commenting out the call fails.
+    let main_replaced = main_src.replacen(
+        "worker_exit_status(handle.join())",
+        "handle.join().unwrap_or(2)",
+        1,
+    );
+    assert_ne!(main_replaced, main_src);
+    assert!(check_main_calls_worker_exit_status(&main_replaced).is_err());
+
+    let main_commented = main_src.replacen(
+        "Ok(handle) => worker_exit_status(handle.join()),",
+        "// Ok(handle) => worker_exit_status(handle.join()),\n        Ok(handle) => handle.join().unwrap_or(1),",
+        1,
+    );
+    assert_ne!(main_commented, main_src);
+    assert!(check_main_calls_worker_exit_status(&main_commented).is_err());
+
+    let main_block_commented = main_src.replacen(
+        "Ok(handle) => worker_exit_status(handle.join()),",
+        "/* '\"' Ok(handle) => worker_exit_status(handle.join()) */ Ok(handle) => handle.join().unwrap_or(1),",
+        1,
+    );
+    assert!(check_main_calls_worker_exit_status(&main_block_commented).is_err());
+
+    // Control mutations on mcp.rs: deleting, commenting, or moving outside loop fails.
+    let mcp_deleted = mcp_src.replacen("release_excess_line_capacity(&mut line);", "", 1);
+    assert_ne!(mcp_deleted, mcp_src);
+    assert!(check_serve_calls_release_excess_line_capacity(&mcp_deleted).is_err());
+
+    let mcp_commented = mcp_src.replacen(
+        "release_excess_line_capacity(&mut line);",
+        "// release_excess_line_capacity(&mut line);",
+        1,
+    );
+    assert_ne!(mcp_commented, mcp_src);
+    assert!(check_serve_calls_release_excess_line_capacity(&mcp_commented).is_err());
+
+    let mcp_before_loop = mcp_src
+        .replacen("release_excess_line_capacity(&mut line);", "", 1)
+        .replacen(
+            "loop {",
+            "release_excess_line_capacity(&mut line);\n    loop {",
+            1,
+        );
+    assert!(check_serve_calls_release_excess_line_capacity(&mcp_before_loop).is_err());
 }
