@@ -950,7 +950,7 @@ fn equals_flags_trailing_slashes_leading_dash_star_sums_and_mingw() {
     )
     .unwrap();
 
-    // --flag=value forms plus trailing slash when destination is on PATH.
+    // --flag=value forms plus multiple trailing slashes when destination is on PATH.
     let dest = sandbox.dir.join("my tools");
     std::fs::create_dir_all(&dest).unwrap();
     let bin_path = format!(
@@ -958,7 +958,7 @@ fn equals_flags_trailing_slashes_leading_dash_star_sums_and_mingw() {
         sandbox.dir.join("bin").display(),
         dest.display()
     );
-    let slash_to = format!("--to={}/", dest.display());
+    let slash_to = format!("--to={}///", dest.display());
     let output = Command::new("sh")
         .arg(root().join("install.sh"))
         .args([
