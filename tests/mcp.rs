@@ -249,11 +249,40 @@ fn anthropic_loop_log() -> String {
     )
 }
 
-/// Write a file into a fresh scratch directory and answer its path.
-fn scratch_file(tag: &str, name: &str, text: &str) -> String {
-    let path = temp_dir(tag).join(name);
+struct ScratchFile {
+    dir: std::path::PathBuf,
+    path: String,
+}
+
+impl std::ops::Deref for ScratchFile {
+    type Target = str;
+
+    fn deref(&self) -> &Self::Target {
+        &self.path
+    }
+}
+
+impl std::fmt::Display for ScratchFile {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.path)
+    }
+}
+
+impl Drop for ScratchFile {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+/// Write a file into a fresh scratch directory and answer its guarded path.
+fn scratch_file(tag: &str, name: &str, text: &str) -> ScratchFile {
+    let dir = temp_dir(tag);
+    let path = dir.join(name);
     std::fs::write(&path, text).expect("scratch file written");
-    path.to_string_lossy().into_owned()
+    ScratchFile {
+        dir,
+        path: path.to_string_lossy().into_owned(),
+    }
 }
 
 /// MCP-1, MCP-3, MCP-4, MCP-5, MCP-6, MCP-8, MCP-9, MCP-10. A whole

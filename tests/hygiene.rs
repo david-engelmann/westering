@@ -64,8 +64,8 @@ fn section_bucket(header: &str) -> (Bucket, Option<String>) {
     (Bucket::Other, None)
 }
 
-/// The features list of one dependency spec, read from the spec
-/// itself so a feature the ruling does not name is a finding.
+/// Accumulate a possibly multiline dependency spec or feature list
+/// until brackets and braces balance, then return its features.
 fn features_of(spec: &str) -> Vec<String> {
     let Some(at) = spec.find("features") else {
         return Vec::new();
@@ -79,6 +79,32 @@ fn features_of(spec: &str) -> Vec<String> {
         .map(|item| item.trim().trim_matches('"').to_string())
         .filter(|item| !item.is_empty())
         .collect()
+}
+
+fn bracket_delta(line: &str) -> i32 {
+    let mut delta = 0i32;
+    let mut in_str = false;
+    let mut escaped = false;
+    for byte in line.bytes() {
+        if in_str {
+            if escaped {
+                escaped = false;
+            } else if byte == b'\\' {
+                escaped = true;
+            } else if byte == b'"' {
+                in_str = false;
+            }
+            continue;
+        }
+        match byte {
+            b'"' => in_str = true,
+            b'#' => break,
+            b'[' | b'{' => delta += 1,
+            b']' | b'}' => delta -= 1,
+            _ => {}
+        }
+    }
+    delta
 }
 
 fn scan_manifest(manifest: &str) -> ManifestScan {
@@ -95,7 +121,8 @@ fn scan_manifest(manifest: &str) -> ManifestScan {
     };
     let mut bucket = Bucket::Other;
     let mut header_entry: Option<String> = None;
-    for line in manifest.lines() {
+    let mut lines = manifest.lines().peekable();
+    while let Some(line) = lines.next() {
         let trimmed = line.trim();
         if trimmed.starts_with('[') {
             let header = trimmed.trim_matches(['[', ']']);
@@ -111,14 +138,28 @@ fn scan_manifest(manifest: &str) -> ManifestScan {
         if trimmed.is_empty() || trimmed.starts_with('#') {
             continue;
         }
-        let Some((key, spec)) = trimmed.split_once('=') else {
+        let mut combined = trimmed.to_string();
+        let mut depth = bracket_delta(trimmed);
+        while depth > 0 {
+            let Some(next) = lines.next() else {
+                break;
+            };
+            let next_trimmed = next.trim();
+            if next_trimmed.is_empty() || next_trimmed.starts_with('#') {
+                continue;
+            }
+            combined.push(' ');
+            combined.push_str(next_trimmed);
+            depth += bracket_delta(next_trimmed);
+        }
+        let Some((key, spec)) = combined.split_once('=') else {
             continue;
         };
         let key = key.trim().trim_matches('"');
         match &header_entry {
             Some(name) => {
                 if key == "features" {
-                    let features = features_of(trimmed);
+                    let features = features_of(&combined);
                     let name = name.clone();
                     record(&mut scan, bucket, name, features);
                 }
@@ -191,9 +232,11 @@ fn the_crate_depends_on_the_adopted_tool_crates_only() {
 fn forbidden_markers() -> Vec<String> {
     vec![
         ["std::", "net"].concat(),
+        ["std::os::", "unix::", "net"].concat(),
         ["Tcp", "Stream"].concat(),
         ["Udp", "Socket"].concat(),
         ["System", "Time"].concat(),
+        ["std::time::", "Instant"].concat(),
         ["std::process::", "Command"].concat(),
         ["env::", "var"].concat(),
         ["thread::", "sleep"].concat(),
@@ -202,8 +245,58 @@ fn forbidden_markers() -> Vec<String> {
     ]
 }
 
-/// The code of a Rust source with comments and string literal
-/// contents set aside, so prose is never a finding.
+fn forbidden_keywords() -> Vec<String> {
+    vec![["un", "safe"].concat(), ["ex", "tern"].concat()]
+}
+
+fn forbidden_module_uses() -> Vec<String> {
+    vec![
+        ["std::", "process"].concat(),
+        ["std::", "env"].concat(),
+        ["std::", "thread"].concat(),
+    ]
+}
+
+fn contains_keyword(code: &str, keyword: &str) -> bool {
+    let bytes = code.as_bytes();
+    let is_ident = |b: u8| b.is_ascii_alphanumeric() || b == b'_';
+    code.match_indices(keyword).any(|(at, _)| {
+        let before_ok = at == 0 || !is_ident(bytes[at - 1]);
+        let after = at + keyword.len();
+        let after_ok = after >= bytes.len() || !is_ident(bytes[after]);
+        before_ok && after_ok
+    })
+}
+
+fn raw_string_hashes(bytes: &[u8], i: usize) -> Option<(usize, usize)> {
+    let is_ident = |b: u8| b.is_ascii_alphanumeric() || b == b'_';
+    let r_pos = if bytes[i] == b'r' {
+        if i > 0 && is_ident(bytes[i - 1]) {
+            return None;
+        }
+        i
+    } else if matches!(bytes[i], b'b' | b'c') && i + 1 < bytes.len() && bytes[i + 1] == b'r' {
+        if i > 0 && is_ident(bytes[i - 1]) {
+            return None;
+        }
+        i + 1
+    } else {
+        return None;
+    };
+    let mut k = r_pos + 1;
+    while k < bytes.len() && bytes[k] == b'#' {
+        k += 1;
+    }
+    if k < bytes.len() && bytes[k] == b'"' {
+        Some((k - (r_pos + 1), k + 1))
+    } else {
+        None
+    }
+}
+
+/// The code of a Rust source with comments and string/character
+/// literal contents set aside, so prose is never a finding and
+/// quote character literals never desynchronize string scanning.
 fn code_only(source: &str) -> String {
     let bytes = source.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
@@ -215,10 +308,63 @@ fn code_only(source: &str) -> String {
             }
         } else if bytes[i] == b'/' && i + 1 < bytes.len() && bytes[i + 1] == b'*' {
             i += 2;
-            while i + 1 < bytes.len() && !(bytes[i] == b'*' && bytes[i + 1] == b'/') {
-                i += 1;
+            let mut depth = 1usize;
+            while i + 1 < bytes.len() && depth > 0 {
+                if bytes[i] == b'/' && bytes[i + 1] == b'*' {
+                    depth += 1;
+                    i += 2;
+                } else if bytes[i] == b'*' && bytes[i + 1] == b'/' {
+                    depth -= 1;
+                    i += 2;
+                } else {
+                    i += 1;
+                }
             }
-            i = (i + 2).min(bytes.len());
+            if depth > 0 {
+                i = bytes.len();
+            }
+        } else if let Some((hashes, mut j)) = raw_string_hashes(bytes, i) {
+            out.push(b'"');
+            while j < bytes.len() {
+                if bytes[j] == b'"'
+                    && j + hashes < bytes.len()
+                    && bytes[j + 1..j + 1 + hashes].iter().all(|b| *b == b'#')
+                {
+                    j += 1 + hashes;
+                    break;
+                }
+                j += 1;
+            }
+            out.push(b'"');
+            i = j;
+        } else if bytes[i] == b'\'' {
+            if i + 1 < bytes.len() && bytes[i + 1] == b'\\' {
+                let mut j = i + 2;
+                while j < bytes.len() && bytes[j] != b'\'' && bytes[j] != b'\n' {
+                    if bytes[j] == b'\\' {
+                        j += 1;
+                    }
+                    j += 1;
+                }
+                if j < bytes.len() && bytes[j] == b'\'' {
+                    out.extend_from_slice(b"''");
+                    i = j + 1;
+                    continue;
+                }
+            } else if let Some(ch) = source[i + 1..].chars().next()
+                && ch != '\''
+                && ch != '\n'
+                && ch != '\r'
+            {
+                let close = i + 1 + ch.len_utf8();
+                if close < bytes.len() && bytes[close] == b'\'' {
+                    out.extend_from_slice(b"''");
+                    i = close + 1;
+                    continue;
+                }
+            }
+            out.push(bytes[i]);
+            i += 1;
         } else if bytes[i] == b'"' {
             out.push(b'"');
             i += 1;
@@ -239,9 +385,9 @@ fn code_only(source: &str) -> String {
 }
 
 /// The forbidden markers a source carries. A marker is found
-/// in the literal code, and in the paths the source's use
-/// declarations resolve to, since a grouped import never
-/// spells the path it names whole in the text and the literal
+/// in the literal code, in keywords, and in the paths the source's
+/// use declarations resolve to, since a grouped or aliased import
+/// never spells the path it names whole in the text and the literal
 /// reading alone waves it through.
 fn forbidden_uses(source: &str) -> Vec<String> {
     let code = code_only(source);
@@ -249,10 +395,22 @@ fn forbidden_uses(source: &str) -> Vec<String> {
         .into_iter()
         .filter(|marker| code.contains(marker.as_str()))
         .collect();
+    for keyword in forbidden_keywords() {
+        if contains_keyword(&code, &keyword) && !found.contains(&keyword) {
+            found.push(keyword);
+        }
+    }
     let resolved = resolved_use_paths(&code);
     for marker in forbidden_markers() {
         if !found.contains(&marker) && resolved.iter().any(|path| path.contains(marker.as_str())) {
             found.push(marker);
+        }
+    }
+    for module in forbidden_module_uses() {
+        let glob = format!("{}::*", module);
+        if !found.contains(&module) && resolved.iter().any(|path| path == &module || path == &glob)
+        {
+            found.push(module);
         }
     }
     found
@@ -308,10 +466,15 @@ fn expand_use_tree(tree: &str, prefix: &str, out: &mut Vec<String>) {
         }
         return;
     }
-    if let Some(at) = tree.find("::{") {
-        let joined = join_path(prefix, tree[..at].trim());
-        expand_use_tree(&tree[at + 2..], &joined, out);
-        return;
+    if let Some(open) = tree.find('{')
+        && tree.ends_with('}')
+    {
+        let prefix_part = tree[..open].trim();
+        if let Some(stem) = prefix_part.strip_suffix("::") {
+            let joined = join_path(prefix, stem.trim());
+            expand_use_tree(&tree[open..], &joined, out);
+            return;
+        }
     }
     let leaf = tree.split(" as ").next().unwrap_or(tree).trim();
     if leaf == "self" {
@@ -352,26 +515,125 @@ fn resolved_use_paths(code: &str) -> Vec<String> {
     out
 }
 
+fn rs_files_under(dir: &std::path::Path) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    let mut stack = vec![dir.to_path_buf()];
+    while let Some(current) = stack.pop() {
+        let mut entries: Vec<PathBuf> = std::fs::read_dir(&current)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .collect();
+        entries.sort();
+        for path in entries {
+            if path.is_dir() {
+                stack.push(path);
+            } else if path.extension().is_some_and(|suffix| suffix == "rs") {
+                found.push(path);
+            }
+        }
+    }
+    found
+}
+
 #[test]
 fn crate_uses_no_network_wall_clock_or_randomness_capabilities() {
     let mut offenders = Vec::new();
     let src = root().join("src");
-    for entry in std::fs::read_dir(&src).unwrap() {
-        let path = entry.unwrap().path();
-        if path.extension().is_some_and(|suffix| suffix == "rs") {
-            let source = std::fs::read_to_string(&path).unwrap();
-            for marker in forbidden_uses(&source) {
-                offenders.push((
-                    path.file_name().unwrap().to_string_lossy().into_owned(),
-                    marker,
-                ));
-            }
+    for path in rs_files_under(&src) {
+        let source = std::fs::read_to_string(&path).unwrap();
+        for marker in forbidden_uses(&source) {
+            offenders.push((
+                path.strip_prefix(&src)
+                    .unwrap()
+                    .to_string_lossy()
+                    .into_owned(),
+                marker,
+            ));
         }
     }
     assert!(
         offenders.is_empty(),
         "forbidden capabilities in crate source, {:?}",
         offenders
+    );
+}
+
+#[test]
+fn code_only_handles_quotes_raw_strings_nested_comments_and_expanded_markers() {
+    // HARD-2. Quote character and byte literals must not blind the scan
+    // on src/import.rs or src/pyjson.rs.
+    let import_code = code_only(&std::fs::read_to_string(root().join("src/import.rs")).unwrap());
+    assert!(import_code.contains("fn build_trace"));
+    let pyjson_code = code_only(&std::fs::read_to_string(root().join("src/pyjson.rs")).unwrap());
+    assert!(pyjson_code.contains("fn parse_with_depth"));
+    assert!(pyjson_code.contains("fn read_object"));
+
+    // Quote literals and byte quote literals do not swallow trailing code,
+    // while lifetimes stay intact.
+    let quote_and_spawn = concat!(
+        "fn f<'a>(c: char) -> bool { c == '\"' || c == b'\"' as char }\n",
+        "fn g() { let _ = std::process::",
+        "Command::new(\"x\"); }\n"
+    );
+    assert!(
+        !forbidden_uses(quote_and_spawn).is_empty(),
+        "code after quote char literals must stay visible"
+    );
+
+    // Raw strings keep prose quiet without hiding code after them.
+    let raw_prose = concat!(
+        "fn r() -> &'static str { r#\"std::",
+        "net and std::time::",
+        "Instant\"# }\n"
+    );
+    assert!(forbidden_uses(raw_prose).is_empty());
+    let raw_then_real = concat!(
+        "fn r() -> &'static str { r#\"\"# }\n",
+        "fn bad() { let _ = std::time::",
+        "Instant::now(); }\n"
+    );
+    assert!(
+        forbidden_uses(raw_then_real)
+            .iter()
+            .any(|item| item.contains("Instant"))
+    );
+
+    // Nested block comments are stripped as a unit and code after them scans.
+    let nested = concat!(
+        "/* outer /* inner */ still comment std::",
+        "net */\n",
+        "fn bad() { let _ = std::os::",
+        "unix::net::UnixStream::connect(\"/x\"); }\n"
+    );
+    let nested_found = forbidden_uses(nested);
+    assert_eq!(
+        nested_found,
+        vec![concat!("std::os::", "unix::", "net").to_string()]
+    );
+
+    // Expanded forms: whitespace before brace, module alias, glob, unsafe, extern.
+    let expanded = [
+        concat!("use std::process:: { ", "Command };\n"),
+        concat!("use std::", "process as p;\n"),
+        concat!("use std::", "env::*;\n"),
+        concat!("use std::", "thread as t;\n"),
+        concat!("fn f() { un", "safe {} }\n"),
+        concat!("ex", "tern \"C\" fn c_abi() {}\n"),
+    ];
+    for snippet in expanded {
+        assert!(
+            !forbidden_uses(snippet).is_empty(),
+            "{snippet:?} must be flagged"
+        );
+    }
+    assert!(forbidden_uses("fn safe_name() { let unsafe_flag = 1; }\n").is_empty());
+
+    // Multiline features list in Cargo.toml is parsed whole.
+    let multiline = "[dependencies]\nclap = {\n  version = \"4\",\n  features = [\n    \"derive\",\n    \"env\"\n  ]\n}\n";
+    let scan = scan_manifest(multiline);
+    assert_eq!(
+        scan.runtime.get("clap"),
+        Some(&vec!["derive".to_string(), "env".to_string()])
     );
 }
 

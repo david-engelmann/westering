@@ -321,10 +321,10 @@ fn public_items_with_hidden_marks(source: &str) -> Vec<(String, bool)> {
     items
 }
 
-/// API-16. src/import.rs declares no public item but the nine the
+/// API-16. src/import.rs declares no public item but the ten the
 /// documentation lists and the two only the test suite reads, and
-/// the two carry the hidden mark while the nine do not, as API-17
-/// amends the four of API-16.
+/// the two carry the hidden mark while the ten do not, as API-17
+/// amended the four of API-16 and HARD-4 added load_auto.
 #[test]
 fn api16_the_import_module_documents_nine_items_and_hides_two() {
     let marked = |items: &[(&str, bool)]| {
@@ -338,6 +338,7 @@ fn api16_the_import_module_documents_nine_items_and_hides_two() {
     // API-17 altered this list. The two length limits of the call
     // text are read by nothing outside src/import.rs, so they are
     // private and no longer among the hidden items.
+    // HARD-4 amended API-16 to add load_auto.
     assert_eq!(
         public_items_with_hidden_marks(&read_text("src/import.rs")),
         marked(&[
@@ -347,6 +348,7 @@ fn api16_the_import_module_documents_nine_items_and_hides_two() {
             ("ProgressRule", false),
             ("Sniffed", false),
             ("import_log", false),
+            ("load_auto", false),
             ("load_log", false),
             ("no_format_refusal", false),
             ("sniff_file", false),
