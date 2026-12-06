@@ -473,7 +473,10 @@ def otel_trace():
     row_h = 30
     rows = len(spans) + len(written)
     axis_y = top + rows * row_h + 26
-    body.append(f'<g data-scale="{num(scale)}" data-plot-x="{plot_x}">')
+    # The scale is stated exactly, so a tick placed from it lands where
+    # its line stands on any axis, 6.25 as well as 2.5.
+    stated = f"{scale:.9f}".rstrip("0").rstrip(".")
+    body.append(f'<g data-scale="{stated}" data-plot-x="{plot_x}">')
     for tick in range(0, axis_ms + 1, step_ms):
         x = plot_x + tick * scale
         body.append(f'<g data-tick-ms="{tick}">')
