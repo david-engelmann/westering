@@ -6,6 +6,8 @@ on:
       - main
   pull_request:
   merge_group:
+  schedule:
+    - cron: "0 8 * * 1"
 
 permissions:
   contents: read
@@ -48,7 +50,14 @@ jobs:
       - name: Check the figures match the data they draw
         run: python3 scripts/media/diagrams.py --check
       - name: Check package
-        run: cargo package --locked
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo package --locked
+          PKG_DIR="$(mktemp -d)"
+          trap 'rm -rf "$PKG_DIR"' EXIT
+          tar -xzf target/package/westering-*.crate -C "$PKG_DIR"
+          cargo test --manifest-path "$PKG_DIR"/westering-*/Cargo.toml --doc --offline --locked
 
   msrv:
     runs-on: ubuntu-latest
@@ -73,7 +82,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
           toolchain: stable
+          components: clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Run clippy
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - name: Run tests
         run: cargo test --locked --workspace --no-fail-fast
 
