@@ -692,6 +692,13 @@ fn the_release_check_holds_a_prerelease_and_warns_a_dry_run() {
     assert_eq!(written, "tag=v0.1.0-rc.1\nprerelease=true\n");
     assert_eq!((stdout.as_str(), stderr.as_str()), ("", ""));
 
+    // HARD-20. Amending REL-5 and CRATE-8: hyphens inside prerelease identifiers pass.
+    let (code, written, stdout, stderr) =
+        run_tag_check_version("push", "0.2.0-rc-1", &changelog("0.2.0-rc-1", "\n"));
+    assert_eq!(code, 0, "{stderr}");
+    assert_eq!(written, "tag=v0.2.0-rc-1\nprerelease=true\n");
+    assert_eq!((stdout.as_str(), stderr.as_str()), ("", ""));
+
     // A dry run with an entry under Unreleased warns and passes.
     let (code, written, stdout, stderr) = run_tag_check_version(
         "workflow_dispatch",

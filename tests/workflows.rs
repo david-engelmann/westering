@@ -7,8 +7,8 @@ mod common;
 
 use common::{job_lines, root};
 
-/// The eight actions REL-1 names, at the commit each version tag names.
-const PINNED: [(&str, &str, &str); 8] = [
+/// The eleven actions REL-1, REL-9 and HARD-22 name, at the commit each version tag names.
+const PINNED: [(&str, &str, &str); 11] = [
     (
         "actions/checkout",
         "3d3c42e5aac5ba805825da76410c181273ba90b1",
@@ -48,6 +48,21 @@ const PINNED: [(&str, &str, &str); 8] = [
         "actions/deploy-pages",
         "368f82528645a54fb793d4d04e342629a3f51346",
         "v5.0.1",
+    ),
+    (
+        "dtolnay/rust-toolchain",
+        "683b588c487a69d01f6c6ddf40f036ff682cc2c8",
+        "v1",
+    ),
+    (
+        "Swatinem/rust-cache",
+        "d1527c8f67ef9af357290475d4af4b0fab8f12e0",
+        "v2.9.3",
+    ),
+    (
+        "EmbarkStudios/cargo-deny-action",
+        "bb119f768ea239e765aeaef5769558d4f21213aa",
+        "v2.1.5",
     ),
 ];
 
@@ -157,6 +172,11 @@ fn every_action_is_pinned_to_a_commit_with_its_version() {
             "{action} is pinned elsewhere"
         );
     }
+    assert_eq!(
+        seen.len(),
+        PINNED.len(),
+        "every workflow action is listed in PINNED"
+    );
     // Control. The key finder sees every spelling of the key and no
     // other word.
     for spelling in [
@@ -267,22 +287,48 @@ fn the_dry_run_repeats_the_publish_downloads_and_sums_on_a_dispatch() {
     let workflow = std::fs::read_to_string(root().join(".github/workflows/release.yml")).unwrap();
     let dry = job_lines(&workflow, "dry-run");
     let publish = job_lines(&workflow, "publish");
-    for text in ["actions/download-artifact@", "name: Generate SHA256SUMS"] {
+    let trim_step = |mut lines: Vec<&str>| -> Vec<String> {
+        while lines.last().is_some_and(|line| line.is_empty()) {
+            lines.pop();
+        }
+        lines.into_iter().map(str::to_string).collect()
+    };
+    for text in [
+        "actions/download-artifact@",
+        "name: Generate SHA256SUMS",
+        "name: Check the archive list",
+    ] {
         assert_eq!(
-            step_with(&dry, text),
-            step_with(&publish, text),
+            trim_step(step_with(&dry, text)),
+            trim_step(step_with(&publish, text)),
             "the dry run's step {text:?} differs from the publish job's"
         );
     }
     let download = step_with(&dry, "actions/download-artifact@");
     for line in [
         "path: artifacts",
+        "pattern: release-*",
         "merge-multiple: true",
         "digest-mismatch: error",
     ] {
         assert!(
             download.iter().any(|held| held.trim() == line),
             "the download step lost {line}"
+        );
+    }
+    // HARD-19. Release workflow uses concurrency, preserves existing notes on
+    // reruns, and enables fail_on_unmatched_files on gh-release.
+    assert!(workflow.contains(
+        "concurrency:\n  group: release-${{ github.ref }}\n  cancel-in-progress: false\n"
+    ));
+    let publish_release = step_with(&publish, "softprops/action-gh-release@");
+    for expected in [
+        "generate_release_notes: ${{ steps.release_state.outputs.is_new == 'true' }}",
+        "fail_on_unmatched_files: true",
+    ] {
+        assert!(
+            publish_release.iter().any(|line| line.trim() == expected),
+            "publish release step lacks {expected}"
         );
     }
     assert_eq!(
@@ -362,6 +408,45 @@ fn the_dry_run_repeats_the_publish_downloads_and_sums_on_a_dispatch() {
             vec!["      - name: b"]
         ]
     );
+}
+
+#[test]
+fn workflow_hygiene_covers_pe_imports_crate_doctests_cross_clippy_and_triggers() {
+    // HARD-20, HARD-21, HARD-22.
+    let release = std::fs::read_to_string(root().join(".github/workflows/release.yml")).unwrap();
+    let build = job_lines(&release, "build");
+    let crt_step = step_with(&build, "Check the Windows binary needs no C runtime DLL");
+    let crt_body = crt_step.join("\n");
+    for needle in [
+        "dumpbin.exe",
+        "llvm-objdump",
+        "vcruntime140(_1)?\\.dll",
+        "ucrtbase\\.dll",
+        "api-ms-win-crt-",
+    ] {
+        assert!(crt_body.contains(needle), "Windows CRT step lacks {needle}");
+    }
+
+    let ci = std::fs::read_to_string(root().join(".github/workflows/ci.yml")).unwrap();
+    assert!(ci.contains("schedule:\n    - cron: \"0 8 * * 1\""));
+    let gate = job_lines(&ci, "gate");
+    let package_step = step_with(&gate, "name: Check package").join("\n");
+    assert!(package_step.contains("cargo package --locked"));
+    assert!(package_step.contains(
+        "cargo test --manifest-path \"$PKG_DIR\"/westering-*/Cargo.toml --doc --offline --locked"
+    ));
+
+    let cross = job_lines(&ci, "cross-platform");
+    assert!(cross.iter().any(|l| l.trim() == "components: clippy"));
+    assert!(
+        cross
+            .iter()
+            .any(|l| l.trim()
+                == "run: cargo clippy --locked --workspace --all-targets -- -D warnings")
+    );
+
+    let docs = std::fs::read_to_string(root().join(".github/workflows/docs.yml")).unwrap();
+    assert!(docs.contains("\n  merge_group:\n"));
 }
 
 #[test]
