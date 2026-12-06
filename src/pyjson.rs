@@ -65,12 +65,12 @@ pub fn py_eq(left: &Value, right: &Value) -> bool {
             a.len() == b.len() && a.iter().zip(b.iter()).all(|(x, y)| py_eq(x, y))
         }
         (Value::Object(a), Value::Object(b)) => {
-            if a.len() != b.len() {
-                return false;
-            }
-            let map: BTreeMap<&str, &Value> = b.iter().map(|(k, v)| (k.as_str(), v)).collect();
-            a.iter()
-                .all(|(k, v)| map.get(k.as_str()).is_some_and(|other| py_eq(v, other)))
+            let map_a: BTreeMap<&str, &Value> = a.iter().map(|(k, v)| (k.as_str(), v)).collect();
+            let map_b: BTreeMap<&str, &Value> = b.iter().map(|(k, v)| (k.as_str(), v)).collect();
+            map_a.len() == map_b.len()
+                && map_a
+                    .iter()
+                    .all(|(k, v)| map_b.get(k).is_some_and(|other| py_eq(v, other)))
         }
         _ => false,
     }
@@ -96,15 +96,23 @@ fn int_float_eq(text: &str, value: f64) -> bool {
         Some(rest) => (rest, true),
         None => (text, false),
     };
-    if negative != (value < 0.0) {
+    if negative != (value < 0.0) || value.fract() != 0.0 {
         return false;
     }
-    let mut digit_values: Vec<u8> = Vec::with_capacity(digits.len());
+    let mut digit_values: Vec<u8> = Vec::with_capacity(digits.len().min(309));
     for byte in digits.bytes() {
         if !byte.is_ascii_digit() {
             return false;
         }
-        digit_values.push(byte - b'0');
+        if !digit_values.is_empty() || byte != b'0' {
+            digit_values.push(byte - b'0');
+            if digit_values.len() > 309 {
+                return false;
+            }
+        }
+    }
+    if digit_values.is_empty() {
+        return false;
     }
     cmp_decimal_to_double(&digit_values, 0, value.abs()) == Ordering::Equal
 }

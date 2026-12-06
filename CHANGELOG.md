@@ -7,6 +7,7 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 ### Added
 
 - `--format otel` reads an OpenTelemetry trace export in OTLP JSON, one request or JSON Lines of them, and finds the tool calls under the OpenTelemetry GenAI conventions or the OpenInference ones, with the goal and the declared tools of the trace. `auto` names it when no other reader finds a tool call, and the MCP detect tool takes it.
+- `import::load_auto` reads a path once, sniffs its format from its parsed documents, and loads a native trace, a tool call log or an OpenTelemetry export without reopening the path, so `--format auto` and `westering import` work on FIFOs and other streams that cannot rewind.
 - `--output otlp` on detect, import and intervene prints the answer as an OTLP JSON export request. A stall becomes a span with an error status in the input's own trace, linked to the tool spans that make it, a trace becomes a root span with one span per call, and a session adds its stalls and rescues, ready to post to a collector at `/v1/traces`. The otel format reads a trace westering wrote back as the trace it came from.
 - The `otel` module of the library holds the reader and the three request writers, and examples/otel holds synthetic GenAI and OpenInference exports of one run with the detections and the stall requests detect prints for them. The observability page shows both directions.
 - The README and the docs show five figures drawn by scripts/media/diagrams.py from the committed examples and the performance table, how westering works, what the two detectors catch, an OpenTelemetry trace with the stall span detect writes into it, which rung clears each scenario, and detect time against trace size before and after the performance slice. Each is a self contained SVG with a light and a dark palette, and CI fails when one differs from the data it draws.
@@ -35,6 +36,9 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 ### Fixed
 
 - A token that begins with two dashes and an equals sign, such as `--=x`, is refused at status 2 where the command line reaches it, at the root and after every subcommand, so a help or version token behind it no longer fires, as the argparse the command line follows refuses it.
+- Closed standard error in `src/main.rs` no longer panics, preserving exit status 1 on `westering mcp` and status 120 on output flush failures, and a worker thread panic exits with status 1.
+- Deeply nested `Value` trees drop iteratively without overflowing the stack, `FixturePlayer::judge` checks request depth before cloning, unknown judgment points and confidences above 1.0 are refused, `FixturePlayer::new` refuses an existing unreadable directory, `westering mcp` releases line buffers past 64 KiB, and `tests/hygiene.rs` handles character and byte quotes, raw strings, nested block comments and recursive source trees.
+- OpenAI Responses JSONL records carrying array `output` or `input` stay unwrapped, Anthropic `declared_tools` reads plain string tool names, OpenTelemetry imports fall back past empty null attributes and blank goal texts, `otel::detect_request` checks `spans` length before joining, and `int_float_eq`, `py_eq`, `Value::object`, `otel::declared_tools`, `trace_ids` and `tools_available` avoid quadratic work and duplicate key equality bugs.
 
 ## 0.1.0 - 2026-12-05
 

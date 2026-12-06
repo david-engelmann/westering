@@ -62,9 +62,24 @@ impl Value {
     /// An object from its entries, in the order given. A key given
     /// twice keeps its first position and its last value.
     pub fn object(entries: Vec<(String, Value)>) -> Value {
-        let mut out: Vec<(String, Value)> = Vec::new();
+        if entries.len() <= 8 {
+            let mut out: Vec<(String, Value)> = Vec::with_capacity(entries.len());
+            for (key, value) in entries {
+                set_key(&mut out, key, value);
+            }
+            return Value::Object(out);
+        }
+        let mut out: Vec<(String, Value)> = Vec::with_capacity(entries.len());
+        let mut index: std::collections::HashMap<String, usize> =
+            std::collections::HashMap::with_capacity(entries.len());
         for (key, value) in entries {
-            set_key(&mut out, key, value);
+            match index.get(&key).and_then(|&at| out.get_mut(at)) {
+                Some(entry) => entry.1 = value,
+                None => {
+                    index.insert(key.clone(), out.len());
+                    out.push((key, value));
+                }
+            }
         }
         Value::Object(out)
     }
@@ -132,6 +147,29 @@ fn set_key(entries: &mut Vec<(String, Value)>, key: String, value: Value) {
 impl std::fmt::Display for Value {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(&pyjson::dumps_compact(self))
+    }
+}
+
+/// Drop containers iteratively on a heap work stack so dropping a
+/// deeply nested value on a default thread stack never overflows.
+impl Drop for Value {
+    fn drop(&mut self) {
+        fn drain_children(value: &mut Value, stack: &mut Vec<Value>) {
+            match value {
+                Value::List(items) => stack.append(items),
+                Value::Object(entries) => {
+                    for (_, item) in entries.drain(..) {
+                        stack.push(item);
+                    }
+                }
+                _ => {}
+            }
+        }
+        let mut stack: Vec<Value> = Vec::new();
+        drain_children(self, &mut stack);
+        while let Some(mut next) = stack.pop() {
+            drain_children(&mut next, &mut stack);
+        }
     }
 }
 

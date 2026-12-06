@@ -45,7 +45,7 @@ use std::process::ExitCode;
 
 use clap::{Args, CommandFactory, Parser, Subcommand};
 
-use westering::import::{self, Format, LoadLogError, ProgressRule, Sniffed};
+use westering::import::{self, Format, LoadLogError, ProgressRule};
 use westering::json::{self, Value};
 use westering::otel::{self, ToolSpan};
 use westering::pyjson::decimal_digit_value;
@@ -356,18 +356,7 @@ fn read_trace_input(
             import::import_log(&json::to_compact_string(document), format, rule, "inline")?,
             None,
         )),
-        (ReadAs::Auto, Input::File(path)) => {
-            match import::sniff_file(path).map_err(log_failure)? {
-                Some(Sniffed::Trace) => {
-                    if progress.is_some() {
-                        return Err(anyhow::anyhow!(PROGRESS_ON_TRACE));
-                    }
-                    Ok((read_trace_file(path)?, None))
-                }
-                Some(Sniffed::Log(format)) => read_log_file(path, format, rule),
-                None => Err(import::no_format_refusal(path).into()),
-            }
-        }
+        (ReadAs::Auto, Input::File(path)) => import::load_auto(path, progress).map_err(log_failure),
         (ReadAs::Auto, Input::Inline(_)) => Err(anyhow::anyhow!(AUTO_INLINE)),
     }
 }
@@ -927,7 +916,7 @@ fn answer_clap_error(error: clap::Error) -> ExitCode {
     match print_out(&text) {
         Ok(()) => ExitCode::from(error.exit_code() as u8),
         Err(failure) => {
-            eprintln!("error: {}", failure);
+            let _ = writeln!(std::io::stderr(), "error: {}", failure);
             ExitCode::from(refusal_status(&failure))
         }
     }
@@ -955,7 +944,7 @@ fn main() -> ExitCode {
         .stack_size(512 * 1024 * 1024)
         .spawn(run)
     {
-        Ok(handle) => handle.join().unwrap_or(ExitCode::from(2)),
+        Ok(handle) => handle.join().unwrap_or(ExitCode::from(1)),
         Err(_) => run(),
     }
 }
@@ -991,7 +980,7 @@ fn run() -> ExitCode {
     match outcome {
         Ok(code) => ExitCode::from(code as u8),
         Err(error) => {
-            eprintln!("error: {}", error);
+            let _ = writeln!(std::io::stderr(), "error: {}", error);
             ExitCode::from(refusal_status(&error))
         }
     }

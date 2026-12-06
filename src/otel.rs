@@ -74,6 +74,11 @@ pub struct OtelTrace {
 /// lowercase hex, unless a span carries `westering.trace_id`. A
 /// file whose spans carry no trace id, or the all zero id, takes
 /// its trace id from the file name as every log does.
+///
+/// Reading recurses once per container on the deepest path, as
+/// [`crate::json::parse`] does, so a document near the ceiling needs
+/// a thread stack far larger than the default. The command line runs
+/// on a thread with a stack of 512 MiB for that reason.
 pub fn load_otel(path: &Path, rule: ProgressRule) -> Result<OtelTrace, LoadLogError> {
     let file = read_log_file(path)?;
     import_documents(&file.records, rule, &file.trace_id).map_err(|error| file.refusal(error))
@@ -323,22 +328,26 @@ fn tool_name(span: &Span) -> String {
     }
 }
 
+fn present_attribute<'a>(span: &'a Span, key: &str) -> Option<&'a Value> {
+    span.attribute(key)
+        .filter(|value| !matches!(value, Value::Null))
+}
+
 /// The arguments of a tool span. `tool.parameters` holds the tool's
 /// definition and is never read as the arguments.
 fn arguments_of(span: &Span) -> Arguments {
     openai_arguments(
-        span.attribute("gen_ai.tool.call.arguments")
-            .or_else(|| span.attribute("tool_call.function.arguments"))
-            .or_else(|| span.attribute("input.value")),
+        present_attribute(span, "gen_ai.tool.call.arguments")
+            .or_else(|| present_attribute(span, "tool_call.function.arguments"))
+            .or_else(|| present_attribute(span, "input.value")),
     )
 }
 
 /// The result of a tool span, a text as itself and any other value
 /// as its compact JSON, or none when the span records none.
 fn result_of(span: &Span) -> Option<String> {
-    match span
-        .attribute("gen_ai.tool.call.result")
-        .or_else(|| span.attribute("output.value"))?
+    match present_attribute(span, "gen_ai.tool.call.result")
+        .or_else(|| present_attribute(span, "output.value"))?
     {
         Value::Null => None,
         Value::Str(text) => Some(text.clone()),
@@ -351,7 +360,7 @@ fn list_or_text(value: Option<&Value>) -> Vec<Value> {
     match value {
         Some(Value::List(items)) => items.clone(),
         Some(Value::Str(text)) => match pyjson::parse(text) {
-            Ok(Value::List(items)) => items,
+            Ok(Value::List(ref mut items)) => std::mem::take(items),
             _ => Vec::new(),
         },
         _ => Vec::new(),
@@ -366,23 +375,26 @@ fn goal_words(span: &Span) -> Option<String> {
         span.text("openinference.span.kind"),
         Some("AGENT" | "CHAIN")
     ) && let Some(text) = span.text("input.value")
+        && !text.trim().is_empty()
     {
         return Some(text.to_string());
     }
     let messages = list_or_text(span.attribute("gen_ai.input.messages"));
-    let user = messages
+    for message in messages
         .iter()
-        .find(|message| message.get("role").and_then(Value::as_str) == Some("user"))?;
-    let words: Vec<&str> = items(user.get("parts"))
-        .iter()
-        .filter(|part| part.get("type").and_then(Value::as_str) == Some("text"))
-        .filter_map(|part| part.get("content").and_then(Value::as_str))
-        .collect();
-    if words.is_empty() {
-        None
-    } else {
-        Some(words.join("\n"))
+        .filter(|message| message.get("role").and_then(Value::as_str) == Some("user"))
+    {
+        let words: Vec<&str> = items(message.get("parts"))
+            .iter()
+            .filter(|part| part.get("type").and_then(Value::as_str) == Some("text"))
+            .filter_map(|part| part.get("content").and_then(Value::as_str))
+            .collect();
+        let joined = words.join("\n");
+        if !joined.trim().is_empty() {
+            return Some(joined);
+        }
     }
+    None
 }
 
 /// The name a tool definition gives, at its top or under
@@ -407,20 +419,21 @@ fn declared_tools(span: &Span) -> Vec<String> {
         .iter()
         .filter_map(definition_name)
         .collect();
+    let mut last_place: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
+    for (place, (key, _)) in span.attributes.iter().enumerate() {
+        if key.starts_with("llm.tools.") {
+            last_place.insert(key.as_str(), place);
+        }
+    }
     let mut indexed: Vec<(&str, String)> = Vec::new();
     for (place, (key, value)) in span.attributes.iter().enumerate() {
-        // A key the span repeats is read once, at its last value.
-        if span
-            .attributes
-            .iter()
-            .skip(place + 1)
-            .any(|(later, _)| later == key)
-        {
-            continue;
-        }
         let Some(rest) = key.strip_prefix("llm.tools.") else {
             continue;
         };
+        // A key the span repeats is read once, at its last value.
+        if last_place.get(key.as_str()) != Some(&place) {
+            continue;
+        }
         let Some((index, field)) = rest.split_once('.') else {
             continue;
         };
@@ -504,23 +517,21 @@ pub(crate) fn import_documents(
     // A stable sort, so spans that start together keep the order
     // the file holds them in.
     spans.sort_by(|a, b| int_text_cmp(&a.start, &b.start));
-    let mut trace_ids: Vec<&str> = Vec::new();
+    let mut trace_ids: std::collections::BTreeSet<&str> = std::collections::BTreeSet::new();
     for span in spans.iter().filter(|span| span.is_tool()) {
-        if !trace_ids.contains(&span.trace_id.as_str()) {
-            trace_ids.push(&span.trace_id);
-        }
+        trace_ids.insert(span.trace_id.as_str());
     }
-    let trace_hex = match trace_ids.as_slice() {
-        [] => {
+    let trace_hex = match (trace_ids.len(), trace_ids.iter().next()) {
+        (0, _) | (_, None) => {
             return Err(ImportError(
                 "log holds no tool calls in the otel format".to_string(),
             ));
         }
-        [one] => (*one).to_string(),
-        many => {
+        (1, Some(&one)) => one.to_string(),
+        (many, _) => {
             return Err(ImportError(format!(
                 "log holds tool calls of {} traces in the otel format, and one import reads one trace",
-                many.len()
+                many
             )));
         }
     };
@@ -886,9 +897,10 @@ pub fn trace_request(trace: &Trace) -> Value {
 /// its root.
 pub fn detect_request(trace: &Trace, spans: Option<&[ToolSpan]>, detections: &[Value]) -> Value {
     let joinable = |spans: &&[ToolSpan]| {
-        spans
-            .iter()
-            .all(|span| !span.trace_id.is_empty() && !span.span_id.is_empty())
+        spans.len() == trace.events.len()
+            && spans
+                .iter()
+                .all(|span| !span.trace_id.is_empty() && !span.span_id.is_empty())
             && spans.iter().any(|span| span.start_time_unix_nano != "0")
     };
     let Some(spans) = spans.filter(joinable) else {
