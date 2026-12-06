@@ -12,6 +12,7 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 
 - Updated `SECURITY.md` to document OpenTelemetry trace id disclosure, inner fixture response field disclosures, and the 512 MiB stack warning on `import::load_log`, `import::import_log`, `import::sniff_file`, `import::load_auto`, and `otel::load_otel`.
 - Updated `CONTRIBUTING.md` to list `python3 scripts/check_console_blocks.py` and `cargo package --locked` in the local gate commands.
+- Hardened CI, release, and documentation workflows to run packaged crate documentation tests, run Clippy on macOS and Windows, schedule weekly advisory checks, check release archive lists and Windows PE imports on publish, accept hyphenated prerelease tags, preserve existing release notes on reruns, and pin all workflow actions across workflows.
 
 ### Fixed
 
