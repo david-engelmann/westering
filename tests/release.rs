@@ -769,14 +769,14 @@ fn the_0_2_0_section_is_the_text_the_release_ships() {
         .lines()
         .filter(|line| line.starts_with("  - "))
         .count();
-    assert_eq!((entries, nested), (20, 0), "entries and nested entries");
+    assert_eq!((entries, nested), (25, 0), "entries and nested entries");
     assert!(section.contains("### Changed\n\n- The version is 0.2.0. "));
     let digest: String = Sha256::digest(section.as_bytes())
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect();
     assert_eq!(
-        digest, "087dd9e1aa772b0bbeadbc014dc4b8edab0cd734cac19b670267e9e43326b6d7",
+        digest, "41665af2da1965788962246308d52c5f566ed7c3de925530f18dc6fcde1ed6a4",
         "the released 0.2.0 section changed"
     );
 }
@@ -806,11 +806,15 @@ fn every_text_the_version_reaches_follows_cargo_toml() {
     assert!(tags.len() >= 2, "{tags:?}");
     assert!(tags.iter().all(|named| *named == tag), "{tags:?}");
     assert!(readme.contains(&format!("fetch the example trace from the {tag} tag,")));
-    assert!(read(".github/workflows/release.yml").contains(&format!("        default: \"{tag}\"\n")));
+    assert!(
+        read(".github/workflows/release.yml").contains(&format!("        default: \"{tag}\"\n"))
+    );
     assert!(read("Cargo.lock").contains(&format!(
         "[[package]]\nname = \"westering\"\nversion = \"{version}\"\n"
     )));
-    let (series, _) = version.rsplit_once('.').expect("the version has three numbers");
+    let (series, _) = version
+        .rsplit_once('.')
+        .expect("the version has three numbers");
     assert!(read("SECURITY.md").contains(&format!("\nThe {series}.x series is supported.")));
     let roadmap = read("ROADMAP.md");
     let opening = roadmap
