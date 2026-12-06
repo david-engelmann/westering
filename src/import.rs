@@ -181,6 +181,11 @@ impl Gathered {
 
 /// Read and import one log file. The trace id is the file name
 /// without its last extension, unless the format records one.
+///
+/// Reading recurses once per container on the deepest path, as
+/// [`crate::json::parse`] does, so a document near the ceiling needs
+/// a thread stack far larger than the default. The command line runs
+/// on a thread with a stack of 512 MiB for that reason.
 pub fn load_log(path: &Path, format: Format, rule: ProgressRule) -> Result<Trace, LoadLogError> {
     let file = read_log_file(path)?;
     import_records(&file.records, format, rule, &file.trace_id).map_err(|error| file.refusal(error))
@@ -227,6 +232,11 @@ pub(crate) fn read_log_file(path: &Path) -> Result<LogFile, LoadLogError> {
 /// The text is one JSON document or JSON Lines. The refusal of a
 /// log with no tool calls names the format, so a log read under
 /// the wrong format says so.
+///
+/// Reading recurses once per container on the deepest path, as
+/// [`crate::json::parse`] does, so a document near the ceiling needs
+/// a thread stack far larger than the default. The command line runs
+/// on a thread with a stack of 512 MiB for that reason.
 pub fn import_log(
     text: &str,
     format: Format,
@@ -260,6 +270,11 @@ pub enum Sniffed {
 /// one, so a file sniffed as a format always imports in it. A file
 /// that is none of these sniffs as None, and a file that cannot be read or
 /// parsed is refused exactly as the log reader refuses it.
+///
+/// Reading recurses once per container on the deepest path, as
+/// [`crate::json::parse`] does, so a document near the ceiling needs
+/// a thread stack far larger than the default. The command line runs
+/// on a thread with a stack of 512 MiB for that reason.
 pub fn sniff_file(path: &Path) -> Result<Option<Sniffed>, LoadLogError> {
     let display = py_path_display(path);
     let bytes = std::fs::read(path)
@@ -278,6 +293,54 @@ pub fn no_format_refusal(path: &Path) -> ImportError {
         "log file is in no format auto reads, {}",
         py_path_display(path)
     ))
+}
+
+/// Read, sniff and import one file in a single pass, so non
+/// rewindable inputs such as pipes work under the auto format.
+///
+/// Reading recurses once per container on the deepest path, as
+/// [`crate::json::parse`] does, so a document near the ceiling needs
+/// a thread stack far larger than the default. The command line runs
+/// on a thread with a stack of 512 MiB for that reason.
+pub fn load_auto(
+    path: &Path,
+    progress: Option<ProgressRule>,
+) -> Result<(Trace, Option<Vec<crate::otel::ToolSpan>>), LoadLogError> {
+    let file = read_log_file(path)?;
+    let rule = progress.unwrap_or(ProgressRule::ToolResult);
+    match sniff_documents(&file.records) {
+        Some(Sniffed::Trace) => {
+            if progress.is_some() {
+                return Err(LoadLogError::Import(ImportError(
+                    "progress applies only to an imported format, not to the trace format"
+                        .to_string(),
+                )));
+            }
+            let [document] = file.records.as_slice() else {
+                return Err(LoadLogError::Import(ImportError(format!(
+                    "log file is in no format auto reads, {}",
+                    file.display
+                ))));
+            };
+            Trace::from_dict(document)
+                .map(|trace| (trace, None))
+                .map_err(|error| LoadLogError::Import(ImportError(error.0)))
+        }
+        Some(Sniffed::Log(Format::Otel)) => {
+            crate::otel::import_documents(&file.records, rule, &file.trace_id)
+                .map(|read| (read.trace, Some(read.spans)))
+                .map_err(|error| file.refusal(error))
+        }
+        Some(Sniffed::Log(format)) => {
+            import_records(&file.records, format, rule, &file.trace_id)
+                .map(|trace| (trace, None))
+                .map_err(|error| file.refusal(error))
+        }
+        None => Err(LoadLogError::Import(ImportError(format!(
+            "log file is in no format auto reads, {}",
+            file.display
+        )))),
+    }
 }
 
 fn sniff_documents(documents: &[Value]) -> Option<Sniffed> {
@@ -397,6 +460,19 @@ fn gather(documents: &[Value], format: Format) -> Gathered {
 
 /// The records a container object holds, when it is one.
 fn container_records(document: &Value, format: Format) -> Option<Vec<Value>> {
+    if format == Format::Openai
+        && matches!(
+            document.get("type").and_then(Value::as_str),
+            Some(
+                "function_call"
+                    | "custom_tool_call"
+                    | "function_call_output"
+                    | "custom_tool_call_output"
+            )
+        )
+    {
+        return None;
+    }
     let keys: &[&str] = match format {
         Format::Openai => &["messages", "input", "output"],
         Format::Anthropic => &["messages"],
@@ -426,7 +502,11 @@ fn declared_tools(document: &Value, format: Format) -> Vec<String> {
                     .get("function")
                     .and_then(|function| function.get("name"))
                     .or_else(|| tool.get("name")),
-                Format::Anthropic | Format::Otel => tool.get("name"),
+                Format::Anthropic => match tool {
+                    Value::Str(_) => Some(tool),
+                    _ => tool.get("name"),
+                },
+                Format::Otel => tool.get("name"),
             };
             name.and_then(Value::as_str).map(str::to_string)
         })
@@ -563,10 +643,10 @@ fn gather_anthropic(record: &Value, gathered: &mut Gathered) {
                 for block in blocks {
                     if block.get("type").and_then(Value::as_str) == Some("tool_use") {
                         let tool = string_field(block, "name").unwrap_or_default();
-                        let input = block.get("input").cloned().unwrap_or(Value::Null);
-                        let arguments = match input {
-                            Value::Object(entries) => Arguments::Named(entries),
-                            other => Arguments::Positional(other),
+                        let arguments = match block.get("input") {
+                            Some(Value::Object(entries)) => Arguments::Named(entries.clone()),
+                            Some(other) => Arguments::Positional(other.clone()),
+                            None => Arguments::Positional(Value::Null),
                         };
                         let text = call_text(&tool, &arguments);
                         gathered.add_call(string_field(block, "id"), tool, text);
@@ -591,7 +671,7 @@ pub(crate) enum Arguments {
 pub(crate) fn openai_arguments(arguments: Option<&Value>) -> Arguments {
     match arguments {
         Some(Value::Str(text)) => match pyjson::parse(text) {
-            Ok(Value::Object(entries)) => Arguments::Named(entries),
+            Ok(Value::Object(ref mut entries)) => Arguments::Named(std::mem::take(entries)),
             _ => Arguments::Positional(Value::Str(text.clone())),
         },
         Some(Value::Object(entries)) => Arguments::Named(entries.clone()),
@@ -739,6 +819,7 @@ fn render_string(text: &str, out: &mut String) {
 
 pub(crate) fn build_trace(gathered: Gathered, rule: ProgressRule, trace_id: &str) -> Trace {
     let mut tools_available: Vec<String> = Vec::new();
+    let mut seen_tools: BTreeSet<String> = BTreeSet::new();
     let source: Vec<String> = if gathered.declared_tools.is_empty() {
         gathered
             .calls
@@ -749,7 +830,7 @@ pub(crate) fn build_trace(gathered: Gathered, rule: ProgressRule, trace_id: &str
         gathered.declared_tools.clone()
     };
     for tool in source {
-        if !tools_available.contains(&tool) {
+        if seen_tools.insert(tool.clone()) {
             tools_available.push(tool);
         }
     }

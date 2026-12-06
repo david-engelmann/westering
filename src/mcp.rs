@@ -82,6 +82,9 @@ pub(crate) fn serve() -> anyhow::Result<i32> {
         if let Some(response) = answer_line(&line) {
             write_line(&(json::to_compact_string(&response) + "\n"))?;
         }
+        if line.capacity() > 65_536 {
+            line = Vec::new();
+        }
     }
 }
 

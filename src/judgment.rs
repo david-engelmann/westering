@@ -215,6 +215,9 @@ fn first_extra_key<'a>(record: &'a Value, allowed: &[&str]) -> Option<&'a str> {
 }
 
 fn validate_response(source: &str, point: &str, response: &Value) -> Result<(), JudgmentError> {
+    let Some(expected) = kind_for_point(point) else {
+        return fail(source, "field 'judgment_point' is not a judgment point");
+    };
     if !response.is_object() {
         return fail(source, "response is not an object");
     }
@@ -237,7 +240,6 @@ fn validate_response(source: &str, point: &str, response: &Value) -> Result<(), 
     if kind == "abstention" {
         return Ok(());
     }
-    let expected = kind_for_point(point).unwrap_or_default();
     if kind != expected {
         return fail(
             source,
@@ -349,13 +351,13 @@ const REQUEST_KEY_MAX_DEPTH: usize = 9991;
 /// The canonical key a request is filed under, the compact
 /// sorted dump of the point and the request under one root.
 fn request_key(point: &str, request: &Value) -> Result<String, ParseError> {
+    if deepest_path(request) >= REQUEST_KEY_MAX_DEPTH {
+        return Err(ParseError::TooDeep);
+    }
     let document = Value::object(vec![
         ("point".to_string(), Value::Str(point.to_string())),
         ("request".to_string(), request.clone()),
     ]);
-    if deepest_path(&document) > REQUEST_KEY_MAX_DEPTH {
-        return Err(ParseError::TooDeep);
-    }
     Ok(pyjson::dumps_compact(&document))
 }
 
@@ -477,22 +479,32 @@ impl FixturePlayer {
         }
         let directory_display = py_path_display(directory);
         let mut entries: Vec<(String, PathBuf, String)> = Vec::new();
-        if let Ok(read) = std::fs::read_dir(directory) {
-            for entry in read.flatten() {
-                let name = entry.file_name();
-                // The suffix test reads the name's platform
-                // encoding, the raw bytes on Unix and a UTF-8
-                // superset on Windows. Both spell the ASCII
-                // suffix the same way, so a name passes here
-                // exactly when its last five characters are the
-                // ASCII text of the suffix.
-                if !name.as_encoded_bytes().ends_with(b".json") {
-                    continue;
-                }
-                let name_display = py_path_display(Path::new(&name));
-                let joined = pathlib_join(&directory_display, &name_display);
-                entries.push((joined, entry.path(), name_display));
+        let read = std::fs::read_dir(directory).map_err(|_| {
+            FixtureLoadError::Judgment(JudgmentError(format!(
+                "fixtures directory cannot be read, {}",
+                directory_display
+            )))
+        })?;
+        for entry in read {
+            let entry = entry.map_err(|_| {
+                FixtureLoadError::Judgment(JudgmentError(format!(
+                    "fixtures directory cannot be read, {}",
+                    directory_display
+                )))
+            })?;
+            let name = entry.file_name();
+            // The suffix test reads the name's platform
+            // encoding, the raw bytes on Unix and a UTF-8
+            // superset on Windows. Both spell the ASCII
+            // suffix the same way, so a name passes here
+            // exactly when its last five characters are the
+            // ASCII text of the suffix.
+            if !name.as_encoded_bytes().ends_with(b".json") {
+                continue;
             }
+            let name_display = py_path_display(Path::new(&name));
+            let joined = pathlib_join(&directory_display, &name_display);
+            entries.push((joined, entry.path(), name_display));
         }
         entries.sort_by(|a, b| a.0.cmp(&b.0));
         let mut answers: BTreeMap<String, Value> = BTreeMap::new();
@@ -586,7 +598,7 @@ pub fn trusted(response: Option<&Value>) -> bool {
         _ => return false,
     }
     match response.get("confidence").and_then(finite_float) {
-        Some(confidence) => confidence >= CONFIDENCE_THRESHOLD,
+        Some(confidence) => (CONFIDENCE_THRESHOLD..=1.0).contains(&confidence),
         None => false,
     }
 }
