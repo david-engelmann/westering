@@ -331,11 +331,9 @@ pub fn load_auto(
                 .map(|read| (read.trace, Some(read.spans)))
                 .map_err(|error| file.refusal(error))
         }
-        Some(Sniffed::Log(format)) => {
-            import_records(&file.records, format, rule, &file.trace_id)
-                .map(|trace| (trace, None))
-                .map_err(|error| file.refusal(error))
-        }
+        Some(Sniffed::Log(format)) => import_records(&file.records, format, rule, &file.trace_id)
+            .map(|trace| (trace, None))
+            .map_err(|error| file.refusal(error)),
         None => Err(LoadLogError::Import(ImportError(format!(
             "log file is in no format auto reads, {}",
             file.display
