@@ -4,6 +4,15 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 
 ## Unreleased
 
+### Changed
+
+- Updated `SECURITY.md` to document OpenTelemetry trace id disclosure, inner fixture response field disclosures, and the 512 MiB stack warning on `import::load_log`, `import::import_log`, `import::sniff_file`, `import::load_auto`, and `otel::load_otel`.
+- Updated `CONTRIBUTING.md` to list `python3 scripts/check_console_blocks.py` and `cargo package --locked` in the local gate commands.
+
+### Fixed
+
+- Hardened `install.sh` to enforce HTTPS and TLS 1.2 in the `wget` fallback, print diagnostic errors on metadata and checksum download failures, reject `.`, `..` and leading dashes in tag and target tokens, parse the first `"tag_name"` on single-line JSON, support `--flag=value` forms, strip trailing slashes on the install destination, pass `--` before directory operands, guard `$PATH` under `set -u`, and give Windows installation guidance under MSYS, MINGW and Cygwin.
+
 ## 0.2.0 - 2026-12-06
 
 ### Added
