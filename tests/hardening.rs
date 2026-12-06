@@ -9,7 +9,9 @@ use std::process::{Command, Stdio};
 
 use westering::import::{Format, LoadLogError, ProgressRule, load_auto, load_log};
 use westering::json::{self, Value};
-use westering::judgment::{FixtureLoadError, FixturePlayer, check_answer, trusted};
+#[cfg(unix)]
+use westering::judgment::FixtureLoadError;
+use westering::judgment::{FixturePlayer, check_answer, trusted};
 use westering::otel::{detect_request, load_otel};
 use westering::pyjson::py_eq;
 
