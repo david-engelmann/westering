@@ -150,29 +150,6 @@ impl std::fmt::Display for Value {
     }
 }
 
-/// Drop containers iteratively on a heap work stack so dropping a
-/// deeply nested value on a default thread stack never overflows.
-impl Drop for Value {
-    fn drop(&mut self) {
-        fn drain_children(value: &mut Value, stack: &mut Vec<Value>) {
-            match value {
-                Value::List(items) => stack.append(items),
-                Value::Object(entries) => {
-                    for (_, item) in entries.drain(..) {
-                        stack.push(item);
-                    }
-                }
-                _ => {}
-            }
-        }
-        let mut stack: Vec<Value> = Vec::new();
-        drain_children(self, &mut stack);
-        while let Some(mut next) = stack.pop() {
-            drain_children(&mut next, &mut stack);
-        }
-    }
-}
-
 /// The reason [`parse`] refused a text.
 #[derive(Debug, thiserror::Error)]
 pub enum ParseError {
