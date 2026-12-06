@@ -915,8 +915,12 @@ fn code_only_source(source: &str) -> String {
                 }
             }
         }
-        if bytes[i] == b'"' || (i + 1 < bytes.len() && bytes[i] == b'b' && bytes[i + 1] == b'"') {
-            if bytes[i] == b'b' {
+        let b_str = i + 1 < bytes.len()
+            && bytes[i] == b'b'
+            && bytes[i + 1] == b'"'
+            && (i == 0 || !(bytes[i - 1].is_ascii_alphanumeric() || bytes[i - 1] == b'_'));
+        if bytes[i] == b'"' || b_str {
+            if b_str {
                 i += 2;
             } else {
                 i += 1;
@@ -939,7 +943,11 @@ fn code_only_source(source: &str) -> String {
             continue;
         }
         // Char/byte literals like '"' or '\'' without eating lifetimes like 'a.
-        let char_quote = if i + 1 < bytes.len() && bytes[i] == b'b' && bytes[i + 1] == b'\'' {
+        let char_quote = if i + 1 < bytes.len()
+            && bytes[i] == b'b'
+            && bytes[i + 1] == b'\''
+            && (i == 0 || !(bytes[i - 1].is_ascii_alphanumeric() || bytes[i - 1] == b'_'))
+        {
             Some(i + 1)
         } else if bytes[i] == b'\'' {
             Some(i)
@@ -1023,8 +1031,11 @@ fn extract_loop_body(fn_body: &str) -> Result<String, String> {
     let mut from = 0usize;
     while let Some(offset) = fn_body[from..].find("loop") {
         let pos = from + offset;
-        let prev_ok =
-            pos == 0 || matches!(bytes[pos - 1], b' ' | b'\t' | b'\n' | b'\r' | b'{' | b';');
+        let prev_ok = pos == 0
+            || matches!(
+                bytes[pos - 1],
+                b' ' | b'\t' | b'\n' | b'\r' | b'{' | b';' | b':'
+            );
         let after = &fn_body[pos + "loop".len()..];
         let trimmed = after.trim_start();
         if prev_ok && trimmed.starts_with('{') {
@@ -1034,6 +1045,30 @@ fn extract_loop_body(fn_body: &str) -> Result<String, String> {
         from = pos + "loop".len();
     }
     Err("missing loop block inside serve".to_string())
+}
+
+fn top_level_in_braced_block(block: &str) -> String {
+    let inner = block
+        .strip_prefix('{')
+        .and_then(|rest| rest.strip_suffix('}'))
+        .unwrap_or(block);
+    let mut out = String::with_capacity(inner.len());
+    let mut depth = 0usize;
+    for ch in inner.chars() {
+        match ch {
+            '{' => {
+                depth += 1;
+                out.push(' ');
+            }
+            '}' => {
+                depth = depth.saturating_sub(1);
+                out.push(' ');
+            }
+            _ if depth == 0 => out.push(ch),
+            _ => {}
+        }
+    }
+    out
 }
 
 fn compact_ws(text: &str) -> String {
@@ -1055,7 +1090,8 @@ fn check_serve_calls_release_excess_line_capacity(source: &str) -> Result<(), St
     let code = code_only_source(source);
     let body = extract_fn_body(&code, "fn serve(")?;
     let loop_body = extract_loop_body(&body)?;
-    let compact = compact_ws(&loop_body);
+    let top_level = top_level_in_braced_block(&loop_body);
+    let compact = compact_ws(&top_level);
     let answer_pos = compact
         .find("answer_line(")
         .ok_or_else(|| "serve loop does not call answer_line".to_string())?;
@@ -1063,7 +1099,7 @@ fn check_serve_calls_release_excess_line_capacity(source: &str) -> Result<(), St
         Ok(())
     } else {
         Err(
-            "serve loop does not call release_excess_line_capacity(&mut line) after answer_line"
+            "serve loop does not call release_excess_line_capacity(&mut line) at top level after answer_line"
                 .to_string(),
         )
     }
@@ -1106,9 +1142,10 @@ fn hard14_main_and_mcp_serve_call_their_hardening_helpers() {
         "/* '\"' Ok(handle) => worker_exit_status(handle.join()) */ Ok(handle) => handle.join().unwrap_or(1),",
         1,
     );
+    assert_ne!(main_block_commented, main_src);
     assert!(check_main_calls_worker_exit_status(&main_block_commented).is_err());
 
-    // Control mutations on mcp.rs: deleting, commenting, or moving outside loop fails.
+    // Control mutations on mcp.rs: deleting, commenting, or relocating fails.
     let mcp_deleted = mcp_src.replacen("release_excess_line_capacity(&mut line);", "", 1);
     assert_ne!(mcp_deleted, mcp_src);
     assert!(check_serve_calls_release_excess_line_capacity(&mcp_deleted).is_err());
@@ -1121,12 +1158,33 @@ fn hard14_main_and_mcp_serve_call_their_hardening_helpers() {
     assert_ne!(mcp_commented, mcp_src);
     assert!(check_serve_calls_release_excess_line_capacity(&mcp_commented).is_err());
 
-    let mcp_before_loop = mcp_src
-        .replacen("release_excess_line_capacity(&mut line);", "", 1)
-        .replacen(
-            "loop {",
-            "release_excess_line_capacity(&mut line);\n    loop {",
-            1,
-        );
+    let mcp_before_loop = mcp_deleted.replacen(
+        "loop {",
+        "release_excess_line_capacity(&mut line);\n    loop {",
+        1,
+    );
+    assert!(mcp_before_loop.contains("release_excess_line_capacity(&mut line);\n    loop {"));
     assert!(check_serve_calls_release_excess_line_capacity(&mcp_before_loop).is_err());
+
+    let mcp_before_answer = mcp_deleted.replacen(
+        "line.clear();",
+        "line.clear();\n        release_excess_line_capacity(&mut line);",
+        1,
+    );
+    assert!(
+        mcp_before_answer
+            .contains("line.clear();\n        release_excess_line_capacity(&mut line);")
+    );
+    assert!(check_serve_calls_release_excess_line_capacity(&mcp_before_answer).is_err());
+
+    let mcp_inside_if_let = mcp_deleted.replacen(
+        "if let Some(response) = answer_line(&line) {",
+        "if let Some(response) = answer_line(&line) {\n            release_excess_line_capacity(&mut line);",
+        1,
+    );
+    assert!(
+        mcp_inside_if_let
+            .contains("answer_line(&line) {\n            release_excess_line_capacity(&mut line);")
+    );
+    assert!(check_serve_calls_release_excess_line_capacity(&mcp_inside_if_let).is_err());
 }
