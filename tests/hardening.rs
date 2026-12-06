@@ -136,14 +136,19 @@ fn run_cli_with_fifo(
     fifo: &Path,
 ) -> common::CliOutput {
     use std::io::Read;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::time::{Duration, Instant};
     let payload_owned = payload.to_vec();
     let fifo_owned = fifo.to_path_buf();
+    let writer_opened = Arc::new(AtomicBool::new(false));
+    let writer_opened_flag = Arc::clone(&writer_opened);
     let writer = std::thread::spawn(move || {
         let mut handle = std::fs::OpenOptions::new()
             .write(true)
             .open(&fifo_owned)
             .expect("open fifo for write");
+        writer_opened_flag.store(true, Ordering::Release);
         let _ = handle.write_all(&payload_owned);
     });
     let fifo_str = fifo.to_string_lossy().into_owned();
@@ -183,7 +188,9 @@ fn run_cli_with_fifo(
             None if Instant::now() >= deadline => {
                 let _ = child.kill();
                 let _ = child.wait();
-                let _ = std::fs::File::open(fifo);
+                if !writer_opened.load(Ordering::Acquire) {
+                    let _ = std::fs::File::open(fifo);
+                }
                 let _ = stdout_reader.join();
                 let _ = stderr_reader.join();
                 let _ = writer.join();
@@ -194,6 +201,9 @@ fn run_cli_with_fifo(
     };
     let stdout = stdout_reader.join().expect("stdout reader finishes");
     let stderr = stderr_reader.join().expect("stderr reader finishes");
+    if !writer_opened.load(Ordering::Acquire) {
+        let _ = std::fs::File::open(fifo);
+    }
     writer.join().expect("fifo writer thread finishes");
     common::CliOutput {
         code: status.code().unwrap_or(-1),
@@ -330,18 +340,22 @@ fn hard5_deep_judge_reader_docs_and_value_moves() {
     let player = FixturePlayer::new(dir.path()).expect("empty fixtures dir loads");
 
     let handle = std::thread::Builder::new()
-        .stack_size(16 * 1024 * 1024)
+        .stack_size(512 * 1024)
         .spawn(move || {
             let mut obj_chain = Value::Str("leaf".to_string());
-            for _ in 0..10_100 {
+            for _ in 0..20_000 {
                 obj_chain = Value::Object(vec![("next".to_string(), obj_chain)]);
             }
             assert_eq!(player.judge("severity", &obj_chain), None);
+            let mut cur = obj_chain;
+            while let Value::Object(mut entries) = cur {
+                cur = entries.pop().map(|(_, child)| child).unwrap_or(Value::Null);
+            }
         })
         .expect("worker spawns");
     handle
         .join()
-        .expect("deep judge request refuses cleanly on stack");
+        .expect("deep judge request refuses without cloning on 512 KiB stack");
 
     let root = common::root();
     let import_src = std::fs::read_to_string(root.join("src/import.rs")).expect("read import.rs");
@@ -396,7 +410,11 @@ fn hard5_deep_judge_reader_docs_and_value_moves() {
 /// and `FixturePlayer::new` refuses an unreadable directory.
 #[test]
 fn hard6_judgment_point_confidence_and_unreadable_dir() {
-    let empty_kind = Value::object(vec![("kind".to_string(), Value::Str(String::new()))]);
+    let empty_kind = Value::object(vec![
+        ("kind".to_string(), Value::Str(String::new())),
+        ("confidence".to_string(), Value::Float(0.9)),
+        ("choice".to_string(), Value::Str("recovering".to_string())),
+    ]);
     let abstention = Value::object(vec![(
         "kind".to_string(),
         Value::Str("abstention".to_string()),
@@ -620,6 +638,10 @@ fn hard8_linear_dedup_huge_int_float_and_duplicate_key_equality() {
         ("a".to_string(), Value::Int("1".to_string())),
         ("a".to_string(), Value::Int("2".to_string())),
     ]);
+    let dup_same = Value::Object(vec![
+        ("a".to_string(), Value::Int("2".to_string())),
+        ("a".to_string(), Value::Int("2".to_string())),
+    ]);
     let distinct = Value::Object(vec![
         ("a".to_string(), Value::Int("2".to_string())),
         ("b".to_string(), Value::Int("3".to_string())),
@@ -627,6 +649,8 @@ fn hard8_linear_dedup_huge_int_float_and_duplicate_key_equality() {
     let single = Value::Object(vec![("a".to_string(), Value::Int("2".to_string()))]);
     assert!(!py_eq(&dup, &distinct));
     assert!(!py_eq(&distinct, &dup));
+    assert!(!py_eq(&dup_same, &distinct));
+    assert!(!py_eq(&distinct, &dup_same));
     assert!(py_eq(&dup, &single));
     assert!(py_eq(&single, &dup));
 
