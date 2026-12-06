@@ -620,8 +620,9 @@ fn markdown_files(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
 }
 
 // CRATE-9 adds what a result and a refusal can show, and the version
-// line, to the scope CRATE-5 holds.
-const SECURITY_SCOPE: &str = "westering runs offline as a local command line tool, as an MCP server over standard input and output, and as a Rust library. It opens no network sockets, reads only the files and directories handed to it, on its command line or in a tool call of `westering mcp`, and writes nothing but its JSON document, its help text, its version line or its MCP response lines to standard output and its refusal text to standard error. The MCP server reads any file or directory a tool call names that the user who starts it can read, by an absolute path or by a path from the directory the client starts it in. A client that relays the tool calls of a model therefore lets the model choose those files. A file that reads as a trace or a log has its trace id returned in the result, or for a log its file name without the extension, and its tool names and calls as well when a stall is found. A refusal can name the path and tell whether the file could be read, and a refusal of a fixtures directory can name a file in it and a top level field of that file.";
+// line, to the scope CRATE-5 holds. HARD-17 adds OTel trace id and
+// inner response disclosure plus the importer and OTel stack notes.
+const SECURITY_SCOPE: &str = "westering runs offline as a local command line tool, as an MCP server over standard input and output, and as a Rust library. It opens no network sockets, reads only the files and directories handed to it, on its command line or in a tool call of `westering mcp`, and writes nothing but its JSON document, its help text, its version line or its MCP response lines to standard output and its refusal text to standard error. The MCP server reads any file or directory a tool call names that the user who starts it can read, by an absolute path or by a path from the directory the client starts it in. A client that relays the tool calls of a model therefore lets the model choose those files. A file that reads as a trace or a log has its trace id returned in the result, or for an OpenTelemetry export its `westering.trace_id` attribute or OTel `traceId` hex when present, or otherwise for a log its file name without the extension, and its tool names and calls as well when a stall is found. A refusal can name the path and tell whether the file could be read, and a refusal of a fixtures directory can name a file in it, a top level field of that file, an unknown field inside `response` or an unexpected `response.kind` value.";
 
 #[test]
 fn the_security_policy_covers_the_mcp_server() {
@@ -835,4 +836,37 @@ fn the_tag_reader_finds_only_tags() {
         "{raw}v0.2.0/a {raw}main/b {raw}vendor/c {raw}v1/d https://raw.githubusercontent.com/other/westering/v9.9.9/e"
     );
     assert_eq!(raw_tags(&text), ["v0.2.0", "v1"]);
+}
+
+#[test]
+fn security_policy_lists_all_stack_sensitive_readers_and_contributing_lists_full_gate() {
+    // HARD-17 and HARD-18. SECURITY.md lists the importer and OTel
+    // readers requiring the 512 MiB stack, and CONTRIBUTING.md lists
+    // scripts/check_console_blocks.py and cargo package --locked in its gate.
+    let security = read("SECURITY.md");
+    for symbol in [
+        "`westering.trace_id`",
+        "`traceId`",
+        "`response.kind`",
+        "`json::parse`",
+        "`trace::load_trace`",
+        "`judgment::load_fixture_file`",
+        "`FixturePlayer::new`",
+        "`import::load_log`",
+        "`import::import_log`",
+        "`import::sniff_file`",
+        "`import::load_auto`",
+        "`otel::load_otel`",
+    ] {
+        assert!(security.contains(symbol), "SECURITY.md omits {symbol}");
+    }
+
+    let contributing = read("CONTRIBUTING.md");
+    let gate_section = contributing
+        .split("\n## Local gate\n")
+        .nth(1)
+        .and_then(|rest| rest.split("\n## ").next())
+        .expect("CONTRIBUTING.md has a Local gate section");
+    assert!(gate_section.contains("python3 scripts/check_console_blocks.py"));
+    assert!(gate_section.contains("cargo package --locked"));
 }
