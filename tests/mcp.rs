@@ -249,6 +249,8 @@ fn anthropic_loop_log() -> String {
     )
 }
 
+// Altered by HARD-9 and HARD-13 so temporary directories created by
+// `scratch_file` are removed when each test finishes.
 struct ScratchFile {
     dir: std::path::PathBuf,
     path: String,

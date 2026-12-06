@@ -669,7 +669,7 @@ pub(crate) enum Arguments {
 pub(crate) fn openai_arguments(arguments: Option<&Value>) -> Arguments {
     match arguments {
         Some(Value::Str(text)) => match pyjson::parse(text) {
-            Ok(Value::Object(ref mut entries)) => Arguments::Named(std::mem::take(entries)),
+            Ok(Value::Object(entries)) => Arguments::Named(entries),
             _ => Arguments::Positional(Value::Str(text.clone())),
         },
         Some(Value::Object(entries)) => Arguments::Named(entries.clone()),

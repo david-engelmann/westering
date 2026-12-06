@@ -906,18 +906,18 @@ fn preprocess(tokens: &[OsString]) -> Preprocess {
 /// and 1 under a larger one, with the tool's one error line,
 /// rather than exiting 0 over a print whose failure was
 /// discarded.
-fn answer_clap_error(error: clap::Error) -> ExitCode {
+fn answer_clap_error(error: clap::Error) -> u8 {
     if error.use_stderr() {
         let code = error.exit_code();
         let _ = error.print();
-        return ExitCode::from(code as u8);
+        return code as u8;
     }
     let text = error.render().to_string();
     match print_out(&text) {
-        Ok(()) => ExitCode::from(error.exit_code() as u8),
+        Ok(()) => error.exit_code() as u8,
         Err(failure) => {
             let _ = writeln!(std::io::stderr(), "error: {}", failure);
-            ExitCode::from(refusal_status(&failure))
+            refusal_status(&failure)
         }
     }
 }
@@ -925,11 +925,17 @@ fn answer_clap_error(error: clap::Error) -> ExitCode {
 /// Answer a fired help or version token by handing clap the one
 /// invocation that displays it, so the text is clap's own and it
 /// passes through the failed write discipline of answer_clap_error.
-fn answer_display(argv: Vec<OsString>) -> ExitCode {
+fn answer_display(argv: Vec<OsString>) -> u8 {
     match Cli::try_parse_from(argv) {
-        Ok(_) => ExitCode::from(0),
+        Ok(_) => 0,
         Err(error) => answer_clap_error(error),
     }
+}
+
+/// Map a worker thread join outcome to its process exit status,
+/// turning a worker thread panic into exit status 1.
+fn worker_exit_status(outcome: std::thread::Result<u8>) -> u8 {
+    outcome.unwrap_or(1)
 }
 
 fn main() -> ExitCode {
@@ -940,16 +946,17 @@ fn main() -> ExitCode {
     // binary therefore runs on a worker thread with a stack sized
     // for that depth, so a document at the ceiling is refused or
     // carried on the tool's own terms and never on the stack's.
-    match std::thread::Builder::new()
+    let status = match std::thread::Builder::new()
         .stack_size(512 * 1024 * 1024)
         .spawn(run)
     {
-        Ok(handle) => handle.join().unwrap_or(ExitCode::from(1)),
+        Ok(handle) => worker_exit_status(handle.join()),
         Err(_) => run(),
-    }
+    };
+    ExitCode::from(status)
 }
 
-fn run() -> ExitCode {
+fn run() -> u8 {
     let mut args = std::env::args_os();
     let program = args.next().unwrap_or_else(|| OsString::from("westering"));
     let rest: Vec<OsString> = args.collect();
@@ -978,10 +985,10 @@ fn run() -> ExitCode {
         Command::Mcp => mcp::serve(),
     };
     match outcome {
-        Ok(code) => ExitCode::from(code as u8),
+        Ok(code) => code as u8,
         Err(error) => {
             let _ = writeln!(std::io::stderr(), "error: {}", error);
-            ExitCode::from(refusal_status(&error))
+            refusal_status(&error)
         }
     }
 }
@@ -1935,5 +1942,15 @@ mod tests {
             spoken_list(&format_names()),
             "trace, openai, anthropic, otel and auto"
         );
+    }
+
+    /// HARD-1 and HARD-13. A panicked worker thread outcome maps to
+    /// exit status 1 while normal statuses pass through untouched.
+    #[test]
+    fn hard1_worker_panic_returns_status_1() {
+        assert_eq!(worker_exit_status(Ok(0)), 0);
+        assert_eq!(worker_exit_status(Ok(2)), 2);
+        assert_eq!(worker_exit_status(Ok(120)), 120);
+        assert_eq!(worker_exit_status(Err(Box::new("simulated panic"))), 1);
     }
 }

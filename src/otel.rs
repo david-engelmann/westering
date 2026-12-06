@@ -360,7 +360,7 @@ fn list_or_text(value: Option<&Value>) -> Vec<Value> {
     match value {
         Some(Value::List(items)) => items.clone(),
         Some(Value::Str(text)) => match pyjson::parse(text) {
-            Ok(Value::List(ref mut items)) => std::mem::take(items),
+            Ok(Value::List(items)) => items,
             _ => Vec::new(),
         },
         _ => Vec::new(),

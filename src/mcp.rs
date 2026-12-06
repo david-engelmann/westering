@@ -62,6 +62,17 @@ const DETECT_ARGUMENTS: [&str; 4] = ["trace", "path", "format", "progress"];
 /// The argument names the intervene tool takes.
 const INTERVENE_ARGUMENTS: [&str; 2] = ["scenario", "fixtures"];
 
+/// Threshold above which `serve` releases excess line buffer capacity.
+const LINE_BUFFER_RETAIN_CAP: usize = 65_536;
+
+/// Release excess stdin line buffer capacity after large requests so one
+/// oversized inline trace does not pin peak heap across subsequent calls.
+fn release_excess_line_capacity(line: &mut Vec<u8>) {
+    if line.capacity() > LINE_BUFFER_RETAIN_CAP {
+        *line = Vec::new();
+    }
+}
+
 /// Serve until standard input ends, and answer the exit status.
 ///
 /// A response standard output cannot take ends the server as an
@@ -82,9 +93,7 @@ pub(crate) fn serve() -> anyhow::Result<i32> {
         if let Some(response) = answer_line(&line) {
             write_line(&(json::to_compact_string(&response) + "\n"))?;
         }
-        if line.capacity() > 65_536 {
-            line = Vec::new();
-        }
+        release_excess_line_capacity(&mut line);
     }
 }
 
@@ -543,4 +552,22 @@ fn run_intervene(arguments: &Value) -> Result<Value, String> {
         Some(_) => return Err("fixtures must be a non-empty string".to_string()),
     };
     intervene_document(scenario, fixtures).map_err(|error| error.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// HARD-9 and HARD-13. Line buffers above 64 KiB are released while
+    /// buffers at or below 64 KiB keep their capacity.
+    #[test]
+    fn hard9_line_buffer_capacity_above_limit_is_released() {
+        let mut oversized = Vec::with_capacity(LINE_BUFFER_RETAIN_CAP + 1);
+        release_excess_line_capacity(&mut oversized);
+        assert_eq!(oversized.capacity(), 0);
+
+        let mut at_limit = Vec::with_capacity(LINE_BUFFER_RETAIN_CAP);
+        release_excess_line_capacity(&mut at_limit);
+        assert!(at_limit.capacity() >= LINE_BUFFER_RETAIN_CAP);
+    }
 }

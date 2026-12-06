@@ -36,9 +36,9 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 ### Fixed
 
 - A token that begins with two dashes and an equals sign, such as `--=x`, is refused at status 2 where the command line reaches it, at the root and after every subcommand, so a help or version token behind it no longer fires, as the argparse the command line follows refuses it.
-- Closed standard error in `src/main.rs` no longer panics, preserving exit status 1 on `westering mcp` and status 120 on output flush failures, and a worker thread panic exits with status 1.
-- Deeply nested `Value` trees drop iteratively without overflowing the stack, `FixturePlayer::judge` checks request depth before cloning, unknown judgment points and confidences above 1.0 are refused, `FixturePlayer::new` refuses an existing unreadable directory, `westering mcp` releases line buffers past 64 KiB, and `tests/hygiene.rs` handles character and byte quotes, raw strings, nested block comments and recursive source trees.
-- OpenAI Responses JSONL records carrying array `output` or `input` stay unwrapped, Anthropic `declared_tools` reads plain string tool names, OpenTelemetry imports fall back past empty null attributes and blank goal texts, `otel::detect_request` checks `spans` length before joining, and `int_float_eq`, `py_eq`, `Value::object`, `otel::declared_tools`, `trace_ids` and `tools_available` avoid quadratic work and duplicate key equality bugs.
+- Closed standard error no longer panics when writing refusals or clap displays, preserving exit status 1 on an internal failure such as the MCP server and status 120 on output flush failures, and a worker thread panic exits with status 1 instead of 2.
+- Judgment evaluation checks request depth before cloning, unknown judgment points are refused before reading abstention or kind, confidences above 1.0 are no longer trusted, an existing unreadable fixtures directory is refused, the MCP server releases line buffers past 64 KiB between calls, and the capability hygiene check scans recursively across character quotes, byte quotes, raw strings and nested block comments.
+- OpenAI Responses JSONL records carrying array `output` or `input` stay unwrapped, Anthropic tool declarations read plain string tool names, OpenTelemetry imports fall back past empty null attributes and blank goal texts, `otel::detect_request` checks `spans` length before joining, and integer-float equality, duplicate-key object equality, object construction and OpenTelemetry and importer deduplication avoid quadratic work.
 
 ## 0.1.0 - 2026-12-05
 
