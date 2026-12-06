@@ -321,6 +321,21 @@ fn the_dry_run_repeats_the_publish_downloads_and_sums_on_a_dispatch() {
     assert!(workflow.contains(
         "concurrency:\n  group: release-${{ github.ref }}\n  cancel-in-progress: false\n"
     ));
+    let release_state =
+        step_with(&publish, "name: Check whether the release already exists").join("\n");
+    for expected in [
+        "GH_REPO: ${{ github.repository }}",
+        "gh release view \"$TAG\"",
+        "release not found",
+        "echo \"is_new=false\"",
+        "echo \"is_new=true\"",
+        "exit 1",
+    ] {
+        assert!(
+            release_state.contains(expected),
+            "release_state step lacks {expected}"
+        );
+    }
     let publish_release = step_with(&publish, "softprops/action-gh-release@");
     for expected in [
         "generate_release_notes: ${{ steps.release_state.outputs.is_new == 'true' }}",
