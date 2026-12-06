@@ -5,7 +5,7 @@ description: Check your own log, or a recorded trace of your tool calls, for loo
 
 # westering
 
-westering is an offline command line tool. `westering detect` reads a JSON trace of tool calls, or an OpenAI or Anthropic tool call log, and reports looping and tool fixation stalls. `westering import` prints the trace a log reads as. `westering intervene` runs one of six scripted sandbox scenarios through a graded rescue ladder (nudge, sharper prompt, smaller subtask, fork). It reads only the files you hand it, makes no network calls, and calls no model.
+westering is an offline command line tool. `westering detect` reads a JSON trace of tool calls, an OpenAI or Anthropic tool call log, or with `--format otel` an OpenTelemetry trace export, and reports looping and tool fixation stalls. `westering import` prints the trace a log reads as. `westering intervene` runs one of six scripted sandbox scenarios through a graded rescue ladder (nudge, sharper prompt, smaller subtask, fork). It reads only the files you hand it, makes no network calls, and calls no model.
 
 ## Requirements
 
