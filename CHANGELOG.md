@@ -4,6 +4,10 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 
 ## Unreleased
 
+### Added
+
+- The README carries a HOL Registry badge that shows the live release and scan status of the plugin and links to its listing, and the plugin manifest names the handbook as its documentation link.
+
 ### Changed
 
 - Updated `SECURITY.md` to document OpenTelemetry trace id disclosure, inner fixture response field disclosures, and the 512 MiB stack warning on `import::load_log`, `import::import_log`, `import::sniff_file`, `import::load_auto`, and `otel::load_otel`.
