@@ -6,7 +6,7 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 
 ### Added
 
-- The README carries a HOL Registry badge that shows the registry's live scan of the plugin and links to its listing, and the plugin manifest names the handbook as its documentation link.
+- The README carries a HOL Registry badge that shows the live release and scan status of the plugin and links to its listing, and the plugin manifest names the handbook as its documentation link.
 
 ### Changed
 
