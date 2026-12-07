@@ -712,7 +712,9 @@ const PLUGIN_INSTALL: &str = "The plugin carries the skill and the MCP server bu
 
 #[test]
 fn the_repository_is_a_claude_code_plugin_and_its_marketplace() {
-    // LAUNCH-8.
+    // LAUNCH-8. REG-1 amends it, so the manifest also gives the
+    // handbook as documentationUrl right after the repository, and
+    // the derived equality of objects holds the field and its place.
     let plugin = format!(
         r#"{{
   "name": "westering",
@@ -721,6 +723,7 @@ fn the_repository_is_a_claude_code_plugin_and_its_marketplace() {
   "author": {{"name": "david-engelmann", "url": "https://github.com/david-engelmann"}},
   "homepage": {},
   "repository": {},
+  "documentationUrl": "https://david-engelmann.github.io/westering/",
   "license": {},
   "keywords": {},
   "icon": "./docs/media/icon.png",
