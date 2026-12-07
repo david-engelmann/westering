@@ -8,6 +8,7 @@
   },
   "homepage": "https://david-engelmann.github.io/westering/",
   "repository": "https://github.com/david-engelmann/westering",
+  "documentationUrl": "https://david-engelmann.github.io/westering/",
   "license": "MIT",
   "keywords": ["agents", "llm", "mcp", "claude-code", "stall-detection"],
   "icon": "./docs/media/icon.png",
