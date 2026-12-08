@@ -119,10 +119,11 @@ fn built_pages(summary: &str) -> Vec<String> {
 
 #[test]
 fn the_docs_workflow_checks_every_page_the_handbook_builds() {
-    // DOC-3.
+    // DOC-3. REG-6 amends it, so the handbook builds 18 pages, the
+    // privacy page among them, and the count follows.
     let mut checked = checked_pages(&read(".github/workflows/docs.yml"));
     let mut built = built_pages(&read("book/src/SUMMARY.md"));
-    assert_eq!(built.len(), 17, "{built:?}");
+    assert_eq!(built.len(), 18, "{built:?}");
     checked.sort_unstable();
     built.sort_unstable();
     assert_eq!(checked, built);
