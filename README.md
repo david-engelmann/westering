@@ -141,6 +141,7 @@ Detect reads the traces an OpenTelemetry stack records too, under the GenAI or t
 
 - [Reading the contract](https://github.com/david-engelmann/westering/blob/main/docs/contract.md), how CONTRACT.md, the spec, is ordered
 - [Contributing](https://github.com/david-engelmann/westering/blob/main/CONTRIBUTING.md) and [security policy](https://github.com/david-engelmann/westering/blob/main/SECURITY.md)
+- [Privacy and terms](https://github.com/david-engelmann/westering/blob/main/docs/privacy.md), what westering does with your data and the license it ships under
 
 ## Use with an AI agent
 
@@ -164,11 +165,19 @@ claude plugin install westering --marketplace david-engelmann/westering
 
 Inside a session the same step is `/plugin install westering --marketplace david-engelmann/westering`.
 
+In Codex the repository installs as a plugin from its marketplace in two steps.
+
+```sh
+codex plugin marketplace add david-engelmann/westering
+codex plugin add westering@westering
+```
+
 What was tested. The skill was loaded and used inside Claude Code 2.1.326, and [An agent uses the skill](https://github.com/david-engelmann/westering/blob/main/docs/agent-session.md) shows each session step by step, every westering command and tool call the agent made with what it returned.
 
 - The steps above were run in an empty directory, with the binary installed from crates.io and the skill copied into a temporary home folder instead of a real one, and every command in SKILL.md printed the output the skill shows.
 - Before the release, with a build of westering from this repository first on the path, two print mode sessions in a synthetic project used the skill, and a third reached the same tools through `westering mcp`.
 - The plugin manifests pass `claude plugin validate --strict` on Claude Code 2.1.326, and a print session given the plugin with `--plugin-dir` reported its server connected with both tools and its skill loaded.
+- The Codex install was run with codex-cli 0.153.4 under a scratch Codex home, which listed westering 0.2.0 as enabled with its server run as `westering mcp` and its skill in place.
 
 ## Install
 

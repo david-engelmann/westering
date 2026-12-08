@@ -22,5 +22,6 @@ They explain how westering reads a trace, what its detectors catch, how the resc
 | [Examples](https://github.com/david-engelmann/westering/blob/main/examples/README.md) | The committed example traces and logs, the six session records, and the script that checks them |
 | [Terminal demo](demo.md) | A captured session from a fresh build |
 | [FAQ](faq.md) | Common questions about scope, input, and output |
+| [Privacy and terms](privacy.md) | What westering does with your data, and the license it ships under |
 | [An agent uses the skill](agent-session.md) | Three Claude Code sessions, two that load the Agent Skill and one that calls the MCP server, each tool call and result, and the answer the agent gave |
 | [Reading the contract](contract.md) | How CONTRACT.md, the spec, is ordered, and every section in it with the obligations it holds |

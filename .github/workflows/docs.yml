@@ -38,7 +38,7 @@ jobs:
         run: |
           set -euo pipefail
           ./mdbook build book
-          for page in index.html introduction.html install.html cli.html mcp.html import.html observability.html bring-your-own-trace.html trace-format.html detectors.html ladder.html judgment-fixtures.html performance.html demo.html agent-session.html faq.html contract.html; do
+          for page in index.html introduction.html install.html cli.html mcp.html import.html observability.html bring-your-own-trace.html trace-format.html detectors.html ladder.html judgment-fixtures.html performance.html demo.html agent-session.html faq.html privacy.html contract.html; do
             test -f "target/book/${page}"
           done
       - name: Upload Pages artifact
