@@ -74,3 +74,4 @@ The table lists every section of the contract in order, with the identifiers of 
 | Registry slice, the HOL listing | REG-1 to REG-2 | 2 |
 | Hardening slice, CI and release workflow hygiene | HARD-19 to HARD-22 | 4 |
 | README hero polish slice | DOC-6 to DOC-8 | 3 |
+| Registry slice, the Codex manifest and the privacy page | REG-3 to REG-8 | 6 |
