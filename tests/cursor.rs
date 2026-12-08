@@ -141,7 +141,11 @@ fn the_install_pages_give_the_cursor_install() {
         .find("\n## As a Cursor plugin\n\nCursor installs the same repository from its marketplace with the skill and the MCP server, once the binary is installed.\n\n")
         .expect("the Cursor plugin section");
     assert!(codex < cursor);
-    assert!(install[cursor..].contains(CURSOR_INSTALL));
+    let cursor_section = install[cursor + 1..]
+        .split("\n## ")
+        .next()
+        .expect("cursor section bounded");
+    assert!(cursor_section.contains(CURSOR_INSTALL));
 
     let readme = read("README.md");
     let codex_block = "```sh\ncodex plugin marketplace add david-engelmann/westering\ncodex plugin add westering@westering\n```\n\nIn Cursor the repository installs from its marketplace URL in one step.\n\n";
