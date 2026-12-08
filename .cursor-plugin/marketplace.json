@@ -1,0 +1,16 @@
+{
+  "name": "westering",
+  "owner": {
+    "name": "david-engelmann"
+  },
+  "metadata": {
+    "description": "The westering plugin, listed from the repository that builds it."
+  },
+  "plugins": [
+    {
+      "name": "westering",
+      "source": "./",
+      "description": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall."
+    }
+  ]
+}

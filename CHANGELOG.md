@@ -6,6 +6,8 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 
 ### Added
 
+- The repository is a Cursor plugin as well. `.cursor-plugin/plugin.json` and `.cursor-plugin/marketplace.json` provide the metadata, skill, and MCP server links for the Cursor Marketplace, and `docs/install.md` and `README.md` document the marketplace install command.
+- CI runs the pinned HOL AI plugin scanner on every push and pull request and publishes OIDC-authenticated scan summaries on `main`.
 - The repository is a Codex plugin as well. `.codex-plugin/plugin.json` carries the skill, the MCP server and the interface links and assets that Codex and the HOL registry read, and the install page and the README give `codex plugin marketplace add david-engelmann/westering` and `codex plugin add westering@westering`.
 - The handbook has a Privacy and terms page. westering collects no data, opens no network connection and writes only to standard output and standard error, and it ships under the MIT License. Tests hold the source to the page.
 - The README carries a HOL Registry badge that shows the live release and scan status of the plugin and links to its listing, and the plugin manifest names the handbook as its documentation link.
