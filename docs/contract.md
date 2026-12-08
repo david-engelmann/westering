@@ -76,3 +76,4 @@ The table lists every section of the contract in order, with the identifiers of 
 | README hero polish slice | DOC-6 to DOC-8 | 3 |
 | Registry slice, the Codex manifest and the privacy page | REG-3 to REG-8 | 6 |
 | Registry slice, the Cursor manifest and HOL CI scan | REG-9 to REG-12 | 4 |
+| Release slice, 0.2.1 | REL-21 to REL-25 | 5 |

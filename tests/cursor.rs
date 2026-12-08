@@ -132,13 +132,13 @@ const CURSOR_INSTALL: &str = "```sh\ncursor-agent plugin marketplace add https:/
 
 #[test]
 fn the_install_pages_give_the_cursor_install() {
-    // REG-11.
+    // REG-11, as amended by REL-21 for the two-step Cursor install.
     let install = read("docs/install.md");
     let codex = install
         .find("\n## As a Codex plugin\n")
         .expect("the Codex plugin section");
     let cursor = install
-        .find("\n## As a Cursor plugin\n\nCursor installs the same repository from its marketplace with the skill and the MCP server, once the binary is installed.\n\n")
+        .find("\n## As a Cursor plugin\n\nCursor installs the same repository from its marketplace in two steps once the binary is installed. Add the marketplace with the command below, then install `westering` from the Marketplace tab of `/plugin` in a `cursor-agent` session.\n\n")
         .expect("the Cursor plugin section");
     assert!(codex < cursor);
     let cursor_section = install[cursor + 1..]
@@ -148,7 +148,7 @@ fn the_install_pages_give_the_cursor_install() {
     assert!(cursor_section.contains(CURSOR_INSTALL));
 
     let readme = read("README.md");
-    let codex_block = "```sh\ncodex plugin marketplace add david-engelmann/westering\ncodex plugin add westering@westering\n```\n\nIn Cursor the repository installs from its marketplace URL in one step.\n\n";
+    let codex_block = "```sh\ncodex plugin marketplace add david-engelmann/westering\ncodex plugin add westering@westering\n```\n\nIn Cursor the repository installs in two steps. Add its marketplace with the command below, then install the plugin from the Marketplace tab of `/plugin` in a `cursor-agent` session.\n\n";
     assert!(
         readme.contains(&format!("{codex_block}{CURSOR_INSTALL}")),
         "the README gives the Cursor install right after the Codex block"
