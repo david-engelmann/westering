@@ -161,10 +161,10 @@ fn step_lines<'a>(workflow: &'a str, name: &str) -> Vec<&'a str> {
 
 #[test]
 fn the_windows_runtime_check_fails_closed_for_the_msvc_target() {
-    // WIN-10. The check runs for the windows-msvc target, fails on a
-    // missing binary and on any grep status but no match, refuses both
-    // halves of the C runtime, and the static flag is set for that
-    // target alone.
+    // WIN-10 amended by HARD-20. The check runs for the windows-msvc
+    // target, inspects PE imports via dumpbin or llvm-objdump, fails
+    // on a missing binary or missing tool or any CRT DLL import, and
+    // sets the static CRT flag for windows-msvc alone.
     let workflow = std::fs::read_to_string(root().join(".github/workflows/release.yml")).unwrap();
     let check = step_lines(&workflow, "Check the Windows binary needs no C runtime DLL");
     let trimmed: Vec<&str> = check.iter().map(|line| line.trim()).collect();
@@ -173,16 +173,16 @@ fn the_windows_runtime_check_fails_closed_for_the_msvc_target() {
         "set -euo pipefail",
         "EXE=\"target/${MATRIX_TARGET}/release/westering.exe\"",
         "if [[ ! -f \"$EXE\" ]]; then",
-        "STATUS=0",
-        "grep -aqiE \"vcruntime140\\.dll|api-ms-win-crt-\" \"$EXE\" || STATUS=$?",
-        "if [[ \"$STATUS\" -ne 1 ]]; then",
+        "if [[ -n \"$DUMPBIN\" && -x \"$DUMPBIN\" ]]; then",
+        "elif command -v llvm-objdump >/dev/null 2>&1; then",
+        "if printf '%s\\n' \"$IMPORTS\" | grep -qiE '(vcruntime140(_1)?\\.dll|ucrtbase\\.dll|api-ms-win-crt-)'; then",
     ] {
         assert!(trimmed.contains(&line), "the check step lost {line}");
     }
     assert_eq!(
         trimmed.iter().filter(|line| **line == "exit 1").count(),
-        2,
-        "the check step fails on both of its refusals"
+        3,
+        "the check step fails on missing binary, missing tool, and CRT import"
     );
     let build = step_lines(&workflow, "Build release binary");
     let at = build
@@ -223,15 +223,28 @@ fn ci_runs_the_suite_on_three_platforms_without_stopping_early() {
         gate.iter()
             .any(|line| line.trim() == "runs-on: ubuntu-latest")
     );
+    // WIN-11 amended by HARD-21, pinning WIN-1, WIN-5 and WIN-9 while
+    // adding the packaged crate doctest run inside Check package.
     let tests: Vec<&str> = ci
         .lines()
         .map(str::trim)
         .filter(|line| line.contains("cargo test"))
         .collect();
-    assert_eq!(tests.len(), 2, "{tests:?}");
-    for line in tests {
-        assert_eq!(line, "run: cargo test --locked --workspace --no-fail-fast");
-    }
+    assert_eq!(tests.len(), 3, "{tests:?}");
+    assert_eq!(
+        tests
+            .iter()
+            .filter(|line| **line == "run: cargo test --locked --workspace --no-fail-fast")
+            .count(),
+        2,
+        "{tests:?}"
+    );
+    assert!(
+        tests
+            .iter()
+            .any(|line| line.contains("--doc --offline --locked")),
+        "{tests:?}"
+    );
     assert!(gate.iter().any(|line| line.contains("cargo test")));
     assert!(cross.iter().any(|line| line.contains("cargo test")));
     let attributes = std::fs::read_to_string(root().join(".gitattributes")).unwrap();
