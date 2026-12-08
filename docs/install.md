@@ -87,7 +87,7 @@ codex plugin add westering@westering
 
 ## As a Cursor plugin
 
-Cursor installs the same repository from its marketplace with the skill and the MCP server, once the binary is installed.
+Cursor installs the same repository from its marketplace in two steps once the binary is installed. Add the marketplace with the command below, then install `westering` from the Marketplace tab of `/plugin` in a `cursor-agent` session.
 
 ```sh
 cursor-agent plugin marketplace add https://github.com/david-engelmann/westering.git

@@ -4,16 +4,19 @@ All notable changes to westering are listed here. The format follows Keep a Chan
 
 ## Unreleased
 
+## 0.2.1 - 2026-12-08
+
 ### Added
 
-- The repository is a Cursor plugin as well. `.cursor-plugin/plugin.json` and `.cursor-plugin/marketplace.json` provide the metadata, skill, and MCP server links for the Cursor Marketplace, and `docs/install.md` and `README.md` document the marketplace install command.
-- CI runs the pinned HOL AI plugin scanner on every push and pull request and publishes OIDC-authenticated scan summaries on `main`.
+- The repository is a Cursor plugin as well. `.cursor-plugin/plugin.json` and `.cursor-plugin/marketplace.json` provide the metadata, skill, and MCP server links for the Cursor Marketplace, and `docs/install.md` and `README.md` document adding the marketplace and installing from `/plugin`.
+- CI runs the pinned HOL AI plugin scanner on every push and pull request and fails below score 100 or on medium findings.
 - The repository is a Codex plugin as well. `.codex-plugin/plugin.json` carries the skill, the MCP server and the interface links and assets that Codex and the HOL registry read, and the install page and the README give `codex plugin marketplace add david-engelmann/westering` and `codex plugin add westering@westering`.
 - The handbook has a Privacy and terms page. westering collects no data, opens no network connection and writes only to standard output and standard error, and it ships under the MIT License. Tests hold the source to the page.
 - The README carries a HOL Registry badge that shows the live release and scan status of the plugin and links to its listing, and the plugin manifest names the handbook as its documentation link.
 
 ### Changed
 
+- The version is 0.2.1. The release carries the installer hardening, CI and release workflow hygiene, the centered README hero and lockups, the HOL Registry badge, the Codex and Cursor plugin manifests, the privacy and terms page, and the HOL CI scanner job, with no breaking library changes.
 - Updated `SECURITY.md` to document OpenTelemetry trace id disclosure, inner fixture response field disclosures, and the 512 MiB stack warning on `import::load_log`, `import::import_log`, `import::sniff_file`, `import::load_auto`, and `otel::load_otel`.
 - Updated `CONTRIBUTING.md` to list `python3 scripts/check_console_blocks.py` and `cargo package --locked` in the local gate commands.
 - Hardened CI, release, and documentation workflows to run packaged crate documentation tests, run Clippy on macOS and Windows, schedule weekly advisory checks, check release archive lists and Windows PE imports on publish, accept hyphenated prerelease tags, preserve existing release notes on reruns, and pin all workflow actions across workflows.

@@ -54,7 +54,7 @@ A client opens with `initialize`, sends the `notifications/initialized` notifica
 
 ```console
 $ printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"example","version":"1.0.0"}}}' '{"jsonrpc":"2.0","method":"notifications/initialized"}' '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"detect","arguments":{"path":"examples/looping_trace.json"}}}' '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"detect","arguments":{"path":"examples/missing_trace.json"}}}' | ./target/debug/westering mcp
-{"id": 1, "jsonrpc": "2.0", "result": {"capabilities": {"tools": {}}, "protocolVersion": "2025-11-25", "serverInfo": {"name": "westering", "version": "0.2.0"}}}
+{"id": 1, "jsonrpc": "2.0", "result": {"capabilities": {"tools": {}}, "protocolVersion": "2025-11-25", "serverInfo": {"name": "westering", "version": "0.2.1"}}}
 {"id": 2, "jsonrpc": "2.0", "result": {"content": [{"text": "{\n  \"detections\": [\n    {\n      \"detail\": \"call pattern of length 1 repeated 4 times with no progress\",\n      \"evidence_span\": {\n        \"end_step\": 4,\n        \"start_step\": 1\n      },\n      \"pattern\": [\n        \"grep(pattern=config, path=src)\"\n      ],\n      \"shape\": \"looping\",\n      \"trace_id\": \"trace-loop-001\"\n    }\n  ],\n  \"trace_id\": \"trace-loop-001\"\n}\n", "type": "text"}], "isError": false, "structuredContent": {"detections": [{"detail": "call pattern of length 1 repeated 4 times with no progress", "evidence_span": {"end_step": 4, "start_step": 1}, "pattern": ["grep(pattern=config, path=src)"], "shape": "looping", "trace_id": "trace-loop-001"}], "trace_id": "trace-loop-001"}}}
 {"id": 3, "jsonrpc": "2.0", "result": {"content": [{"text": "trace file cannot be read, examples/missing_trace.json", "type": "text"}], "isError": true}}
 ```
@@ -69,7 +69,7 @@ A modern client names the revision `2026-07-28` on every request under `io.model
 
 ```console
 $ printf '%s\n' '{"jsonrpc":"2.0","id":"d1","method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}}' '{"jsonrpc":"2.0","id":"d2","method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2099-01-01"}}}' | ./target/debug/westering mcp
-{"id": "d1", "jsonrpc": "2.0", "result": {"_meta": {"io.modelcontextprotocol/serverInfo": {"name": "westering", "version": "0.2.0"}}, "cacheScope": "public", "capabilities": {"tools": {}}, "resultType": "complete", "supportedVersions": ["2026-07-28"], "ttlMs": 3600000}}
+{"id": "d1", "jsonrpc": "2.0", "result": {"_meta": {"io.modelcontextprotocol/serverInfo": {"name": "westering", "version": "0.2.1"}}, "cacheScope": "public", "capabilities": {"tools": {}}, "resultType": "complete", "supportedVersions": ["2026-07-28"], "ttlMs": 3600000}}
 {"error": {"code": -32022, "data": {"requested": "2099-01-01", "supported": ["2026-07-28"]}, "message": "Unsupported protocol version"}, "id": "d2", "jsonrpc": "2.0"}
 ```
 

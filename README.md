@@ -31,11 +31,11 @@ Hand it a log of the tool calls an agent made, and it reports whether the agent 
 
 ## Try it
 
-Install the binary from crates.io, fetch the example trace from the v0.2.0 tag, and run the looping detector over it.
+Install the binary from crates.io, fetch the example trace from the v0.2.1 tag, and run the looping detector over it.
 
 ```sh
 cargo install westering --locked
-curl -fsSL --create-dirs -o examples/looping_trace.json https://raw.githubusercontent.com/david-engelmann/westering/v0.2.0/examples/looping_trace.json
+curl -fsSL --create-dirs -o examples/looping_trace.json https://raw.githubusercontent.com/david-engelmann/westering/v0.2.1/examples/looping_trace.json
 westering detect --trace examples/looping_trace.json
 ```
 
@@ -65,7 +65,7 @@ $ westering detect --trace examples/looping_trace.json
 Detect reads an agent's tool call log too. The example Claude Code style log shows a fixation, Grep called under new patterns that find nothing while Glob and Read go unused.
 
 ```sh
-curl -fsSL --create-dirs -o examples/logs/claude_code_session.jsonl https://raw.githubusercontent.com/david-engelmann/westering/v0.2.0/examples/logs/claude_code_session.jsonl
+curl -fsSL --create-dirs -o examples/logs/claude_code_session.jsonl https://raw.githubusercontent.com/david-engelmann/westering/v0.2.1/examples/logs/claude_code_session.jsonl
 ```
 
 ```console
@@ -172,7 +172,7 @@ codex plugin marketplace add david-engelmann/westering
 codex plugin add westering@westering
 ```
 
-In Cursor the repository installs from its marketplace URL in one step.
+In Cursor the repository installs in two steps. Add its marketplace with the command below, then install the plugin from the Marketplace tab of `/plugin` in a `cursor-agent` session.
 
 ```sh
 cursor-agent plugin marketplace add https://github.com/david-engelmann/westering.git
