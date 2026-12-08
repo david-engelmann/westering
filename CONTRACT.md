@@ -1559,3 +1559,13 @@ HARD-20. Amendment to WIN-7, WIN-10 and CRATE-8, whose texts stand. `.github/wor
 HARD-21. Amendment to WIN-11, whose text stands. `.github/workflows/ci.yml` unpacks the packaged crate produced by `cargo package --locked` and runs `cargo test --doc --offline --locked` inside it alongside the workspace `--no-fail-fast` test runs, installs Clippy and runs `cargo clippy --locked --workspace --all-targets -- -D warnings` on macOS and Windows in `cross-platform`, and schedules weekly `deny` and gate runs with cron `0 8 * * 1`.
 
 HARD-22. Amendment to REL-1 and REL-9, whose texts stand. `.github/workflows/docs.yml` includes `merge_group` among its triggers, and `tests/workflows.rs` pins cross-workflow commit SHA uniformity for all eleven actions used in `.github/workflows`, including `dtolnay/rust-toolchain`, `Swatinem/rust-cache` and `EmbarkStudios/cargo-deny-action`.
+
+## README hero polish slice
+
+`README.md` opened with a plain markdown heading, badge line and paragraph, whereas companion repositories present a centered hero lockup, badges and quick navigation above the recording. `DOC-6` to `DOC-8` add light and dark brand lockup SVGs and lift the opening into a centered hero without altering any downstream documentation link or first-screen section order.
+
+DOC-6. `docs/media/westering-lockup-light.svg` and `docs/media/westering-lockup-dark.svg` provide light and dark horizontal brand lockups combining westering's rescue-ladder mark and outlined vector wordmark with explicit `viewBox`, `width`, `height`, `<title>westering</title>` and zero `<text>` elements so rendering never depends on system fonts.
+
+DOC-7. Amendment to PUB-2, NAME-1, CRATE-2 and REG-2, whose texts stand. `README.md` opens with a centered `<div align="center">` hero block carrying the light and dark `<picture>` lockup (`westering-lockup-dark.svg` and `westering-lockup-light.svg`), the restated description inside `<p><strong>...</strong></p>`, the centered row of five linked badges (CI, License, crates.io, docs.rs and HOL Registry in that order), and a centered quick-navigation link bar (`Handbook`, `Install`, `Observability`, `Rescue ladder`, `MCP and Claude plugin`, `Examples`) with absolute `https://` addresses.
+
+DOC-8. Amendment to LAUNCH-4 and VIS-4, whose texts stand. Directly below the hero `</div>`, `README.md` displays `docs/media/demo.gif` centered (`<p align="center"><img ... width="880"></p>`) with its alt text, followed by the plain opening paragraph naming the six scripted scenarios and then `docs/media/how-it-works.svg` before `## Try it`.

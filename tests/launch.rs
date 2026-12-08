@@ -354,16 +354,31 @@ fn the_terminal_recording_replays_against_the_binary() {
     let gif = std::fs::read(root().join("docs/media/demo.gif")).unwrap();
     assert!(gif.starts_with(b"GIF89a"));
     assert!(gif.len() <= 1024 * 1024, "{}", gif.len());
-    let image =
-        "](https://raw.githubusercontent.com/david-engelmann/westering/main/docs/media/demo.gif)";
+    // DOC-8 amends LAUNCH-4: README renders demo.gif as a centered HTML
+    // <img> element below the hero, while docs/demo.md keeps Markdown.
+    let raw_gif =
+        "https://raw.githubusercontent.com/david-engelmann/westering/main/docs/media/demo.gif";
     for page in ["README.md", "docs/demo.md"] {
         let text = read(page);
-        let alt = text
-            .split(image)
-            .next()
-            .and_then(|head| head.rsplit("![").next())
-            .filter(|_| text.contains(image))
-            .unwrap_or_else(|| panic!("{page} does not show the recording"));
+        let alt = if page == "README.md" {
+            let tag = text
+                .lines()
+                .find(|line| line.contains(raw_gif) && line.contains("<img "))
+                .unwrap_or_else(|| panic!("{page} does not show the HTML recording"));
+            tag.split("alt=\"")
+                .nth(1)
+                .and_then(|rest| rest.split('"').next())
+                .unwrap_or("")
+                .to_string()
+        } else {
+            let image = format!("]({raw_gif})");
+            text.split(&image)
+                .next()
+                .and_then(|head| head.rsplit("![").next())
+                .filter(|_| text.contains(&image))
+                .unwrap_or_else(|| panic!("{page} does not show the recording"))
+                .to_string()
+        };
         assert!(alt.len() > 10, "{page} gives the recording no alt text");
     }
     // Control. The splitter keeps each command with its own output.
@@ -769,22 +784,28 @@ fn the_repository_is_a_claude_code_plugin_and_its_marketplace() {
 
 #[test]
 fn the_readme_shows_the_recording_under_its_badges() {
-    // LAUNCH-4.
+    // LAUNCH-4 amended by DOC-8: the centered demo.gif block immediately
+    // follows the closing </div> of the hero containing the badges.
     let readme = read("README.md");
-    let lines: Vec<&str> = readme.lines().collect();
-    let badges = lines
-        .iter()
-        .position(|line| line.starts_with("[![CI]"))
-        .expect("the README has its badge line");
-    let next = lines[badges + 1..]
-        .iter()
+    let (hero, after_hero) = readme
+        .split_once("</div>")
+        .expect("the README has a closing hero </div>");
+    assert!(hero.contains("https://hol.org/registry/plugins/david-engelmann%2Fwestering"));
+    let first_line_after = after_hero
+        .lines()
         .find(|line| !line.trim().is_empty())
-        .expect("a line follows the badges");
+        .expect("a block follows the hero");
+    assert_eq!(first_line_after.trim(), "<p align=\"center\">");
+    let next_block = after_hero
+        .trim_start()
+        .split("\n\n")
+        .next()
+        .expect("demo block follows hero");
     assert!(
-        next.starts_with("![") && next.ends_with(
-            "(https://raw.githubusercontent.com/david-engelmann/westering/main/docs/media/demo.gif)"
+        next_block.contains(
+            "https://raw.githubusercontent.com/david-engelmann/westering/main/docs/media/demo.gif"
         ),
-        "{next}"
+        "{next_block}"
     );
 }
 

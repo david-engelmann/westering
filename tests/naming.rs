@@ -106,7 +106,11 @@ fn the_restated_description_stands_at_every_position() {
         ("Cargo.toml", format!("description = \"{DESCRIPTION}\"")),
         ("src/lib.rs", format!("//! {DESCRIPTION}")),
         ("src/main.rs", format!("    about = \"{DESCRIPTION}\",")),
-        ("README.md", DESCRIPTION.to_string()),
+        // DOC-7 amends NAME-1: README.md renders DESCRIPTION inside the centered hero.
+        (
+            "README.md",
+            format!("  <p><strong>{DESCRIPTION}</strong></p>"),
+        ),
         ("book/src/introduction.md", DESCRIPTION.to_string()),
         (
             ".claude-plugin/plugin.json",
@@ -133,14 +137,20 @@ fn the_restated_description_stands_at_every_position() {
     }
     let readme = read("README.md");
     assert!(!readme.contains("In plain words"));
-    // The paragraph after the description says what the scenarios
-    // test and that in one of them nothing clears the stall.
-    let paragraphs: Vec<&str> = readme.split("\n\n").collect();
-    assert_eq!(paragraphs.get(1).copied(), Some(DESCRIPTION), "{readme}");
+    // DOC-7 and DOC-8 move the centered hero and demo.gif before the
+    // six-scenarios paragraph, which remains before ## Try it.
+    let before_try_it = readme.split("## Try it").next().unwrap_or("");
     assert!(
-        paragraphs.get(2).is_some_and(|paragraph| paragraph.contains(
+        before_try_it.starts_with("<div align=\"center\">")
+            && before_try_it.contains(&format!("<p><strong>{DESCRIPTION}</strong></p>")),
+        "{readme}"
+    );
+    let demo_at = before_try_it.find("docs/media/demo.gif").unwrap_or(0);
+    assert!(demo_at > 0, "{readme}");
+    assert!(
+        before_try_it[demo_at..].contains(
             "It also runs six scripted scenarios that test which kind of prompt, from a short nudge up to splitting the work, gets a stuck agent moving again, and one where nothing does."
-        )),
+        ),
         "{readme}"
     );
     assert!(

@@ -1,12 +1,31 @@
-# westering
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/david-engelmann/westering/main/docs/media/westering-lockup-dark.svg">
+    <img alt="westering" src="https://raw.githubusercontent.com/david-engelmann/westering/main/docs/media/westering-lockup-light.svg" height="58">
+  </picture>
+  <p><strong>Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.</strong></p>
+  <p>
+    <a href="https://github.com/david-engelmann/westering/actions/workflows/ci.yml"><img src="https://github.com/david-engelmann/westering/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+    <a href="https://github.com/david-engelmann/westering/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
+    <a href="https://crates.io/crates/westering"><img src="https://img.shields.io/crates/v/westering.svg" alt="crates.io"></a>
+    <a href="https://docs.rs/westering"><img src="https://img.shields.io/docsrs/westering" alt="docs.rs"></a>
+    <a href="https://hol.org/registry/plugins/david-engelmann%2Fwestering"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Ddavid-engelmann%252Fwestering%26metric%3Drelease" alt="HOL Registry"></a>
+  </p>
+  <p>
+    <a href="https://david-engelmann.github.io/westering/">Handbook</a> ·
+    <a href="https://github.com/david-engelmann/westering/blob/main/docs/install.md">Install</a> ·
+    <a href="https://github.com/david-engelmann/westering/blob/main/docs/observability.md">Observability</a> ·
+    <a href="https://github.com/david-engelmann/westering/blob/main/docs/ladder.md">Rescue ladder</a> ·
+    <a href="https://github.com/david-engelmann/westering/blob/main/docs/mcp.md">MCP and Claude plugin</a> ·
+    <a href="https://github.com/david-engelmann/westering/blob/main/examples/README.md">Examples</a>
+  </p>
+</div>
 
-Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.
+<p align="center">
+  <img src="https://raw.githubusercontent.com/david-engelmann/westering/main/docs/media/demo.gif" alt="A terminal recording of westering finding a loop in a trace, a tool fixation in a trace and in a Claude Code log, and the ladder clearing a stall at the smaller subtask rung" width="880">
+</p>
 
 Hand it a log of the tool calls an agent made, and it reports whether the agent kept repeating the same call or kept calling one tool that found nothing, with the steps where that happened. It also runs six scripted scenarios that test which kind of prompt, from a short nudge up to splitting the work, gets a stuck agent moving again, and one where nothing does. It works offline on the files you give it. It never calls a model and never touches a running agent.
-
-[![CI](https://github.com/david-engelmann/westering/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/westering/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/david-engelmann/westering/blob/main/LICENSE) [![crates.io](https://img.shields.io/crates/v/westering.svg)](https://crates.io/crates/westering) [![docs.rs](https://img.shields.io/docsrs/westering)](https://docs.rs/westering) [![HOL Registry](https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Ddavid-engelmann%252Fwestering%26metric%3Drelease)](https://hol.org/registry/plugins/david-engelmann%2Fwestering)
-
-![A terminal recording of westering finding a loop in a trace, a tool fixation in a trace and in a Claude Code log, and the ladder clearing a stall at the smaller subtask rung](https://raw.githubusercontent.com/david-engelmann/westering/main/docs/media/demo.gif)
 
 ![How westering works, four input formats feeding the looping and tool fixation detectors, detections written as JSON or as OTLP stall spans, and the rescue ladder from nudge to fork](https://raw.githubusercontent.com/david-engelmann/westering/main/docs/media/how-it-works.svg)
 

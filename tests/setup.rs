@@ -145,7 +145,16 @@ fn readme_order_problems(text: &str) -> Vec<String> {
         .map(str::trim)
         .filter(|block| !block.is_empty())
         .collect();
-    if paragraphs.get(1).copied() != Some(DESCRIPTION) {
+    // DOC-7 amends PUB-2 so README.md places DESCRIPTION inside the centered
+    // hero <p><strong>...</strong></p> block before ## Try it, while
+    // keeping support for plain markdown inputs in the negative-control suite.
+    let before_try_it = text.split("## Try it").next().unwrap_or("");
+    let in_plain = paragraphs.get(1).copied() == Some(DESCRIPTION);
+    let in_hero = paragraphs
+        .first()
+        .is_some_and(|p| p.starts_with("<div align=\"center\">"))
+        && before_try_it.contains(&format!("<p><strong>{DESCRIPTION}</strong></p>"));
+    if !in_plain && !in_hero {
         problems.push("the mechanism sentence is not the first paragraph".to_string());
     }
     let headings: Vec<&str> = text
