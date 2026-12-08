@@ -7,8 +7,8 @@ mod common;
 
 use common::{job_lines, root};
 
-/// The eleven actions REL-1, REL-9 and HARD-22 name, at the commit each version tag names.
-const PINNED: [(&str, &str, &str); 11] = [
+/// The twelve actions REL-1, REL-9, HARD-22 and REG-12 name, at the commit each version tag names.
+const PINNED: [(&str, &str, &str); 12] = [
     (
         "actions/checkout",
         "3d3c42e5aac5ba805825da76410c181273ba90b1",
@@ -63,6 +63,11 @@ const PINNED: [(&str, &str, &str); 11] = [
         "EmbarkStudios/cargo-deny-action",
         "bb119f768ea239e765aeaef5769558d4f21213aa",
         "v2.1.5",
+    ),
+    (
+        "hashgraph-online/hol-guard/action",
+        "a72456acf9a16c461fc6d0a67ce34856fbd52f0e",
+        "v3.61.0",
     ),
 ];
 
@@ -462,6 +467,25 @@ fn workflow_hygiene_covers_pe_imports_crate_doctests_cross_clippy_and_triggers()
 
     let docs = std::fs::read_to_string(root().join(".github/workflows/docs.yml")).unwrap();
     assert!(docs.contains("\n  merge_group:\n"));
+}
+
+#[test]
+fn ci_runs_hol_plugin_scan_and_reports_only_on_main() {
+    // REG-12 amends HARD-22 with the HOL scanner CI job and OIDC report.
+    let ci = std::fs::read_to_string(root().join(".github/workflows/ci.yml")).unwrap();
+    let plugin_scan = job_lines(&ci, "plugin-scan");
+    let body = plugin_scan.join("\n");
+    for needle in [
+        "contents: read",
+        "id-token: write",
+        "hashgraph-online/hol-guard/action@a72456acf9a16c461fc6d0a67ce34856fbd52f0e # v3.61.0",
+        "min_score: \"100\"",
+        "fail_on_severity: \"medium\"",
+        "pr_comment: \"off\"",
+        "report_to_hol: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}",
+    ] {
+        assert!(body.contains(needle), "plugin-scan job lacks {needle}");
+    }
 }
 
 #[test]
