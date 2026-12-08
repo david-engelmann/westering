@@ -1225,7 +1225,8 @@ fn each_page_shows_its_figures() {
             .find(needle)
             .unwrap_or_else(|| panic!("the README holds {needle}"))
     };
-    let recording = at("docs/media/demo.gif)");
+    // DOC-8 amends VIS-4: demo.gif is embedded as HTML <img> before how-it-works.svg.
+    let recording = at("docs/media/demo.gif");
     let figure_line = at(&format!("]({RAW}how-it-works.svg)"));
     let try_it = at("\n## Try it\n");
     assert!(recording < figure_line && figure_line < try_it);

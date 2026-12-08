@@ -232,3 +232,55 @@ fn the_readme_reads_in_short_blocks() {
     let format = summary.find("(trace-format.md)").unwrap();
     assert!(byot < format);
 }
+
+#[test]
+fn readme_hero_carries_vector_lockups_badges_and_quick_nav() {
+    // DOC-6, DOC-7 and DOC-8.
+    let light = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("docs/media/westering-lockup-light.svg"),
+    )
+    .expect("read light lockup svg");
+    let dark = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("docs/media/westering-lockup-dark.svg"),
+    )
+    .expect("read dark lockup svg");
+    for svg in [&light, &dark] {
+        assert!(svg.contains("viewBox=\"0 0 "));
+        assert!(svg.contains("height=\"64\""));
+        assert!(svg.contains("<title>westering</title>"));
+        assert!(svg.contains("<path fill="));
+        assert_eq!(svg.matches("<line ").count(), 7);
+        assert!(
+            !svg.contains("<text"),
+            "lockup SVG must outline text as paths"
+        );
+    }
+    assert!(light.contains("#b4532a") && light.contains("#151411"));
+    assert!(dark.contains("#f08a5d") && dark.contains("#f2eee6"));
+
+    let readme = read("README.md");
+    assert!(readme.starts_with("<div align=\"center\">\n"));
+    let hero = readme.split("</div>").next().expect("hero block");
+    for needle in [
+        "<picture>",
+        "prefers-color-scheme: dark",
+        "westering-lockup-dark.svg",
+        "westering-lockup-light.svg",
+        "height=\"58\"",
+        "https://david-engelmann.github.io/westering/",
+        "docs/install.md",
+        "docs/observability.md",
+        "docs/ladder.md",
+        "docs/mcp.md",
+        "examples/README.md",
+        "hol.org/registry/plugins/david-engelmann%2Fwestering",
+    ] {
+        assert!(hero.contains(needle), "README hero lacks {needle}");
+    }
+    assert!(
+        hero.contains("·"),
+        "README quick-nav uses middle dot separator"
+    );
+}

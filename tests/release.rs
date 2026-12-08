@@ -464,18 +464,27 @@ fn the_release_check_refuses_a_push_that_leaves_an_entry_under_unreleased() {
     );
 }
 
-const BADGES: &str = "[![CI](https://github.com/david-engelmann/westering/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/westering/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/david-engelmann/westering/blob/main/LICENSE) [![crates.io](https://img.shields.io/crates/v/westering.svg)](https://crates.io/crates/westering) [![docs.rs](https://img.shields.io/docsrs/westering)](https://docs.rs/westering) [![HOL Registry](https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Ddavid-engelmann%252Fwestering%26metric%3Drelease)](https://hol.org/registry/plugins/david-engelmann%2Fwestering)";
+const BADGES_HERO: &str = "  <p>\n    <a href=\"https://github.com/david-engelmann/westering/actions/workflows/ci.yml\"><img src=\"https://github.com/david-engelmann/westering/actions/workflows/ci.yml/badge.svg\" alt=\"CI\"></a>\n    <a href=\"https://github.com/david-engelmann/westering/blob/main/LICENSE\"><img src=\"https://img.shields.io/badge/License-MIT-yellow.svg\" alt=\"License: MIT\"></a>\n    <a href=\"https://crates.io/crates/westering\"><img src=\"https://img.shields.io/crates/v/westering.svg\" alt=\"crates.io\"></a>\n    <a href=\"https://docs.rs/westering\"><img src=\"https://img.shields.io/docsrs/westering\" alt=\"docs.rs\"></a>\n    <a href=\"https://hol.org/registry/plugins/david-engelmann%2Fwestering\"><img src=\"https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Ddavid-engelmann%252Fwestering%26metric%3Drelease\" alt=\"HOL Registry\"></a>\n  </p>";
 
 #[test]
 fn the_readme_badges_name_the_crate_and_its_documentation() {
-    // CRATE-2. REG-2 amends it with the HOL Registry badge after the
-    // docs.rs badge, so BADGES holds that badge last on the one line.
+    // CRATE-2 amended by REG-2 and DOC-7: the centered README hero
+    // holds all five badges (CI, License, crates.io, docs.rs and HOL Registry)
+    // in order, and no separate plain badge line appears elsewhere.
     let readme = read("README.md");
-    let badges: Vec<&str> = readme
+    let hero = readme
+        .split("</div>")
+        .next()
+        .expect("README opens with centered hero");
+    assert!(
+        hero.starts_with("<div align=\"center\">\n") && hero.contains(BADGES_HERO),
+        "the README hero lacks the five badges in order"
+    );
+    let rogue_badges: Vec<&str> = readme
         .lines()
         .filter(|line| line.starts_with("[!["))
         .collect();
-    assert_eq!(badges, [BADGES], "the README badge line");
+    assert!(rogue_badges.is_empty(), "{rogue_badges:?}");
 }
 
 const README_CRATE: &str = "Westering is published on [crates.io](https://crates.io/crates/westering), and cargo builds and installs it with Rust 1.88 or newer.";
