@@ -799,6 +799,37 @@ fn the_0_2_0_section_is_the_text_the_release_ships() {
     );
 }
 
+#[test]
+fn the_0_2_1_section_is_the_text_the_release_ships() {
+    // REL-23. The 0.2.1 section below its heading, written by the
+    // release slice of 0.2.1 and frozen from the tag on, with the
+    // entry that names the version first under Changed.
+    let changelog = read("CHANGELOG.md");
+    let (_, below) = changelog
+        .split_once("\n## 0.2.1 - ")
+        .expect("the changelog holds the 0.2.1 heading");
+    let (_, body) = below.split_once('\n').expect("the heading ends");
+    let section = body.find("\n## ").map_or(body, |end| &body[..=end]);
+    let entries = section
+        .lines()
+        .filter(|line| line.starts_with("- "))
+        .count();
+    let nested = section
+        .lines()
+        .filter(|line| line.starts_with("  - "))
+        .count();
+    assert_eq!((entries, nested), (11, 0), "entries and nested entries");
+    assert!(section.contains("### Changed\n\n- The version is 0.2.1. "));
+    let digest: String = Sha256::digest(section.as_bytes())
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    assert_eq!(
+        digest, "0bb4d7a14f7d24b00117b8649cc7a05a78b440039a8dc7738cbcc3336c299b5b",
+        "the released 0.2.1 section changed"
+    );
+}
+
 /// The tags the addresses of a text under the raw host of this
 /// repository name, a path segment of `v` and a digit onward.
 fn raw_tags(text: &str) -> Vec<&str> {

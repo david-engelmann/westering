@@ -470,25 +470,29 @@ fn workflow_hygiene_covers_pe_imports_crate_doctests_cross_clippy_and_triggers()
 }
 
 #[test]
-fn ci_runs_hol_plugin_scan_and_reports_only_on_main() {
-    // REG-12 amends HARD-22 with the HOL scanner CI job and OIDC report.
+fn ci_runs_hol_plugin_scan_and_omits_inactive_hol_report() {
+    // REG-12 as amended by REL-22, running the HOL scanner with read-only permissions.
     let ci = std::fs::read_to_string(root().join(".github/workflows/ci.yml")).unwrap();
     let plugin_scan = job_lines(&ci, "plugin-scan");
     for line in [
         "runs-on: ubuntu-latest",
         "permissions:",
         "contents: read",
-        "id-token: write",
         "- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1",
         "- uses: hashgraph-online/ai-plugin-scanner-action@73376037d699497132dc1587f82e8abcbd426369 # v1.2.823",
         "min_score: \"100\"",
         "fail_on_severity: \"medium\"",
         "pr_comment: \"off\"",
-        "report_to_hol: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}",
     ] {
         assert!(
             plugin_scan.iter().any(|l| l.trim() == line),
             "plugin-scan job lacks exact line {line}"
+        );
+    }
+    for absent in ["id-token", "report_to_hol"] {
+        assert!(
+            !plugin_scan.iter().any(|l| l.contains(absent)),
+            "plugin-scan job unexpectedly contains {absent}"
         );
     }
 }
