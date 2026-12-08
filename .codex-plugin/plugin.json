@@ -1,0 +1,39 @@
+{
+  "name": "westering",
+  "version": "0.2.0",
+  "description": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.",
+  "author": {
+    "name": "david-engelmann",
+    "url": "https://github.com/david-engelmann"
+  },
+  "homepage": "https://david-engelmann.github.io/westering/",
+  "repository": "https://github.com/david-engelmann/westering",
+  "license": "MIT",
+  "keywords": ["agents", "llm", "mcp", "claude-code", "stall-detection"],
+  "skills": "./skills/",
+  "mcpServers": {
+    "westering": {
+      "command": "westering",
+      "args": ["mcp"]
+    }
+  },
+  "interface": {
+    "displayName": "westering",
+    "shortDescription": "Find where an AI agent got stuck and test which rescue clears the stall",
+    "longDescription": "Finds where an AI agent got stuck in a recorded trace or tool call log, looping on the same calls or fixated on one tool, and replays scripted scenarios offline to test which rescue, from a nudge to a fork, clears a stall.",
+    "developerName": "david-engelmann",
+    "category": "Developer Tools",
+    "capabilities": ["Read"],
+    "websiteURL": "https://david-engelmann.github.io/westering/",
+    "privacyPolicyURL": "https://david-engelmann.github.io/westering/privacy.html",
+    "termsOfServiceURL": "https://david-engelmann.github.io/westering/privacy.html#terms-of-use",
+    "defaultPrompt": [
+      "Check your own log for looping or fixation stalls",
+      "Find looping or tool fixation stalls in this trace",
+      "Run the six westering rescue scenarios"
+    ],
+    "composerIcon": "./docs/media/icon.png",
+    "logo": "./docs/media/icon.png",
+    "screenshots": ["./assets/social-card.png"]
+  }
+}

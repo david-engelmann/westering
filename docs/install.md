@@ -75,3 +75,12 @@ claude plugin install westering --marketplace david-engelmann/westering
 ```
 
 Inside a session the same step is `/plugin install westering --marketplace david-engelmann/westering`.
+
+## As a Codex plugin
+
+Codex installs the same repository as a plugin that brings the skill and the MCP server, once the binary is installed.
+
+```sh
+codex plugin marketplace add david-engelmann/westering
+codex plugin add westering@westering
+```

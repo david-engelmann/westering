@@ -1,6 +1,7 @@
 #!/bin/sh
 # Render the social preview cards, the plugin icon, the figures of the
-# README and the docs, and the terminal demo under docs/media.
+# README and the docs, and the terminal demo under docs/media, and copy
+# the dark card to assets for the Codex manifest.
 # Needs python3, Google Chrome or Chromium for the PNGs (set CHROME to
 # its binary), and asciinema 3 and agg for the demo. Run it from any
 # directory. It builds the binary first, so the demo shows the output
@@ -18,6 +19,9 @@ for theme in light dark; do
     --screenshot="docs/media/social-card-${theme}.png" \
     "file://$(pwd)/docs/media/social-card-${theme}.svg" >/dev/null 2>&1
 done
+# The Codex manifest names this card as its screenshot, under assets.
+mkdir -p assets
+cp docs/media/social-card-dark.png assets/social-card.png
 "$chrome" --headless=new --disable-gpu --hide-scrollbars \
   --force-device-scale-factor=1 --window-size=512,512 \
   --screenshot=docs/media/icon.png "file://$(pwd)/docs/media/icon.svg" >/dev/null 2>&1

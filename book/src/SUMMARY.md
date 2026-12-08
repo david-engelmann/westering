@@ -16,4 +16,5 @@
 - [Terminal demo](demo.md)
 - [An agent uses the skill](agent-session.md)
 - [FAQ](faq.md)
+- [Privacy and terms](privacy.md)
 - [Reading the contract](contract.md)
