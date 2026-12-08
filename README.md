@@ -172,6 +172,12 @@ codex plugin marketplace add david-engelmann/westering
 codex plugin add westering@westering
 ```
 
+In Cursor the repository installs from its marketplace URL in one step.
+
+```sh
+cursor-agent plugin marketplace add https://github.com/david-engelmann/westering.git
+```
+
 What was tested. The skill was loaded and used inside Claude Code 2.1.326, and [An agent uses the skill](https://github.com/david-engelmann/westering/blob/main/docs/agent-session.md) shows each session step by step, every westering command and tool call the agent made with what it returned.
 
 - The steps above were run in an empty directory, with the binary installed from crates.io and the skill copied into a temporary home folder instead of a real one, and every command in SKILL.md printed the output the skill shows.

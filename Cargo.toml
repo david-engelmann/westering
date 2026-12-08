@@ -16,6 +16,7 @@ exclude = [
   ".gitignore",
   ".claude-plugin/**",
   ".codex-plugin/**",
+  ".cursor-plugin/**",
   ".codexignore",
   "assets/**",
   "AGENTS.md",

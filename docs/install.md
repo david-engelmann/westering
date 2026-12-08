@@ -84,3 +84,11 @@ Codex installs the same repository as a plugin that brings the skill and the MCP
 codex plugin marketplace add david-engelmann/westering
 codex plugin add westering@westering
 ```
+
+## As a Cursor plugin
+
+Cursor installs the same repository from its marketplace with the skill and the MCP server, once the binary is installed.
+
+```sh
+cursor-agent plugin marketplace add https://github.com/david-engelmann/westering.git
+```
